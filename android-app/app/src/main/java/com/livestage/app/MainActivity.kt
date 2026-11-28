@@ -6,12 +6,15 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
@@ -40,11 +43,14 @@ class MainActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         webView = WebView(this)
+        webView.setBackgroundColor(Color.parseColor("#08090e"))
         setContentView(webView)
+        applySystemBars(false)
 
         val ws = webView.settings
         ws.javaScriptEnabled = true
         ws.domStorageEnabled = true
+        ws.textZoom = 100
         ws.allowFileAccess = true
         @Suppress("DEPRECATION")
         ws.allowUniversalAccessFromFileURLs = true
@@ -85,6 +91,47 @@ class MainActivity : Activity() {
 
     private fun evalJs(js: String) {
         runOnUiThread { webView.evaluateJavascript(js, null) }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applySystemBars(isLight: Boolean) {
+        runOnUiThread {
+            val bg = if (isLight) Color.parseColor("#eef1f6") else Color.parseColor("#11131b")
+            window.statusBarColor = bg
+            window.navigationBarColor = if (isLight) Color.parseColor("#eef1f6") else Color.parseColor("#08090e")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val flags = if (isLight) {
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                } else 0
+                window.insetsController?.setSystemBarsAppearance(
+                    flags,
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                )
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                var vis = window.decorView.systemUiVisibility
+                vis = if (isLight) {
+                    vis or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                } else {
+                    vis and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv() and View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR.inv()
+                }
+                window.decorView.systemUiVisibility = vis
+            }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (::webView.isInitialized) {
+            webView.evaluateJavascript("window.__handleBackPress ? window.__handleBackPress() : 'exit';") { res ->
+                val clean = res?.trim()?.trim('"') ?: "exit"
+                if (clean == "exit") {
+                    super.onBackPressed()
+                }
+            }
+        } else {
+            super.onBackPressed()
+        }
     }
 
     override fun onPause() {
@@ -204,6 +251,9 @@ class MainActivity : Activity() {
     }
 
     inner class JsBridge {
+        @JavascriptInterface
+        fun setSystemBarTheme(isLight: Boolean) { applySystemBars(isLight) }
+
         @JavascriptInterface
         fun startNativeTuner() { startNativeTunerInternal() }
 
