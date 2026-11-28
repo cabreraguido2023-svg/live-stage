@@ -94,12 +94,21 @@
     stInst: prefs.defInst || "guitar",
     stDictRoot: "C",
     stDictQual: "",
+    stDictBass: -1,
+    stDictBassOpen: false,
+    stDictShowMoreQuals: false,
+    stDictVoicingMode: "all",
+    stDictVoicing: 0,
+    stDictVoicingsCache: [],
+    stDictShowNotes: false,
+    stDictLeftHanded: false,
     stScaleRoot: "C",
     stScaleId: "pent_maj",
     stScaleBox: 0,
     stScaleIntervals: false,
     cofIdx: 0,
     cofMinor: false,
+    cofRotDeg: 0,
     tunerRunning: false,
     tunerStrobe: false,
     tunerCtx: null,
@@ -273,6 +282,38 @@
   function persistSongs() { saveJson(LS.SONGS, S.songs); }
   function persistEvents() { saveJson(LS.EVENTS, S.events); }
 
+  function songHasRealLyrics(s) {
+    const body = String(s?.body || "").trim();
+    if (body.length < 35) return false;
+    let lyricLines = 0;
+    for (const raw of body.split(/\r?\n/)) {
+      const l = raw.trim();
+      if (!l || /^\[.*\]$/.test(l)) continue;
+      if (l.startsWith("|") || (l.match(/\|/g) || []).length >= 2) continue;
+      const toks = l.split(/[\s|()\[\]\/]+/).filter(Boolean);
+      if (!toks.length) continue;
+      let ch = 0;
+      for (const t of toks) {
+        if (/^[A-G][#b]?(?:maj|min|m|M|dim|aug|sus|add|º|ø|\+|-)?[0-9]{0,2}(?:sus|add|maj|min|dim|aug|no|b|#)?[0-9]{0,2}$/.test(t) || /^(x[0-9]+|[0-9]+x|[-–—.,:*•·]+)$/i.test(t)) ch++;
+      }
+      if (ch / toks.length < 0.65 && l.length > 6) lyricLines++;
+    }
+    return lyricLines >= 3;
+  }
+
+  function pruneLegacyStubs() {
+    const before = S.songs.length;
+    S.songs = S.songs.filter((s) => {
+      if (!s || !s.title) return false;
+      const id = String(s.id || "");
+      // Remove legacy chord-only wp_* stubs without lyrics; NEVER delete user's own songs (my_*, sc_*)
+      if (id.startsWith("wp_") && !id.startsWith("wp_full_") && !songHasRealLyrics(s)) return false;
+      return true;
+    });
+    if (S.songs.length !== before) persistSongs();
+    return before - S.songs.length;
+  }
+
   async function loadInitialSongs() {
     let saved = loadJson(LS.SONGS, null);
     // Also migrate any songs already saved in previous Live Stage / Live Studio storage!
@@ -285,9 +326,11 @@
       }
     }
     S.songs = Array.isArray(saved) ? saved : [];
+    const pruned = pruneLegacyStubs();
 
-    // Load bundled 507 verified worship pack immediately if needed
-    if (S.songs.length < 50) {
+    // Load bundled 250 FULL-LYRIC verified worship pack on first boot or after pruning legacy stubs
+    const hasV3 = localStorage.getItem("os_wp_full_v3") === "1";
+    if (!hasV3 || pruned > 0 || S.songs.length < 50) {
       for (const path of ["worship-pack.json", "worship-catalog.json"]) {
         try {
           const resp = await fetch(path, { cache: "no-store" });
@@ -295,6 +338,7 @@
             const pack = await resp.json();
             if (Array.isArray(pack.songs) && pack.songs.length) {
               mergeSongs(pack.songs);
+              localStorage.setItem("os_wp_full_v3", "1");
               break;
             }
           }
@@ -597,6 +641,8 @@
     clearInterval(S.metroTimer); S.metroTimer = 0;
     $("svBtnAutoScroll")?.classList.remove("active");
     $("anBtnMetro")?.classList.remove("active");
+    $("svDockScroll")?.classList.remove("active");
+    $("svDockMetro")?.classList.remove("active");
   }
 
   function openSongViewer(song, opts = {}) {
@@ -639,7 +685,14 @@
     const effKey = SE.transposeChord(baseKey, S.transpose);
     const playKey = SE.transposeChord(baseKey, S.transpose - S.capo);
 
-    $("svBtnKey").textContent = formatChordDisplay(S.capo > 0 ? `${effKey}·C${S.capo}` : effKey);
+    const keyTxt = formatChordDisplay(S.capo > 0 ? `${effKey}·C${S.capo}` : effKey);
+    $("svBtnKey").textContent = keyTxt;
+    $("svDockKeyLbl").textContent = keyTxt;
+    $("svDockBpmLbl").textContent = String(Number(s.bpm) || 80);
+    $("svDockChords").classList.toggle("active", !!prefs.showDiags);
+    $("svDockScroll").classList.toggle("active", !!S.scrolling);
+    $("svDockMetro").classList.toggle("active", !!S.metroTimer);
+    $("svDockGp200").classList.toggle("hidden", !prefs.gp200Enabled);
     $("svHeaderMeta").classList.toggle("hidden", !prefs.showDetails);
     $("svTitle").textContent = decodeHtmlEntities(s.title || "Sin título");
     $("svSubtitle").textContent = `${decodeHtmlEntities(s.artist || "Sin artista")} • ${Number(s.bpm) || 80} BPM${S.capo > 0 ? ` • Capo ${S.capo} (${formatChordDisplay(playKey)})` : ""}`;
@@ -759,8 +812,9 @@
     wrap.innerHTML = "";
     sections.forEach((sec, idx) => {
       const contentHtml = renderSectionContent(sec.lines);
+      const isChorusSec = /^(coro|chorus|estribillo|refr[aã]o|pre-?coro)/i.test(sec.label || "");
       const card = document.createElement("div");
-      card.className = `os-sec-card${prefs.compact ? " compact" : ""}${annots[idx]?.hi ? " highlighted" : ""}`;
+      card.className = `os-sec-card${isChorusSec ? " is-chorus-sec" : ""}${prefs.compact ? " compact" : ""}${annots[idx]?.hi ? " highlighted" : ""}`;
       card.dataset.secidx = String(idx);
       card.innerHTML = `
         <div class="os-sec-head">
@@ -835,14 +889,45 @@
       });
     });
   });
-  $("svBtnAutoScroll").addEventListener("click", () => {
+  function toggleViewerScroll() {
     if (S.scrolling) {
-      S.scrolling = false; clearInterval(S.scrollTimer); $("svBtnAutoScroll").classList.remove("active");
+      S.scrolling = false; clearInterval(S.scrollTimer);
+      $("svBtnAutoScroll").classList.remove("active");
+      $("svDockScroll").classList.remove("active");
     } else {
-      S.scrolling = true; $("svBtnAutoScroll").classList.add("active");
+      S.scrolling = true;
+      $("svBtnAutoScroll").classList.add("active");
+      $("svDockScroll").classList.add("active");
       S.scrollTimer = setInterval(() => { $("svScrollBody").scrollTop += 1; }, 45);
     }
+  }
+  function toggleViewerMetro() {
+    if (S.metroTimer) {
+      clearInterval(S.metroTimer); S.metroTimer = 0;
+      $("anBtnMetro").classList.remove("active");
+      $("svDockMetro").classList.remove("active");
+      return;
+    }
+    const bpm = Math.max(40, Math.min(220, Number(S.activeSong?.bpm) || 80));
+    let beat = 0;
+    $("anBtnMetro").classList.add("active");
+    $("svDockMetro").classList.add("active");
+    SE.playMetronomeClick(true);
+    S.metroTimer = setInterval(() => { beat = (beat + 1) % 4; SE.playMetronomeClick(beat === 0); }, Math.round(60000 / bpm));
+    toast(`Metrónomo ${bpm} BPM`);
+  }
+  $("svBtnAutoScroll").addEventListener("click", toggleViewerScroll);
+  $("svDockScroll").addEventListener("click", () => { haptic(); toggleViewerScroll(); });
+  $("svDockKey").addEventListener("click", () => { haptic(); openKeySheet(); });
+  $("svDockChords").addEventListener("click", () => {
+    haptic();
+    prefs.showDiags = !prefs.showDiags;
+    applyPrefs();
+    $("anBtnDiags").classList.toggle("active", prefs.showDiags);
+    renderSongViewer();
   });
+  $("svDockMetro").addEventListener("click", () => { haptic(); toggleViewerMetro(); });
+  $("svDockGp200").addEventListener("click", () => { haptic(); openGp200Editor(); });
   $("svPrevInSet").addEventListener("click", () => {
     const idx = S.setQueue.indexOf(S.activeSong?.id);
     if (idx > 0) {
@@ -897,15 +982,7 @@
     });
   });
   $("anBtnNote").addEventListener("click", () => openSongStageNoteModal());
-  $("anBtnMetro").addEventListener("click", () => {
-    if (S.metroTimer) { clearInterval(S.metroTimer); S.metroTimer = 0; $("anBtnMetro").classList.remove("active"); return; }
-    const bpm = Math.max(40, Math.min(220, Number(S.activeSong?.bpm) || 80));
-    let beat = 0;
-    $("anBtnMetro").classList.add("active");
-    SE.playMetronomeClick(true);
-    S.metroTimer = setInterval(() => { beat = (beat + 1) % 4; SE.playMetronomeClick(beat === 0); }, Math.round(60000 / bpm));
-    toast(`Metrónomo ${bpm} BPM`);
-  });
+  $("anBtnMetro").addEventListener("click", toggleViewerMetro);
 
   /* ==================== BOTTOM SHEET: CAMBIAR TONALIDAD (EXACT ONSTAGE) ==================== */
   function openKeySheet() {
@@ -1818,34 +1895,129 @@
   $("stBtnBack").addEventListener("click", () => { stopTuner(); $("ovStudio").classList.add("hidden"); });
   document.querySelectorAll("#osStudioTabs button").forEach((b) => b.onclick = () => setStudioTab(b.dataset.st));
 
+  let _cofAnimTimer = 0;
+  function shortestCofRot(curDeg, targetIdx) {
+    const base = -(((targetIdx % 12) + 12) % 12) * 30;
+    let delta = ((base - curDeg) % 360 + 540) % 360 - 180;
+    return curDeg + delta;
+  }
+
   function renderStudioDict() {
-    $("stInstChip").textContent = INST_SHORT[S.stInst] || "Guitarra";
-    $("stDictInstBar").innerHTML = SE.MUSIC_INSTRUMENTS.map((ins) => `<button type="button" class="os-inst-btn ${S.stInst === ins.id ? "active" : ""}" data-sdi="${ins.id}">${esc(INST_SHORT[ins.id])}</button>`).join("");
-    $("stDictInstBar").querySelectorAll("[data-sdi]").forEach((b) => b.onclick = () => { S.stInst = b.dataset.sdi; renderStudioDict(); renderStudioScale(); });
+    if (!SE) return;
+    const dInst = S.stInst || "guitar";
+    const isGuitar = dInst === "guitar";
+    $("stInstChip").textContent = INST_SHORT[dInst] || "Guitarra";
 
-    $("stDictRoots").innerHTML = SE.DICT_ROOTS.map((r) => `<button type="button" class="os-pill-btn ${S.stDictRoot === r ? "active" : ""}" data-sdr="${esc(r)}">${esc(formatChordDisplay(r))}</button>`).join("");
-    $("stDictRoots").querySelectorAll("[data-sdr]").forEach((b) => b.onclick = () => { S.stDictRoot = b.dataset.sdr; renderStudioDict(); });
+    // Instrument pills
+    const instBar = $("stDictInstBar");
+    instBar.innerHTML = SE.MUSIC_INSTRUMENTS.map((ins) => `<button type="button" class="sb-mode-pill ${dInst === ins.id ? "active" : ""}" data-sdi="${ins.id}">${esc(INST_SHORT[ins.id])}</button>`).join("");
+    instBar.querySelectorAll("[data-sdi]").forEach((b) => b.onclick = () => {
+      S.stInst = b.dataset.sdi;
+      S.stDictVoicing = 0;
+      haptic();
+      renderStudioDict();
+      renderStudioScale();
+    });
 
-    $("stDictQuals").innerHTML = SE.DICT_QUALITIES.slice(0, 14).map((q) => `<button type="button" class="os-pill-btn ${S.stDictQual === q.id ? "active" : ""}" data-sdq="${esc(q.id)}">${esc(q.label)}</button>`).join("");
-    $("stDictQuals").querySelectorAll("[data-sdq]").forEach((b) => b.onclick = () => { S.stDictQual = b.dataset.sdq; renderStudioDict(); });
+    // 12 Root pills (6x2 grid)
+    const rootsEl = $("stDictRoots");
+    rootsEl.innerHTML = SE.DICT_ROOTS.map((r) => `<button type="button" class="sb-pill-opt ${S.stDictRoot === r ? "active" : ""}" data-sdr="${esc(r)}">${esc(formatChordDisplay(r))}</button>`).join("");
+    rootsEl.querySelectorAll("[data-sdr]").forEach((b) => b.onclick = () => {
+      S.stDictRoot = b.dataset.sdr;
+      S.stDictVoicing = 0;
+      haptic();
+      renderStudioDict();
+    });
 
-    const sym = S.stDictRoot + S.stDictQual;
-    const th = SE.getChordTheory(sym);
-    $("stDictTitle").textContent = `${formatChordDisplay(sym)} · ${th?.name || ""}`;
-    $("stDictTheory").textContent = th ? `Notas: ${(th.notes || []).join(" · ")} · Fórmula: ${th.formula || ""}` : sym;
+    // Core qualities + "+16 Jazz" expand toggle
+    const qualsEl = $("stDictQuals");
+    qualsEl.innerHTML = "";
+    const visibleQuals = S.stDictShowMoreQuals ? SE.DICT_QUALITIES : SE.DICT_QUALITIES.filter((q) => q.core || q.id === S.stDictQual);
+    visibleQuals.forEach((q) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "sb-pill-opt" + (q.id === S.stDictQual ? " active" : "");
+      b.textContent = q.label;
+      b.onclick = () => { S.stDictQual = q.id; S.stDictVoicing = 0; haptic(); renderStudioDict(); };
+      qualsEl.appendChild(b);
+    });
+    const moreBtn = document.createElement("button");
+    moreBtn.type = "button";
+    moreBtn.className = "sb-pill-opt";
+    moreBtn.textContent = S.stDictShowMoreQuals ? "Menos −" : `+${Math.max(0, SE.DICT_QUALITIES.length - 10)} Jazz`;
+    moreBtn.onclick = () => { S.stDictShowMoreQuals = !S.stDictShowMoreQuals; haptic(); renderStudioDict(); };
+    qualsEl.appendChild(moreBtn);
 
-    const vs = SE.getInstrumentChordVoicings(sym, S.stInst) || [];
-    const isP = S.stInst === "piano";
-    const wrap = $("stDictVoicings");
-    wrap.style.gridTemplateColumns = isP ? "1fr" : "repeat(auto-fit,minmax(148px,1fr))";
-    wrap.innerHTML = vs.slice(0, isP ? 3 : 6).map((v, i) => `
-      <div class="os-card" style="align-items:center;cursor:pointer;" data-sdv="${i}">
-        <div class="os-between" style="width:100%;"><strong>${esc(formatChordDisplay(sym))}</strong><span class="os-muted" style="font-size:11.5px;">${esc(v.label || `Pos. ${i + 1}`)}</span></div>
-        ${SE.renderInstrumentChordSvg(sym, S.stInst, i, { width: isP ? 350 : 120, height: isP ? 116 : 140 })}
-      </div>
-    `).join("");
-    wrap.querySelectorAll("[data-sdv]").forEach((el) => el.onclick = () => SE.playInstrumentChord(sym, S.stInst, Number(el.dataset.sdv)));
-    bindMidiNotes(wrap, S.stInst);
+    // Slash Bass bar
+    const bassBar = $("stDictBassBar");
+    if (!bassBar.childElementCount) {
+      const nat = document.createElement("button");
+      nat.type = "button"; nat.className = "sb-pill-opt"; nat.dataset.bass = "-1"; nat.textContent = "Nat.";
+      nat.onclick = () => { S.stDictBass = -1; S.stDictVoicing = 0; haptic(); renderStudioDict(); };
+      bassBar.appendChild(nat);
+      SE.DICT_ROOTS.forEach((r, pc) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "sb-pill-opt"; b.dataset.bass = String(pc); b.textContent = "/" + r;
+        b.onclick = () => { S.stDictBass = pc; S.stDictVoicing = 0; haptic(); renderStudioDict(); };
+        bassBar.appendChild(b);
+      });
+    }
+    bassBar.classList.toggle("hidden", !S.stDictBassOpen);
+    bassBar.querySelectorAll("button").forEach((b) => b.classList.toggle("active", Number(b.dataset.bass) === S.stDictBass));
+    const bassLbl = S.stDictBass >= 0 ? `/${SE.DICT_ROOTS[S.stDictBass]}` : "Natural";
+    $("stDictBassToggle").textContent = `Bajo: ${bassLbl} ${S.stDictBassOpen ? "▴" : "▾"}`;
+    $("stDictBassToggle").classList.toggle("os-btn-primary", S.stDictBass >= 0);
+
+    // Guitar-only controls
+    $("stDictVoicingModes").classList.toggle("hidden", !isGuitar);
+    $("stDictModeBtn").classList.toggle("hidden", !isGuitar);
+    $("stDictHandBtn").classList.toggle("hidden", !isGuitar);
+    $("stDictModeBtn").textContent = S.stDictShowNotes ? "Notas" : "Dedos";
+    $("stDictModeBtn").classList.toggle("os-btn-primary", S.stDictShowNotes);
+    $("stDictHandBtn").textContent = S.stDictLeftHanded ? "Zurdo" : "Diestro";
+    $("stDictHandBtn").classList.toggle("os-btn-primary", S.stDictLeftHanded);
+    document.querySelectorAll("#stDictVoicingModes .sb-mode-pill").forEach((b) => {
+      b.classList.toggle("active", b.dataset.vtype === S.stDictVoicingMode);
+    });
+
+    const fullSym = S.stDictRoot + S.stDictQual + (S.stDictBass >= 0 ? "/" + SE.DICT_ROOTS[S.stDictBass] : "");
+    const vs = isGuitar
+      ? SE.searchChordVoicings(fullSym, { mode: S.stDictVoicingMode, bassPc: S.stDictBass, maxResults: 36 })
+      : (SE.getInstrumentChordVoicings ? SE.getInstrumentChordVoicings(fullSym, dInst) : []);
+    S.stDictVoicingsCache = vs;
+    const total = Math.max(1, vs.length);
+    S.stDictVoicing = ((S.stDictVoicing % total) + total) % total;
+    const curV = vs[S.stDictVoicing] || null;
+    const th = SE.getChordTheory(fullSym);
+
+    $("stDictCountHint").textContent = `${vs.length} ${dInst === "piano" ? (vs.length === 1 ? "inversión" : "inversiones") : (vs.length === 1 ? "digitación" : "digitaciones")}`;
+    const svgWrap = $("stDictSvgWrap");
+    svgWrap.innerHTML = isGuitar
+      ? SE.renderChordSvg(fullSym, S.stDictVoicing, {
+          voicing: curV,
+          showNotes: S.stDictShowNotes,
+          leftHanded: S.stDictLeftHanded,
+        })
+      : SE.renderInstrumentChordSvg(fullSym, dInst, S.stDictVoicing, {
+          width: dInst === "piano" ? 360 : 154,
+          height: dInst === "piano" ? 118 : 180,
+        });
+    bindMidiNotes(svgWrap, dInst);
+
+    $("stDictVoicingTag").textContent = curV ? (curV.tag || curV.label || `Posición ${S.stDictVoicing + 1}`) : "Sin digitación en este filtro — probá 'Todas'";
+    $("stDictTheoryBar").innerHTML = `<span class="sb-theory-chip">${esc(th.name)}</span><span>${esc(th.formula)}</span><span class="sb-theory-chip">${esc((th.notes || []).join(" · "))}</span>`;
+    $("stDictPosLabel").textContent = `${dInst === "piano" ? "Inversión" : "Posición"} ${vs.length ? S.stDictVoicing + 1 : 0}/${vs.length}`;
+
+    const strip = $("stDictPosStrip");
+    strip.innerHTML = "";
+    vs.forEach((v, idx) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "sb-pos-chip" + (idx === S.stDictVoicing ? " active" : "");
+      chip.textContent = isGuitar ? `#${idx + 1} · Tr.${v.minF || 0}` : (v.label || `#${idx + 1}`);
+      chip.onclick = () => { S.stDictVoicing = idx; haptic(); renderStudioDict(); };
+      strip.appendChild(chip);
+    });
   }
 
   function renderStudioScale() {
@@ -1873,24 +2045,201 @@
     bindMidiNotes(wrap, S.stInst);
   }
 
-  function renderStudioCof() {
-    $("stCofWheel").innerHTML = SE.renderCircleOfFifthsSvg(S.cofIdx, S.cofMinor);
-    $("stCofWheel").querySelectorAll(".cof-seg").forEach((seg) => seg.onclick = () => {
-      S.cofIdx = Number(seg.dataset.cofIdx) || 0;
-      S.cofMinor = seg.dataset.cofMin === "1";
+  function rotateStudioCofTo(targetIdx, targetMinor, playSound = true) {
+    if (!SE) return;
+    const nextRot = shortestCofRot(S.cofRotDeg, targetIdx);
+    S.cofIdx = ((targetIdx % 12) + 12) % 12;
+    S.cofMinor = !!targetMinor;
+    S.cofRotDeg = nextRot;
+
+    const svg = $("stCofWheel")?.querySelector(".sb-cof-svg");
+    const wheel = svg?.querySelector(".cof-wheel");
+    if (wheel) {
+      wheel.style.transform = `rotate(${nextRot.toFixed(1)}deg)`;
+      svg.querySelectorAll(".cof-lbl").forEach((lbl) => {
+        lbl.style.transform = `rotate(${(-nextRot).toFixed(1)}deg)`;
+      });
+      clearTimeout(_cofAnimTimer);
+      _cofAnimTimer = setTimeout(() => renderStudioCof(), 230);
+    } else {
       renderStudioCof();
-    });
+    }
+    if (playSound) {
+      const ci = SE.getKeyDegrees(S.cofIdx, S.cofMinor);
+      if (ci?.degrees?.[0]?.chord) SE.strumChord(ci.degrees[0].chord, 0);
+    }
+  }
+
+  function renderStudioCof() {
+    if (!SE) return;
     const info = SE.getKeyDegrees(S.cofIdx, S.cofMinor);
-    $("stCofInfo").textContent = `${info.keyTitle} · Relativa ${info.relativeTitle}`;
-    $("stCofDegrees").innerHTML = (info.degrees || []).map((d) => `<button type="button" class="os-btn os-btn-sm" data-cc="${esc(d.chord)}">${esc(d.roman)} · ${esc(formatChordDisplay(d.chord))}</button>`).join("")
-      + `<div style="width:100%;display:flex;flex-direction:column;gap:6px;margin-top:8px;">${(info.progressions || []).map((p, i) => `<div class="os-between" style="padding:8px 10px;background:var(--bg);border-radius:10px;"><div><strong style="font-size:12.5px;">${esc(p.name)}</strong><div class="os-muted" style="font-family:var(--mono);color:var(--accent);">${esc(p.chords.join(" → "))}</div></div><button type="button" class="os-btn os-btn-primary os-btn-sm" data-cp="${i}">▶</button></div>`).join("")}</div>`;
-    $("stCofDegrees").querySelectorAll("[data-cc]").forEach((b) => b.onclick = () => showChordPopup(b.dataset.cc));
-    $("stCofDegrees").querySelectorAll("[data-cp]").forEach((b) => b.onclick = () => { const p = info.progressions[Number(b.dataset.cp)]; if (p) SE.playChordProgression(p.chords); });
+    $("stCofInfo").textContent = `${info.keyTitle} · Relativa ${info.relativeTitle} · ${info.item.sig} (${info.item.acc})`;
+    $("stCofDegTitle").textContent = `CAMPO ARMÓNICO DE ${info.keyTitle.toUpperCase()} (GRADOS I – VII)`;
+
+    const wrap = $("stCofWheel");
+    wrap.innerHTML = SE.renderCircleOfFifthsSvg(S.cofIdx, S.cofMinor, S.cofRotDeg);
+
+    const svg = wrap.querySelector(".sb-cof-svg");
+    const wheel = svg?.querySelector(".cof-wheel");
+    let dragged = false;
+
+    if (svg && wheel) {
+      svg.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        const rect = svg.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        if (Math.hypot(e.clientX - cx, e.clientY - cy) < rect.width * 0.17) return;
+        const startAng = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI);
+        const startRot = S.cofRotDeg;
+        let curRot = startRot;
+        let moving = false;
+        dragged = false;
+
+        const onMove = (ev) => {
+          const ang = Math.atan2(ev.clientY - cy, ev.clientX - cx) * (180 / Math.PI);
+          let d = ang - startAng;
+          if (d > 180) d -= 360;
+          if (d < -180) d += 360;
+          if (!moving && Math.abs(d) > 6) {
+            moving = true; dragged = true;
+            svg.classList.add("cof-dragging");
+          }
+          if (!moving) return;
+          ev.preventDefault();
+          curRot = startRot + d;
+          wheel.style.transform = `rotate(${curRot.toFixed(1)}deg)`;
+          svg.querySelectorAll(".cof-lbl").forEach((lbl) => {
+            lbl.style.transform = `rotate(${(-curRot).toFixed(1)}deg)`;
+          });
+        };
+
+        const onUp = () => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
+          svg.classList.remove("cof-dragging");
+          if (!moving) return;
+          const snapped = Math.round(curRot / 30) * 30;
+          const newIdx = (((-Math.round(snapped / 30)) % 12) + 12) % 12;
+          S.cofRotDeg = snapped;
+          S.cofIdx = newIdx;
+          haptic();
+          wheel.style.transform = `rotate(${snapped}deg)`;
+          svg.querySelectorAll(".cof-lbl").forEach((lbl) => {
+            lbl.style.transform = `rotate(${-snapped}deg)`;
+          });
+          clearTimeout(_cofAnimTimer);
+          _cofAnimTimer = setTimeout(() => {
+            renderStudioCof();
+            const ci = SE.getKeyDegrees(S.cofIdx, S.cofMinor);
+            if (ci?.degrees?.[0]?.chord) SE.strumChord(ci.degrees[0].chord, 0);
+          }, 200);
+        };
+
+        window.addEventListener("pointermove", onMove, { passive: false });
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      });
+    }
+
+    wrap.querySelectorAll(".cof-seg").forEach((g) => {
+      g.addEventListener("click", () => {
+        if (dragged) return;
+        haptic();
+        rotateStudioCofTo(Number(g.dataset.cofIdx), g.dataset.cofMin === "1", true);
+      });
+    });
+
+    const grid = $("stCofDegGrid");
+    grid.innerHTML = "";
+    (info.degrees || []).forEach((d) => {
+      const card = document.createElement("div");
+      card.className = `sb-deg-card grp-${d.group}`;
+      card.innerHTML = `
+        <span class="sb-deg-roman">${esc(d.roman)}</span>
+        <span class="sb-deg-chord">${esc(formatChordDisplay(d.chord))}</span>
+        <span class="sb-deg-7th">${esc(formatChordDisplay(d.seventh))}</span>
+        <span class="sb-deg-role">${esc(d.role)}</span>
+        <button type="button" class="sb-deg-diag-btn" data-diag="1">Ver</button>
+      `;
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("[data-diag]")) {
+          e.stopPropagation();
+          showChordPopup(d.chord);
+          return;
+        }
+        haptic();
+        SE.strumChord(d.chord, 0);
+      });
+      grid.appendChild(card);
+    });
+
+    const progList = $("stCofProgList");
+    progList.innerHTML = "";
+    (info.progressions || []).forEach((pr) => {
+      const row = document.createElement("div");
+      row.className = "sb-prog-card";
+      row.innerHTML = `
+        <div style="min-width:0;">
+          <div style="font-size:12.5px;font-weight:800;color:var(--fg);">${esc(pr.name)} <span style="color:var(--muted);font-weight:700;">(${esc(pr.numerals)})</span></div>
+          <div class="sb-prog-chords">${esc(pr.chords.map((c) => formatChordDisplay(c)).join("  –  "))}</div>
+        </div>
+        <button type="button" class="sb-prog-play-btn">▷ Oír</button>
+      `;
+      row.querySelector("button").onclick = () => {
+        haptic();
+        SE.playChordProgression(pr.chords);
+        toast(`Tocando: ${pr.chords.join(" – ")}`);
+      };
+      progList.appendChild(row);
+    });
   }
 
   function initStudio() {
     studioReady = true;
-    $("stDictPlay").onclick = () => SE.playInstrumentChord(S.stDictRoot + S.stDictQual, S.stInst, 0);
+    $("stDictModeBtn").onclick = () => { S.stDictShowNotes = !S.stDictShowNotes; haptic(); renderStudioDict(); };
+    $("stDictHandBtn").onclick = () => { S.stDictLeftHanded = !S.stDictLeftHanded; haptic(); renderStudioDict(); };
+    $("stDictBassToggle").onclick = () => { S.stDictBassOpen = !S.stDictBassOpen; haptic(); renderStudioDict(); };
+    document.querySelectorAll("#stDictVoicingModes .sb-mode-pill").forEach((b) => {
+      b.onclick = () => { S.stDictVoicingMode = b.dataset.vtype; S.stDictVoicing = 0; haptic(); renderStudioDict(); };
+    });
+    $("stDictPrevPos").onclick = () => { S.stDictVoicing--; haptic(); renderStudioDict(); };
+    $("stDictNextPos").onclick = () => { S.stDictVoicing++; haptic(); renderStudioDict(); };
+    const playDictChord = (arpeggio) => {
+      haptic();
+      const dInst = S.stInst || "guitar";
+      const sym = S.stDictRoot + S.stDictQual + (S.stDictBass >= 0 ? "/" + SE.DICT_ROOTS[S.stDictBass] : "");
+      if (dInst === "guitar") SE.strumChord(sym, S.stDictVoicing, { voicing: S.stDictVoicingsCache[S.stDictVoicing], arpeggio });
+      else SE.playInstrumentChord(sym, dInst, S.stDictVoicing);
+    };
+    $("stDictStrum").onclick = () => playDictChord(false);
+    $("stDictArp").onclick = () => playDictChord(true);
+    (() => {
+      let sx = 0, sy = 0;
+      const w = $("stDictSvgWrap");
+      w.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; });
+      w.addEventListener("pointerup", (e) => {
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          S.stDictVoicing += dx < 0 ? 1 : -1;
+          haptic();
+          renderStudioDict();
+        }
+      });
+    })();
+
+    $("stCofToScaleBtn").onclick = () => {
+      const info = SE.getKeyDegrees(S.cofIdx, S.cofMinor);
+      const pc = S.cofMinor ? info.item.minPc : info.item.majPc;
+      S.stScaleRoot = SE.SHARPS[((pc % 12) + 12) % 12] || "C";
+      S.stScaleId = S.cofMinor ? "nat_min" : "major";
+      $("stScaleSel").value = S.stScaleId;
+      haptic();
+      renderStudioScale();
+      setStudioTab("scales");
+    };
+
     $("stScaleSel").innerHTML = SE.SCALE_DEFS.map((sc) => `<option value="${sc.id}">${esc(sc.name)}</option>`).join("");
     $("stScaleSel").value = S.stScaleId;
     $("stScaleSel").onchange = () => { S.stScaleId = $("stScaleSel").value; renderStudioScale(); };
@@ -2277,14 +2626,16 @@
       const resp = await fetch(`${RAW_BASE}/web/worship-pack.json?t=${Date.now()}`, { cache: "no-store" });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const pack = await resp.json();
+      pruneLegacyStubs();
       const added = mergeSongs(pack.songs || []);
+      localStorage.setItem("os_wp_full_v3", "1");
       if (CL?.isFirebaseActive?.()) {
         const st = await CL.fetchCloudPersonalState().catch(() => null);
         if (st?.cloudCatalogExtra?.length) mergeSongs(st.cloudCatalogExtra);
       }
       renderSongsList();
       renderHome();
-      if (manual) toast(added > 0 ? `✓ +${added} canciones nuevas agregadas` : `✓ Biblioteca al día (${S.songs.length} canciones)`);
+      if (manual) toast(added > 0 ? `✓ +${added} canciones con letra sincronizadas (${S.songs.length} total)` : `✓ Biblioteca limpia al día (${S.songs.length} canciones con letra)`);
     } catch (e) {
       if (manual) toast("No se pudo sincronizar (" + e.message + ")", true);
     }
