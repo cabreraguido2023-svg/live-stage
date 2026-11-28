@@ -2,29 +2,48 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STUDIO_WEB="${STUDIO_WEB:-/home/guidocb__/Proyectos/gp200-linux-editor/web}"
 export JAVA_HOME="${JAVA_HOME:-$HOME/Android/jdk17}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 export PATH="$JAVA_HOME/bin:$HOME/Android/gradle-8.10.2/bin:$ANDROID_HOME/platform-tools:$PATH"
 
-echo "[1/3] Syncing web assets into Android bundle..."
+echo "[1/3] Recycling unified Live Studio engine into Live Stage..."
+cp -f "${STUDIO_WEB}/mobile.html" "${DIR}/web/mobile.html"
+cp -f "${STUDIO_WEB}/songbook.js" "${DIR}/web/songbook.js"
+cp -f "${STUDIO_WEB}/cloud-sync.js" "${DIR}/web/cloud-sync.js"
+cp -f "${STUDIO_WEB}/worship-pack.json" "${DIR}/web/worship-pack.json"
+
 ASSETS="${DIR}/android-app/app/src/main/assets/www"
 mkdir -p "$ASSETS"
-cp -f "${DIR}/web/index.html" "${DIR}/web/styles.css" "${DIR}/web/songbook-engine.js" \
-      "${DIR}/web/cloud-sync.js" "${DIR}/web/app.js" "${DIR}/web/icon.svg" \
-      "${DIR}/web/worship-catalog.json" "$ASSETS/"
+cp -f "${DIR}/web/songbook.js" "${DIR}/web/cloud-sync.js" "${DIR}/web/icon.svg" "${DIR}/web/worship-pack.json" "$ASSETS/"
 
 python3 - <<'PY' "${DIR}" "${ASSETS}"
 import hashlib, os, sys
 root, assets = sys.argv[1], sys.argv[2]
 h = hashlib.sha256()
-for fn in ("index.html", "styles.css", "songbook-engine.js", "cloud-sync.js", "app.js", "icon.svg"):
+for fn in ("mobile.html", "songbook.js", "cloud-sync.js", "icon.svg"):
     h.update(open(os.path.join(root, "web", fn), "rb").read())
 ui_hash = h.hexdigest()[:12]
-idx = os.path.join(assets, "index.html")
-txt = open(idx, "r", encoding="utf-8").read()
-txt = txt.replace("</head>", f'<script>window.__BUNDLED_UI_HASH__="{ui_hash}";</script>\n</head>')
-open(idx, "w", encoding="utf-8").write(txt)
-print(f"Android assets synced (uiHash={ui_hash})")
+
+html = open(os.path.join(root, "web", "mobile.html"), "r", encoding="utf-8").read()
+html = html.replace('src="/icon.svg"', 'src="icon.svg"').replace('href="/icon.svg"', 'href="icon.svg"')
+html = html.replace('src="/pedal-art.js"', 'src="pedal-art.js"')
+html = html.replace('src="/songbook.js"', 'src="songbook.js"')
+html = html.replace('src="/cloud-sync.js"', 'src="cloud-sync.js"')
+open(os.path.join(assets, "mobile.html"), "w", encoding="utf-8").write(html)
+
+# Also write catalog.js which sets LIVE_STAGE_STANDALONE = true before main script runs
+with open(os.path.join(assets, "catalog.js"), "w", encoding="utf-8") as f:
+    f.write("window.__LIVE_STAGE_STANDALONE__ = true;\n")
+    f.write(f'window.__BUNDLED_UI_HASH__ = "{ui_hash}";\n')
+    f.write("window.__EMBEDDED_CATALOG__ = {};\n")
+
+# Keep web/index.html as a clean standalone web copy too
+web_idx = html.replace('<script src="catalog.js" onerror="void 0"></script>',
+    f'<script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="{ui_hash}";</script>')
+open(os.path.join(root, "web", "index.html"), "w", encoding="utf-8").write(web_idx)
+
+print(f"Live Stage unified assets synced (uiHash={ui_hash})")
 PY
 
 echo "[2/3] Building Live-Stage.apk..."
@@ -40,12 +59,12 @@ python3 - <<'PY' "${DIR}"
 import hashlib, json, os, re, sys
 root = sys.argv[1]
 h = hashlib.sha256()
-for fn in ("index.html", "styles.css", "songbook-engine.js", "cloud-sync.js", "app.js", "icon.svg"):
+for fn in ("mobile.html", "songbook.js", "cloud-sync.js", "icon.svg"):
     h.update(open(os.path.join(root, "web", fn), "rb").read())
 ui_hash = h.hexdigest()[:12]
-cat_raw = open(os.path.join(root, "web/worship-catalog.json"), "rb").read()
-cat_hash = hashlib.sha256(cat_raw).hexdigest()[:12]
-cat_cnt = int(json.loads(cat_raw.decode("utf-8")).get("count", 0))
+wp_raw = open(os.path.join(root, "web/worship-pack.json"), "rb").read()
+wp_hash = hashlib.sha256(wp_raw).hexdigest()[:12]
+wp_cnt = int(json.loads(wp_raw.decode("utf-8")).get("count", 0))
 apk_hash = hashlib.sha256(open(os.path.join(root, "Live-Stage.apk"), "rb").read()).hexdigest()[:12]
 gr = open(os.path.join(root, "android-app/app/build.gradle.kts"), "r", encoding="utf-8").read()
 vc = int(re.search(r"versionCode\s*=\s*(\d+)", gr).group(1))
@@ -56,11 +75,11 @@ manifest = {
     "apkVersionName": vn,
     "apkHash": apk_hash,
     "apkUrl": "Live-Stage.apk",
-    "catalogHash": cat_hash,
-    "catalogCount": cat_cnt,
+    "worshipPackHash": wp_hash,
+    "worshipPackCount": wp_cnt,
 }
 open(os.path.join(root, "ota-manifest.json"), "w", encoding="utf-8").write(json.dumps(manifest, indent=2) + "\n")
-print(f"ota-manifest.json generado (Live Stage v{vn} vc={vc} uiHash={ui_hash} catalog={cat_cnt})")
+print(f"ota-manifest.json generado (Live Stage v{vn} vc={vc} uiHash={ui_hash} worshipPack={wp_cnt})")
 PY
 
 ls -lh "$APK_OUT"
