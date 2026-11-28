@@ -378,6 +378,17 @@ body.light-mode .os-pop-menu { background: #ffffff; border-color: rgba(15, 23, 4
   animation: osOverlayOut 0.18s cubic-bezier(0.4, 0, 1, 1) forwards;
   pointer-events: none;
 }
+/* ==================== UNIFIED OVERLAY Z-INDEX ARCHITECTURE ==================== */
+#ovTeamChat, #ovEventDetail, #ovStudio, #ovNotifs, #ovProfileEdit, #ovConnections, #ovRoles, #ovPads, #ovMvaveRig { z-index: 90; }
+#ovSongViewer { z-index: 98; }
+#ovSongViewer .os-sv-dock { z-index: 101; }
+#ovSongViewer .os-annot-dock { z-index: 102; }
+#ovAttachments, #ovWebSearch { z-index: 104; }
+#ovSongEditor { z-index: 106; }
+#ovSongEditor .se-fab-eye { z-index: 110; }
+#ovSongPreview { z-index: 112; }
+#ovGp200Editor { z-index: 115; }
+#ovOnboarding { z-index: 120; }
 .os-ov-head {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: max(10px, env(safe-area-inset-top)) 14px 10px;
@@ -404,40 +415,68 @@ body.light-mode .os-pop-menu { background: #ffffff; border-color: rgba(15, 23, 4
   font-size: 13.5px; font-weight: 800; cursor: pointer; padding: 0 7px;
 }
 .os-sv-pillbar button.active { background: var(--accent); color: var(--accent-ink); }
+/* ==================== CLEAN LIVE STUDIO-INSPIRED SONG VIEWER ==================== */
+#ovSongViewer .os-ov-head {
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: 9px;
+}
+#svHeaderMeta {
+  padding-bottom: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
 .os-roadmap {
-  display: flex; align-items: center; gap: 7px; overflow-x: auto;
-  padding: 4px 0 6px; scrollbar-width: none;
+  display: flex; align-items: center; gap: 6px; overflow-x: auto;
+  padding: 2px 0 6px; scrollbar-width: none;
 }
 .os-roadmap::-webkit-scrollbar { display: none; }
 .os-rm-pill {
-  flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px;
-  padding: 3px; border-radius: 999px; font-size: 12px; font-weight: 800;
-  color: #111; border: none; cursor: pointer;
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px 2px 2px; border-radius: 999px; font-size: 11px; font-weight: 800;
+  color: #0b0d12; border: none; cursor: pointer; opacity: 0.9;
+  transition: transform 0.12s, opacity 0.12s;
 }
-.os-rm-pill.has-mult { padding-right: 10px; }
+.os-rm-pill:active { transform: scale(0.94); opacity: 1; }
+.os-rm-pill.has-mult { padding-right: 9px; }
 .os-rm-badge {
-  width: 26px; height: 26px; border-radius: 50%; background: #141619; color: #fff;
-  display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900;
+  width: 22px; height: 22px; border-radius: 50%; background: rgba(11, 13, 18, 0.88); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 9.5px; font-weight: 900;
 }
 
+/* Flat, Distraction-Free Live Studio Chord Sheet Sections */
 .os-sec-card {
-  background: var(--s1); border: 1px solid var(--border); border-radius: 15px;
-  padding: 14px 15px; display: flex; flex-direction: column; gap: 10px;
+  background: transparent; border: none; border-radius: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 38%, transparent);
+  padding: 4px 2px 14px; display: flex; flex-direction: column; gap: 7px;
 }
-.os-sec-card.compact { padding: 10px 12px; gap: 6px; }
-.os-sec-card.highlighted { border-color: var(--accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
-.os-sec-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.os-sec-card:last-child { border-bottom: none; }
+.os-sec-card.compact { padding: 2px 2px 9px; gap: 4px; }
+.os-sec-card.highlighted {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-left: 3.5px solid var(--accent); border-radius: 0 12px 12px 0;
+  padding: 10px 12px;
+}
+.os-sec-card.is-chorus-sec {
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  border-left: 3.5px solid color-mix(in srgb, var(--accent) 75%, transparent);
+  border-bottom: none; border-radius: 0 12px 12px 0;
+  padding: 10px 12px;
+}
+.os-sec-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .os-sec-pill {
-  display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 4px;
-  border-radius: 999px; font-size: 12.5px; font-weight: 800; color: #111;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 10px 2px 3px; border-radius: 999px;
+  font-size: 11px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
+  color: #0b0d12; opacity: 0.92;
 }
-.os-sec-pill .os-rm-badge { width: 22px; height: 22px; font-size: 10px; }
+.os-sec-pill .os-rm-badge { width: 19px; height: 19px; font-size: 9px; }
 .os-sec-mult {
-  padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #111;
+  padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 900; color: #0b0d12;
 }
 .os-sec-note {
-  font-size: 12.5px; color: #fcd34d; background: rgba(245, 158, 11, 0.12);
-  border-left: 3px solid var(--amber); padding: 8px 11px; border-radius: 9px;
+  font-size: 12.5px; color: #fcd34d; background: rgba(245, 158, 11, 0.1);
+  border-left: 3px solid var(--amber); padding: 6px 10px; border-radius: 8px;
 }
 
 /* ATTRACTIVE SONG ARRANGEMENT NOTES CARD */
@@ -474,9 +513,6 @@ body.light-mode .os-pop-menu { background: #ffffff; border-color: rgba(15, 23, 4
   background: var(--s2); border: 1px solid var(--border); border-radius: 11px;
   padding: 9px 6px; display: flex; align-items: center; justify-content: center;
   gap: 8px; flex-wrap: wrap; min-height: 40px;
-}
-.os-bar-cell .sb-ch {
-  font-family: var(--mono); font-size: 1.05em; font-weight: 900; color: var(--chord-fg);
 }
 
 /* PIXEL-PERFECT LIVE STUDIO CHORD-PILL & SONGBOOK RENDERING */
@@ -537,10 +573,6 @@ body.ui-compact .os-song-card { padding: 9px 12px; }
   border-left: 3.5px solid color-mix(in srgb, var(--fg) 68%, transparent);
   padding: 2px 10px 2px 12px; border-radius: 0 8px 8px 0;
 }
-.os-sec-card.is-chorus-sec {
-  background: color-mix(in srgb, var(--accent) 5%, var(--s1));
-  border-left: 3.5px solid var(--accent);
-}
 .os-sheet-block .sb-pro-line {
   display: flex; flex-wrap: wrap; align-items: flex-end; line-height: 1.38; margin: 5px 0 6px;
 }
@@ -559,14 +591,14 @@ body.ui-compact .os-song-card { padding: 9px 12px; }
 /* LIVE STUDIO STAGE BOTTOM DOCK INSIDE SONG VIEWER */
 .os-sv-dock {
   position: fixed; left: 50%; transform: translateX(-50%);
-  bottom: max(12px, env(safe-area-inset-bottom)); z-index: 98;
-  width: min(calc(100% - 20px), 440px);
+  bottom: max(12px, env(safe-area-inset-bottom)); z-index: 101;
+  width: min(calc(100% - 24px), 420px);
   display: flex; align-items: center; justify-content: space-around; gap: 2px;
-  padding: 7px 10px; border-radius: 999px;
-  background: rgba(18, 19, 23, 0.92);
-  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58);
+  padding: 5px 8px; border-radius: 999px;
+  background: rgba(15, 17, 23, 0.88);
+  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
 }
 body.light-mode .os-sv-dock {
   background: rgba(255, 255, 255, 0.94); border-color: rgba(15, 23, 42, 0.12);
@@ -866,49 +898,271 @@ body.light-mode .os-batch-bar {
     radial-gradient(circle at 80% 90%, rgba(239, 68, 68, 0.1), transparent 55%) !important;
 }
 .os-date-pill {
-  align-self: center; padding: 4px 12px; border-radius: 999px; margin: 6px 0 4px;
-  background: color-mix(in srgb, var(--s2) 86%, transparent); backdrop-filter: blur(8px);
+  align-self: center; padding: 5px 13px; border-radius: 999px; margin: 10px 0 6px;
+  background: color-mix(in srgb, var(--s2) 90%, transparent); backdrop-filter: blur(10px);
   border: 1px solid var(--border); font-size: 11px; font-weight: 700; color: var(--muted);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14); letter-spacing: 0.01em;
 }
+
+/* ==================== WHATSAPP-INSPIRED CHATS LIST & CONVERSATION ROOM ==================== */
+.wa-chat-list { display: flex; flex-direction: column; gap: 2px; }
+.wa-chat-row {
+  position: relative; display: flex; align-items: center; gap: 13px;
+  padding: 11px 8px; border-radius: 16px; cursor: pointer;
+  background: transparent; border: none; width: 100%; text-align: left;
+  transition: background 0.15s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: waRowIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.wa-chat-row:active { background: color-mix(in srgb, var(--s2) 82%, transparent); transform: scale(0.985); }
+.wa-chat-row::after {
+  content: ""; position: absolute; left: 73px; right: 10px; bottom: 0; height: 1px;
+  background: color-mix(in srgb, var(--border) 65%, transparent);
+}
+.wa-chat-row:last-child::after { display: none; }
+.wa-row-av {
+  position: relative; width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0;
+  display: grid; place-items: center; font-weight: 800; font-size: 17px; color: #fff;
+  overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+.wa-row-av.group-av { background: linear-gradient(135deg, #25d366 0%, #128c7e 100%); }
+.wa-row-av.dm-av { background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #7c3aed)); }
+.wa-row-av img { width: 100%; height: 100%; object-fit: cover; }
+.wa-row-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.wa-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.wa-row-name { font-size: 16px; font-weight: 750; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wa-row-time { font-size: 11.5px; font-weight: 600; color: var(--muted); flex-shrink: 0; }
+.wa-row-time.recent { color: var(--ok); font-weight: 700; }
+.wa-row-bot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wa-row-prev {
+  display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1;
+  font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wa-row-prev span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wa-row-pill {
+  font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; flex-shrink: 0;
+  background: color-mix(in srgb, var(--accent) 16%, var(--s2)); color: var(--accent);
+}
+.wa-row-pill.guest { background: var(--s2); color: var(--muted); }
+@keyframes waRowIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.wa-chat-head {
+  background: color-mix(in srgb, var(--s1) 92%, var(--bg));
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  padding-top: max(10px, env(safe-area-inset-top));
+  padding-bottom: 10px;
+}
+.wa-head-tap { border-radius: 12px; padding: 2px 4px; transition: background 0.14s; }
+.wa-head-tap:active { background: color-mix(in srgb, var(--s2) 70%, transparent); }
+
+.wa-wall-shell { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.wa-scroll-fab {
+  position: absolute; right: 14px; bottom: 14px; z-index: 14;
+  width: 40px; height: 40px; border-radius: 50%;
+  border: 1px solid var(--border); background: color-mix(in srgb, var(--s1) 94%, transparent);
+  color: var(--fg); display: grid; place-items: center; cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34); backdrop-filter: blur(10px);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s;
+  animation: waFabPop 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.wa-scroll-fab:active { transform: scale(0.9); }
+@keyframes waFabPop {
+  from { opacity: 0; transform: scale(0.72) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Message Row Wrapper (Enables Swipe-to-Reply Track + Smooth Grouping) */
+.wa-msg-row {
+  position: relative; display: flex; flex-direction: column; width: 100%;
+  margin-top: 8px; touch-action: pan-y;
+}
+.wa-msg-row.grouped { margin-top: 2px; }
+.wa-msg-row.has-reacts { margin-bottom: 11px; }
+.wa-swipe-ico {
+  position: absolute; left: 4px; top: 50%; transform: translateY(-50%) scale(0.5);
+  width: 32px; height: 32px; border-radius: 50%; pointer-events: none;
+  background: color-mix(in srgb, var(--s2) 92%, transparent); border: 1px solid var(--border);
+  color: var(--fg); display: grid; place-items: center; opacity: 0;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+.wa-swipe-ico.armed { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
 .os-msg {
-  max-width: 85%; padding: 9px 12px 7px; border-radius: 16px 16px 16px 4px;
-  background: var(--s1); border: 1px solid var(--border);
-  display: flex; flex-direction: column; gap: 4px; align-self: flex-start;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  position: relative; max-width: 84%; min-width: 88px;
+  padding: 7px 11px 6px; border-radius: 15px 15px 15px 15px;
+  background: #1c2730; border: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex; flex-direction: column; gap: 3px; align-self: flex-start;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
   word-break: break-word; overflow-wrap: anywhere;
+  will-change: transform;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s;
+  animation: waMsgIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.os-msg.swiping { transition: none !important; }
+.os-msg.pressing { transform: scale(0.975); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42); }
+.os-msg.has-tail { border-top-left-radius: 4px; }
+.os-msg.has-tail::before {
+  content: ""; position: absolute; top: -1px; left: -7px; width: 10px; height: 12px;
+  background: inherit; clip-path: polygon(100% 0, 0 0, 100% 100%);
+}
+body.light-mode .os-msg {
+  background: #ffffff; border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
 }
 .os-msg.me {
-  align-self: flex-end; border-radius: 16px 16px 4px 16px;
-  background: color-mix(in srgb, var(--accent) 22%, var(--s1));
-  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  align-self: flex-end;
+  background: color-mix(in srgb, var(--accent) 26%, #0f2420);
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
 }
+.os-msg.me.has-tail { border-top-left-radius: 15px; border-top-right-radius: 4px; }
+.os-msg.me.has-tail::before {
+  left: auto; right: -7px; clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+body.light-mode .os-msg.me {
+  background: color-mix(in srgb, var(--accent) 16%, #e7ffdb);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+@keyframes waMsgIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 .os-msg-quote {
-  padding: 5px 8px; border-radius: 8px; border-left: 3px solid var(--accent);
+  padding: 5px 9px; border-radius: 8px; border-left: 3.5px solid var(--accent);
   background: rgba(0, 0, 0, 0.22); font-size: 12px; color: var(--muted);
-  display: flex; flex-direction: column; gap: 1px;
+  display: flex; flex-direction: column; gap: 1px; margin-bottom: 2px;
 }
 body.light-mode .os-msg-quote { background: rgba(15, 23, 42, 0.06); }
 .os-msg-meta {
   display: flex; align-items: center; justify-content: flex-end; gap: 4px;
-  font-size: 10.5px; color: var(--muted); margin-top: 1px;
+  font-size: 10.5px; color: rgba(255, 255, 255, 0.56); margin-top: 1px; line-height: 1;
 }
-.os-msg-acts {
-  display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 2px;
+body.light-mode .os-msg-meta { color: rgba(15, 23, 42, 0.5); }
+
+/* Floating WhatsApp Reaction Badge Tucked on Bottom Corner of Bubble */
+.wa-react-float {
+  position: absolute; bottom: -13px; left: 10px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 3px;
 }
-.os-react-bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.os-msg.me .wa-react-float { left: auto; right: 10px; }
 .os-react-pill {
-  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px;
-  border: 1px solid var(--border); background: var(--bg); color: var(--fg);
-  font-size: 11px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px;
+  border: 1.5px solid var(--bg); background: var(--s1); color: var(--fg);
+  font-size: 11px; font-weight: 800; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: waReactPop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
+.os-react-pill:active { transform: scale(0.88); }
 .os-react-pill.mine {
-  border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--bg)); color: var(--accent);
+  border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--s1)); color: var(--accent);
 }
+@keyframes waReactPop {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.wa-heart-burst {
+  position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: 8;
+  color: #f43f5e; filter: drop-shadow(0 4px 12px rgba(244, 63, 94, 0.6));
+  animation: waHeartBurst 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes waHeartBurst {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+  35% { opacity: 1; transform: translate(-50%, -65%) scale(1.25); }
+  100% { opacity: 0; transform: translate(-50%, -115%) scale(0.95); }
+}
+
+/* WhatsApp Floating Pill Composer */
 .os-reply-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 8px 14px; background: var(--s1); border-top: 1px solid var(--border);
-  border-left: 3.5px solid var(--accent); font-size: 12.5px;
+  margin: 0 10px -2px; padding: 8px 12px; border-radius: 16px 16px 6px 6px;
+  background: var(--s1); border: 1px solid var(--border);
+  border-left: 4px solid var(--accent); font-size: 12.5px;
+  animation: waReplyUp 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+@keyframes waReplyUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.wa-composer {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px max(10px, env(safe-area-inset-bottom));
+  background: transparent; border-top: none;
+}
+.wa-input-pill {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px;
+  background: var(--s1); border: 1px solid var(--border); border-radius: 26px;
+  padding: 4px 10px 4px 6px; min-height: 46px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+.wa-pill-ico {
+  width: 36px; height: 36px; border-radius: 50%; border: none; background: transparent;
+  color: var(--muted); display: grid; place-items: center; cursor: pointer; flex-shrink: 0;
+  transition: background 0.14s, color 0.14s, transform 0.12s;
+}
+.wa-pill-ico:active { background: var(--s2); color: var(--fg); transform: scale(0.9); }
+.wa-chat-input {
+  flex: 1; min-width: 0; border: none; background: transparent; color: var(--fg);
+  font-size: 15px; outline: none; padding: 6px 4px;
+}
+.wa-send-btn {
+  width: 46px; height: 46px; border-radius: 50%; border: none; flex-shrink: 0;
+  background: var(--accent); color: var(--accent-ink);
+  display: grid; place-items: center; cursor: pointer;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 42%, transparent);
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s;
+}
+.wa-send-btn.has-text { transform: scale(1.06); }
+.wa-send-btn:active { transform: scale(0.9); }
+
+/* Floating Long-Press WhatsApp Reaction & Action Overlay */
+.wa-act-backdrop {
+  position: fixed; inset: 0; z-index: 155;
+  background: rgba(0, 0, 0, 0.48); backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  animation: osFadeIn 0.16s ease both;
+}
+.wa-act-tray {
+  width: min(320px, 100%); display: flex; flex-direction: column; gap: 10px;
+  animation: waTrayPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.wa-react-quick {
+  display: flex; align-items: center; justify-content: space-around; gap: 6px;
+  padding: 8px 12px; border-radius: 999px;
+  background: var(--s1); border: 1px solid var(--border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.wa-rq-btn {
+  width: 44px; height: 44px; border-radius: 50%; border: none; background: transparent;
+  display: grid; place-items: center; cursor: pointer;
+  transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.14s;
+}
+.wa-rq-btn:active { transform: scale(1.25); background: var(--s2); }
+.wa-act-quote {
+  padding: 10px 13px; border-radius: 14px; background: var(--s1); border: 1px solid var(--border);
+  font-size: 13px; color: var(--fg-soft); max-height: 92px; overflow: hidden;
+  border-left: 3.5px solid var(--accent);
+}
+.wa-act-menu {
+  border-radius: 16px; overflow: hidden; background: var(--s1); border: 1px solid var(--border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42); display: flex; flex-direction: column;
+}
+.wa-act-menu button {
+  padding: 13px 16px; border: none; border-bottom: 1px solid var(--border);
+  background: transparent; color: var(--fg); font-size: 14.5px; font-weight: 700;
+  display: flex; align-items: center; gap: 11px; cursor: pointer; text-align: left;
+}
+.wa-act-menu button:last-child { border-bottom: none; }
+.wa-act-menu button:active { background: var(--s2); }
+@keyframes waTrayPop {
+  from { opacity: 0; transform: scale(0.88) translateY(12px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
 .os-poll-opt {
   position: relative; overflow: hidden; width: 100%; text-align: left;
   padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
@@ -1348,8 +1602,9 @@ body.light-mode .os-msg-quote { background: rgba(15, 23, 42, 0.06); }
 
 /* ==================== TEAM CHAT DOODLE WALLPAPER ==================== */
 .os-chat-wall {
-  flex: 1; overflow-y: auto; padding: 14px 14px 16px;
-  display: flex; flex-direction: column; gap: 9px;
+  flex: 1; overflow-y: auto; overflow-x: hidden; padding: 10px 14px 18px;
+  display: flex; flex-direction: column; gap: 0;
+  scroll-behavior: smooth; -webkit-overflow-scrolling: touch;
   background-color: var(--bg);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.045' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 44V20l18-4v22'/%3E%3Ccircle cx='20' cy='44' r='4'/%3E%3Ccircle cx='38' cy='38' r='4'/%3E%3Crect x='92' y='18' width='24' height='32' rx='5'/%3E%3Ccircle cx='104' cy='30' r='5'/%3E%3Ccircle cx='104' cy='42' r='2'/%3E%3Cpath d='M132 94c0-6 10-6 10 0 0 5-10 11-10 11s-10-6-10-11c0-6 10-6 10 0z'/%3E%3Cpath d='M32 114v-16a6 6 0 0 1 12 0v16'/%3E%3Cpath d='M28 114h20'/%3E%3Cpath d='M74 92l14 4-4 14-14-4z'/%3E%3C/g%3E%3C/svg%3E");
 }
@@ -1921,27 +2176,27 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
         <div class="os-search-wrap">
           <svg class="os-ico os-ico-sm" style="color:var(--muted);" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="search" id="osChatSearch" placeholder="Buscar equipos o @usuario...">
+          <input type="search" id="osChatSearch" placeholder="Buscar equipos, amigos o nombre...">
         </div>
 
-        <div class="os-seg" id="osChatSeg">
+        <div class="os-seg wa-seg" id="osChatSeg">
           <button type="button" class="active" data-csub="teams">Equipos</button>
           <button type="button" data-csub="friends">Amigos</button>
           <button type="button" data-csub="inbox">Recibidas</button>
         </div>
 
         <!-- SUB 1: TEAM CHATS -->
-        <div id="chatPane-teams" style="display:flex;flex-direction:column;gap:12px;">
+        <div id="chatPane-teams" style="display:flex;flex-direction:column;gap:10px;">
           <div id="osGroupInvitesWrap" style="display:flex;flex-direction:column;gap:8px;"></div>
-          <div class="os-sec-lbl">Chat del Equipo</div>
-          <div id="osTeamChatsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div class="os-sec-lbl">Conversaciones</div>
+          <div id="osTeamChatsList" class="wa-chat-list"></div>
         </div>
 
         <!-- SUB 2: USER DIRECTORY & FRIENDS -->
         <div id="chatPane-friends" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
           <div class="os-card">
             <div class="os-between">
-              <strong style="font-size:14.5px;">Buscar músicos por @usuario</strong>
+              <strong style="font-size:14.5px;">Buscar músicos por nombre o @usuario</strong>
               <button type="button" class="os-btn os-btn-primary os-btn-sm" id="btnRunUserSearch">Buscar</button>
             </div>
             <div id="osDirResults" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -2401,25 +2656,32 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     </div>
   </div>
 
-  <!-- ==================== OVERLAY: TEAM CHAT (EXACT ONSTAGE WALLPAPER) ==================== -->
+  <!-- ==================== OVERLAY: TEAM CHAT (WHATSAPP-INSPIRED WITH GESTURES & ANIMATIONS) ==================== -->
   <div class="os-overlay hidden" id="ovTeamChat">
-    <div class="os-ov-head">
-      <div class="os-row" style="gap:10px;min-width:0;flex:1;">
+    <div class="os-ov-head wa-chat-head">
+      <div class="os-row" style="gap:8px;min-width:0;flex:1;">
         <button type="button" class="os-circle-btn" id="tcBtnBack" style="background:transparent;">
           <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
-        <div class="os-avatar os-avatar-gold" id="tcAvatar" style="width:38px;height:38px;font-size:14px;">LS</div>
-        <div style="min-width:0;">
-          <strong style="display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="tcTitle">Red de Adoración</strong>
-          <span class="os-muted" id="tcSub" style="font-size:12px;">1 Miembro</span>
+        <div class="os-row wa-head-tap" id="tcHeadProfile" style="gap:10px;min-width:0;flex:1;cursor:pointer;">
+          <div class="os-avatar os-avatar-gold" id="tcAvatar" style="width:40px;height:40px;font-size:14px;flex-shrink:0;">LS</div>
+          <div style="min-width:0;flex:1;">
+            <strong style="display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;" id="tcTitle">Red de Adoración</strong>
+            <span class="os-muted" id="tcSub" style="font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">1 Miembro</span>
+          </div>
         </div>
       </div>
-      <button type="button" class="os-circle-btn" id="tcBtnInfo" title="Miembros y código">
+      <button type="button" class="os-circle-btn" id="tcBtnInfo" title="Miembros, roles y código">
         <svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
       </button>
     </div>
 
-    <div class="os-chat-wall" id="tcMessagesWrap"></div>
+    <div class="wa-wall-shell">
+      <div class="os-chat-wall" id="tcMessagesWrap"></div>
+      <button type="button" class="wa-scroll-fab hidden" id="tcScrollDownBtn" aria-label="Bajar al último mensaje">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+    </div>
 
     <div class="os-reply-bar hidden" id="tcReplyBar">
       <div style="min-width:0;flex:1;">
@@ -2431,17 +2693,24 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       </button>
     </div>
 
-    <div class="os-chat-bar" id="tcChatBar">
-      <button type="button" class="os-circle-btn" id="tcBtnAttach" title="Adjuntar canción, evento o encuesta">
-        <svg class="os-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      </button>
-      <input type="text" class="os-chat-input" id="tcMsgInput" placeholder="Escribí un mensaje...">
-      <button type="button" class="os-circle-btn" id="tcBtnSend" style="background:var(--accent);color:var(--accent-ink);">
+    <div class="os-chat-bar wa-composer" id="tcChatBar">
+      <div class="wa-input-pill">
+        <button type="button" class="wa-pill-ico" id="tcBtnAttach" title="Adjuntar canción, evento o encuesta">
+          <svg class="os-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <input type="text" class="wa-chat-input" id="tcMsgInput" placeholder="Mensaje...">
+      </div>
+      <button type="button" class="wa-send-btn" id="tcBtnSend" aria-label="Enviar">
         <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
       </button>
     </div>
     <div class="os-chat-bar hidden" id="tcGuestBar" style="justify-content:center;padding:12px 16px;">
       <span class="os-muted" style="font-size:13px;font-weight:700;">Modo invitado · Solo lectura en este grupo</span>
+    </div>
+
+    <!-- Floating WhatsApp Long-Press Reaction & Action Bar -->
+    <div class="wa-act-backdrop hidden" id="waActionOverlay">
+      <div class="wa-act-tray" id="waActionTray"></div>
     </div>
   </div>
 
@@ -2647,12 +2916,12 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   </div>
 
   <!-- ==================== FULLSCREEN EMBEDDED VALETON GP-200 EDITOR (UNIFIED LIVE STUDIO) ==================== -->
-  <div class="os-overlay hidden" id="ovGp200Editor" style="z-index:110;max-width:100%;">
+  <div class="os-overlay hidden" id="ovGp200Editor" style="max-width:100%;">
     <iframe id="gp200EditorFrame" class="os-iframe-full" allow="microphone; midi"></iframe>
   </div>
 
   <!-- ==================== FULLSCREEN OVERLAY: PADS & SONIDOS AMBIENTALES ==================== -->
-  <div class="os-overlay hidden" id="ovPads" style="z-index:97;">
+  <div class="os-overlay hidden" id="ovPads">
     <div class="os-ov-head">
       <div class="os-row" style="gap:8px;">
         <button type="button" class="os-circle-btn" id="padBtnBack" style="background:transparent;">
@@ -2702,7 +2971,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   </div>
 
   <!-- ==================== FULLSCREEN OVERLAY: M-EFCS STUDIO (OFFICIAL KPT PRO / BLACKBOX / TANK-G LAYOUT) ==================== -->
-  <div class="os-overlay hidden" id="ovMvaveRig" style="z-index:97;">
+  <div class="os-overlay hidden" id="ovMvaveRig">
     <div class="os-ov-head">
       <div class="os-row" style="gap:6px;min-width:0;flex:1;">
         <button type="button" class="os-circle-btn" id="mvBtnBack" style="background:transparent;">
@@ -2914,7 +3183,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   </div>
 
   <!-- ==================== FULLSCREEN ONSTAGE 3-TAB SONG EDITOR (DETALLES | CONTENIDO | ESTRUCTURA) ==================== -->
-  <div class="os-overlay hidden" id="ovSongEditor" style="z-index:98;">
+  <div class="os-overlay hidden" id="ovSongEditor">
     <div class="os-ov-head">
       <div class="os-row" style="gap:6px;min-width:0;">
         <button type="button" class="os-circle-btn" id="seBtnBack" style="background:transparent;">
@@ -2995,7 +3264,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   </div>
 
   <!-- ==================== FULLSCREEN OVERLAY: VISTA PREVIA DEL EDITOR ==================== -->
-  <div class="os-overlay hidden" id="ovSongPreview" style="z-index:104;">
+  <div class="os-overlay hidden" id="ovSongPreview">
     <div class="os-ov-head">
       <button type="button" class="os-circle-btn" id="spvBtnClose">✕</button>
       <strong style="font-size:17px;">Vista Previa</strong>
@@ -3008,7 +3277,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   </div>
 
   <!-- ==================== OVERLAY: BÚSQUEDA DE CANCIONES EN INTERNET (SMARTCHORD STYLE) ==================== -->
-  <div class="os-overlay hidden" id="ovWebSearch" style="z-index:96;">
+  <div class="os-overlay hidden" id="ovWebSearch">
     <div class="os-ov-head">
       <div class="os-row" style="gap:8px;min-width:0;flex:1;">
         <button type="button" class="os-circle-btn" id="wsBtnBack" style="background:transparent;">
@@ -5816,35 +6085,58 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       await CL.respondGroupInvite(b.dataset.gino, false); refreshSocialAndChats();
     });
 
-    // Team Chats List (Exact OnStage Orange Avatar Row!)
+    // WhatsApp-style Team Chats List (Rich Avatar + Timestamp + Double-check + Role pill!)
+    const myUList = CL.getUser()?.username || "";
+    const myUidList = CL.getUser()?.uid || "local_me";
     const grps = S.groups.filter((g) => !q || g.name.toLowerCase().includes(q));
     const tcEl = $("osTeamChatsList");
-    tcEl.innerHTML = grps.length ? grps.map((g) => {
+    const fmtChatTime = (ts) => {
+      if (!ts) return { txt: "", recent: false };
+      const d = new Date(ts), now = new Date();
+      const sameDay = d.toDateString() === now.toDateString();
+      if (sameDay) return { txt: d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" }), recent: true };
+      const diff = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+      if (diff === 1) return { txt: "Ayer", recent: false };
+      return { txt: d.toLocaleDateString("es-AR", { day: "numeric", month: "short" }), recent: false };
+    };
+    tcEl.innerHTML = grps.length ? grps.map((g, gi) => {
       const lastNote = (g.notes || [])[0];
-      const preview = lastNote
+      const isLastMe = lastNote && ((lastNote.authorUid && lastNote.authorUid === myUidList) || lastNote.author === myUList);
+      const authorPre = lastNote && !isLastMe && lastNote.authorName ? `${lastNote.authorName.split(" ")[0]}: ` : "";
+      const previewBody = lastNote
         ? (lastNote.type === "song" || String(lastNote.text || "").startsWith("__SONG__:")
-            ? `Canción: ${lastNote.song?.title || "Compartida"}`
+            ? `🎵 ${lastNote.song?.title || "Canción compartida"}`
             : (lastNote.type === "poll" || String(lastNote.text || "").startsWith("__POLL__:")
-                ? `Encuesta: ${lastNote.poll?.q || ""}`
-                : (lastNote.type === "event" ? `Setlist: ${lastNote.event?.name || ""}` : lastNote.text)))
-        : "Aún no hay mensajes";
-      const dt = lastNote ? new Date(lastNote.createdAt || Date.now()).toLocaleDateString("es-AR", { day: "numeric", month: "short" }) : "";
+                ? `📊 ${lastNote.poll?.q || "Encuesta"}`
+                : (lastNote.type === "event" ? `📅 ${lastNote.event?.name || "Setlist"}` : lastNote.text)))
+        : "Tocá para empezar a chatear con tu equipo";
+      const tm = fmtChatTime(lastNote?.createdAt || g.createdAt);
+      const role = getMyGroupRole(g);
+      const pendCnt = role === "admin" ? (g.pendingRequests || []).length : 0;
       return `
-        <div class="os-row-item" style="background:transparent;padding:10px 4px;border-radius:14px;" data-openchat="${esc(g.id)}">
-          <div class="os-row-left">
-            <div class="os-avatar os-avatar-orange">
-              <svg class="os-ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <button type="button" class="wa-chat-row" style="animation-delay:${Math.min(gi * 35, 180)}ms;" data-openchat="${esc(g.id)}">
+          <div class="wa-row-av group-av">
+            <svg class="os-ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div class="wa-row-body">
+            <div class="wa-row-top">
+              <span class="wa-row-name">${esc(g.name)}</span>
+              <span class="wa-row-time ${tm.recent ? "recent" : ""}">${esc(tm.txt)}</span>
             </div>
-            <div style="min-width:0;flex:1;">
-              <strong style="display:block;font-size:16px;">${esc(g.name)}</strong>
-              <span class="os-muted" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(preview)}</span>
+            <div class="wa-row-bot">
+              <div class="wa-row-prev">
+                ${isLastMe ? ico("checkDbl", "width:14px;height:14px;color:var(--accent);flex-shrink:0;") : ""}
+                <span>${esc(authorPre + previewBody)}</span>
+              </div>
+              ${pendCnt > 0
+                ? `<span class="wa-row-pill" style="background:var(--ok);color:#04120a;">+${pendCnt}</span>`
+                : `<span class="wa-row-pill ${role === "guest" ? "guest" : ""}">${roleLabelEs(role)}</span>`}
             </div>
           </div>
-          <span class="os-muted" style="font-size:12px;">${esc(dt)}</span>
-        </div>
+        </button>
       `;
     }).join("") : `<div class="os-empty">${mascotSvg("chat")}<strong>Sin equipos todavía</strong><p>Tocá ＋ arriba para crear tu equipo de alabanza o unirte con un código.</p></div>`;
-    tcEl.querySelectorAll("[data-openchat]").forEach((el) => el.onclick = () => openTeamChat(el.dataset.openchat));
+    tcEl.querySelectorAll("[data-openchat]").forEach((el) => el.onclick = () => { haptic(); openTeamChat(el.dataset.openchat); });
 
     // Friends & Incoming Requests
     $("osFriendReqsList").innerHTML = S.incomingReqs.length ? S.incomingReqs.map((r) => `
@@ -6092,7 +6384,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     _lastChatSig = "";
     clearReplyDraft();
     renderTeamChat(false, true);
-    $("ovTeamChat").classList.remove("hidden");
+    openElAnim($("ovTeamChat"));
     startChatPolling();
   }
 
@@ -6105,7 +6397,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     clearReplyDraft();
     S.dmMessages = await CL.listDirectMessages(friend.uid).catch(() => []);
     renderTeamChat(false, true);
-    $("ovTeamChat").classList.remove("hidden");
+    openElAnim($("ovTeamChat"));
     startChatPolling();
   }
 
@@ -6129,6 +6421,70 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     if (diffDays === 0) return "Hoy";
     if (diffDays === 1) return "Ayer";
     return d.toLocaleDateString("es-AR", { day: "numeric", month: "short" });
+  }
+
+  const WA_SENDER_COLORS = ["#34d399", "#38bdf8", "#f472b6", "#fbbf24", "#a78bfa", "#fb923c", "#2dd4bf"];
+  function waSenderColor(name) {
+    const s = String(name || "a");
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return WA_SENDER_COLORS[h % WA_SENDER_COLORS.length];
+  }
+  function closeWaActionOverlay() {
+    $("waActionOverlay")?.classList.add("hidden");
+  }
+  $("waActionOverlay")?.addEventListener("click", (e) => {
+    if (e.target === $("waActionOverlay")) closeWaActionOverlay();
+  });
+  function openWaMessageActions(msg, { isDm, fr, isGuest, canWrite }) {
+    const ov = $("waActionOverlay");
+    const tray = $("waActionTray");
+    if (!ov || !tray || !msg) return;
+    haptic();
+    const preview = msg.type === "song" ? `🎵 ${msg.song?.title || "Canción"}` : (msg.type === "event" ? `📅 ${msg.event?.name || "Evento"}` : (msg.type === "poll" ? `📊 ${msg.poll?.q || "Encuesta"}` : (msg.text || "")));
+    const copyTxt = msg.type === "song" ? (msg.song?.body || msg.song?.title || "") : (msg.text || preview);
+    tray.innerHTML = `
+      ${!isGuest ? `
+        <div class="wa-react-quick">
+          ${REACTION_DEFS.map((rd) => `
+            <button type="button" class="wa-rq-btn" data-warq="${rd.id}" title="${rd.id}">
+              ${ico(rd.icon, `width:24px;height:24px;color:${rd.color};`)}
+            </button>`).join("")}
+        </div>` : ""}
+      <div class="wa-act-quote">
+        <strong style="display:block;font-size:11.5px;color:var(--accent);margin-bottom:2px;">${esc(msg.authorName || msg.author || "Mensaje")}</strong>
+        <span>${esc(preview.slice(0, 140))}</span>
+      </div>
+      <div class="wa-act-menu">
+        ${canWrite ? `<button type="button" id="waActReply">${ico("reply")} Responder</button>` : ""}
+        <button type="button" id="waActCopy">${ico("copy") || ico("files")} Copiar texto</button>
+      </div>
+    `;
+    tray.querySelectorAll("[data-warq]").forEach((b) => b.onclick = async () => {
+      const rKey = b.dataset.warq;
+      closeWaActionOverlay();
+      haptic();
+      try {
+        if (isDm) {
+          await CL.toggleDirectReaction(fr.uid, msg.id, rKey);
+          S.dmMessages = await CL.listDirectMessages(fr.uid);
+          renderTeamChat(true, true);
+        } else {
+          await CL.toggleGroupReaction(S.activeGroupId, msg.id, rKey);
+          await refreshSocialAndChats();
+        }
+      } catch (err) { toast(err.message, true); }
+    });
+    tray.querySelector("#waActReply")?.addEventListener("click", () => {
+      closeWaActionOverlay();
+      setReplyDraft(msg);
+    });
+    tray.querySelector("#waActCopy")?.addEventListener("click", async () => {
+      closeWaActionOverlay();
+      try { await navigator.clipboard.writeText(copyTxt); toast("✓ Mensaje copiado"); }
+      catch { toast("Copiado listo"); }
+    });
+    ov.classList.remove("hidden");
   }
 
   let _lastChatSig = "";
@@ -6155,9 +6511,10 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       $("tcSub").textContent = `@${fr.username} · Chat privado`;
     } else {
       const mc = (g.members || []).length || 1;
+      $("tcAvatar").style.background = "linear-gradient(135deg,#25d366,#128c7e)";
       $("tcAvatar").textContent = initials(g.name);
       $("tcTitle").textContent = g.name;
-      $("tcSub").textContent = `${mc} ${mc === 1 ? "Miembro" : "Miembros"} · ${roleLabelEs(myRole)} · ${g.inviteCode}`;
+      $("tcSub").textContent = `${mc} ${mc === 1 ? "integrante" : "integrantes"} · ${roleLabelEs(myRole)} · Tocá para info`;
     }
 
     const myU = CL.getUser()?.username || "";
@@ -6171,28 +6528,36 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     _lastChatSig = sig;
 
     const wrap = $("tcMessagesWrap");
-    const wasAtBottom = wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight < 90;
+    const wasAtBottom = wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight < 100;
 
     if (!notes.length) {
-      wrap.innerHTML = `<div class="os-empty" style="margin:auto;">${mascotSvg("chat")}<strong>Aún no hay mensajes</strong><p>${isDm ? "Mandale un mensaje o compartile una canción con ＋" : (isGuest ? "Sos invitado (solo lectura). Acá verás los mensajes y canciones que comparta el equipo." : "No seas tímido... compartí un mensaje, canción o encuesta.")}</p></div>`;
+      wrap.innerHTML = `<div class="os-empty" style="margin:auto;">${mascotSvg("chat")}<strong>Aún no hay mensajes</strong><p>${isDm ? "Mandale un mensaje o compartile una canción con ＋" : (isGuest ? "Sos invitado (solo lectura). Acá verás los mensajes y canciones que comparta el equipo." : "Deslizá un mensaje a la derecha para responder o mantenelo apretado para reaccionar.")}</p></div>`;
+      $("tcScrollDownBtn")?.classList.add("hidden");
       return;
     }
 
     let lastDateLbl = "";
+    let prevSenderKey = "";
     const htmlParts = [];
     notes.forEach((n, idx) => {
       const dateLbl = formatDateGroup(n.createdAt);
-      if (dateLbl !== lastDateLbl) {
+      const isNewDay = dateLbl !== lastDateLbl;
+      if (isNewDay) {
         lastDateLbl = dateLbl;
+        prevSenderKey = "";
         htmlParts.push(`<div class="os-date-pill">${esc(dateLbl)}</div>`);
       }
       const isMe = (n.authorUid && n.authorUid === myUid) || (n.author === myU);
-      let contentHtml = `<div style="font-size:14px;line-height:1.42;white-space:pre-wrap;word-break:break-word;">${esc(n.text || "")}</div>`;
+      const senderKey = isMe ? "__me__" : (n.authorUid || n.author || "other");
+      const isGrouped = !isNewDay && senderKey === prevSenderKey;
+      prevSenderKey = senderKey;
+
+      let contentHtml = `<div style="font-size:14.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word;">${esc(n.text || "")}</div>`;
 
       if (n.type === "song" && n.song) {
         const s = n.song;
         const localMatch = findLocalSongMatch(s);
-        contentHtml = `<div class="os-song-card" style="background:var(--bg);padding:10px 11px;margin-top:2px;flex-direction:column;align-items:stretch;gap:8px;" data-csong="${idx}">
+        contentHtml = `<div class="os-song-card" style="background:color-mix(in srgb,var(--bg) 82%,transparent);padding:10px 11px;margin-top:2px;flex-direction:column;align-items:stretch;gap:8px;border-radius:12px;" data-csong="${idx}">
           <div class="os-between" style="gap:8px;">
             <div style="min-width:0;flex:1;">
               <div class="os-row" style="gap:6px;"><span style="color:var(--accent);display:inline-flex;">${ico("music")}</span><strong style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.title || "Canción")}</strong></div>
@@ -6216,7 +6581,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         </div>`;
       } else if (n.type === "event" && n.event) {
         const ev = n.event;
-        contentHtml = `<div class="os-song-card" style="background:var(--bg);padding:10px 11px;margin-top:2px;flex-direction:column;align-items:stretch;gap:6px;">
+        contentHtml = `<div class="os-song-card" style="background:color-mix(in srgb,var(--bg) 82%,transparent);padding:10px 11px;margin-top:2px;flex-direction:column;align-items:stretch;gap:6px;border-radius:12px;">
           <div class="os-between">
             <div class="os-row" style="gap:6px;"><span style="color:var(--accent);display:inline-flex;">${ico("calendar")}</span><strong style="font-size:14px;">${esc(ev.name || "Evento")}</strong></div>
             <span class="os-muted" style="font-size:11.5px;">${esc(ev.date || "")}</span>
@@ -6246,7 +6611,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         </div>`;
       }
 
-      const quoteHtml = n.replyTo ? `<div class="os-msg-quote"><strong style="color:var(--accent);font-size:11px;">${esc(n.replyTo.author)}</strong><span>${esc(n.replyTo.text)}</span></div>` : "";
+      const quoteHtml = n.replyTo ? `<div class="os-msg-quote"><strong style="color:${waSenderColor(n.replyTo.author)};font-size:11px;">${esc(n.replyTo.author)}</strong><span>${esc(n.replyTo.text)}</span></div>` : "";
       const tm = new Date(n.createdAt || Date.now()).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
       const activeReacts = REACTION_DEFS.map((rd) => {
         const users = Array.isArray(n.reactions?.[rd.id]) ? n.reactions[rd.id] : [];
@@ -6254,22 +6619,21 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         const mine = users.includes(myU);
         return `<button type="button" class="os-react-pill ${mine ? "mine" : ""}" data-rmsg="${esc(n.id)}" data-rkey="${rd.id}" ${isGuest ? "disabled" : ""}>${ico(rd.icon, `width:12px;height:12px;color:${rd.color};`)}<span>${users.length}</span></button>`;
       }).filter(Boolean).join("");
+      const hasReacts = !!activeReacts;
+      const authorCol = waSenderColor(n.authorName || n.author);
 
       htmlParts.push(`
-        <div class="os-msg ${isMe ? "me" : ""}" data-midx="${idx}">
-          ${!isMe && !isDm ? `<strong style="font-size:11.5px;color:var(--accent);">@${esc(n.author)}</strong>` : ""}
-          ${quoteHtml}
-          ${contentHtml}
-          <div class="os-msg-acts">
-            <div class="os-react-bar">
-              ${activeReacts}
-              ${canWrite ? `<button type="button" class="os-react-pill" data-rpick="${esc(n.id)}" title="Reaccionar" style="padding:2px 6px;">${ico("smile", "width:12px;height:12px;")}</button>
-              <button type="button" class="os-react-pill" data-reply="${idx}" title="Responder" style="padding:2px 6px;">${ico("reply", "width:12px;height:12px;")}</button>` : ""}
-            </div>
+        <div class="wa-msg-row ${isGrouped ? "grouped" : ""} ${hasReacts ? "has-reacts" : ""}" data-wrow="${idx}">
+          ${canWrite ? `<span class="wa-swipe-ico">${ico("reply", "width:15px;height:15px;")}</span>` : ""}
+          <div class="os-msg ${isMe ? "me" : ""} ${!isGrouped ? "has-tail" : ""}" data-midx="${idx}">
+            ${!isMe && !isDm && !isGrouped ? `<strong style="font-size:12px;color:${authorCol};line-height:1.15;">${esc(n.authorName || "@" + n.author)}</strong>` : ""}
+            ${quoteHtml}
+            ${contentHtml}
             <div class="os-msg-meta">
               <span>${tm}</span>
-              ${isMe ? ico("checkDbl", "width:13px;height:13px;color:var(--accent);") : ""}
+              ${isMe ? ico("checkDbl", "width:14px;height:14px;color:#38bdf8;") : ""}
             </div>
+            ${hasReacts ? `<div class="wa-react-float">${activeReacts}</div>` : ""}
           </div>
         </div>
       `);
@@ -6327,11 +6691,6 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       renderEvents(); renderHome();
       toast(`✓ Setlist "${evData.name}" guardado en Eventos`);
     });
-    wrap.querySelectorAll("[data-reply]").forEach((el) => el.onclick = (e) => {
-      e.stopPropagation();
-      if (!canWrite) return;
-      setReplyDraft(notes[Number(el.dataset.reply)]);
-    });
     wrap.querySelectorAll("[data-rmsg]").forEach((el) => el.onclick = async (e) => {
       e.stopPropagation();
       if (isGuest) return;
@@ -6347,28 +6706,6 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         }
       } catch (err) { toast(err.message, true); }
     });
-    wrap.querySelectorAll("[data-rpick]").forEach((el) => el.onclick = (e) => {
-      e.stopPropagation();
-      if (isGuest) return;
-      const msgId = el.dataset.rpick;
-      showPopMenu(el, REACTION_DEFS.map((rd) => ({
-        ico: ico(rd.icon, `color:${rd.color};`),
-        label: rd.id === "heart" ? "Me encanta" : (rd.id === "flame" ? "Fuego" : (rd.id === "music" ? "Temazo" : "De acuerdo")),
-        onClick: async () => {
-          haptic();
-          try {
-            if (isDm) {
-              await CL.toggleDirectReaction(fr.uid, msgId, rd.id);
-              S.dmMessages = await CL.listDirectMessages(fr.uid);
-              renderTeamChat(true, true);
-            } else {
-              await CL.toggleGroupReaction(S.activeGroupId, msgId, rd.id);
-              await refreshSocialAndChats();
-            }
-          } catch (err) { toast(err.message, true); }
-        },
-      })));
-    });
     wrap.querySelectorAll("[data-pmsg]").forEach((el) => el.onclick = async (e) => {
       e.stopPropagation();
       if (isDm || isGuest) return;
@@ -6379,10 +6716,166 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       } catch (err) { toast(err.message, true); }
     });
 
+    // TACTILE GESTURES PER MESSAGE: Swipe-Right-to-Reply, Double-Tap ❤️, & Long-Press Floating Bar!
+    wrap.querySelectorAll(".wa-msg-row[data-wrow]").forEach((row) => {
+      const idx = Number(row.dataset.wrow);
+      const msg = notes[idx];
+      const bubble = row.querySelector(".os-msg");
+      const swipeIco = row.querySelector(".wa-swipe-ico");
+      if (!bubble || !msg) return;
+
+      let sx = 0, sy = 0, swiping = false, lockedScroll = false, armed = false, dx = 0;
+      let lpTimer = 0, lpFired = false, lastTapTs = 0;
+
+      const clearLp = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = 0; } bubble.classList.remove("pressing"); };
+
+      bubble.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button, a, input")) return;
+        sx = e.clientX; sy = e.clientY; dx = 0; swiping = false; lockedScroll = false; armed = false; lpFired = false;
+        lpTimer = setTimeout(() => {
+          lpFired = true;
+          bubble.classList.remove("pressing");
+          openWaMessageActions(msg, { isDm, fr, isGuest, canWrite });
+        }, 420);
+        bubble.classList.add("pressing");
+      });
+
+      bubble.addEventListener("pointermove", (e) => {
+        if (!sx && !sy) return;
+        const mx = e.clientX - sx;
+        const my = e.clientY - sy;
+        if (Math.abs(mx) > 8 || Math.abs(my) > 8) clearLp();
+        if (!canWrite || lockedScroll || lpFired) return;
+        if (!swiping) {
+          if (Math.abs(my) > 12 && Math.abs(my) > Math.abs(mx)) { lockedScroll = true; return; }
+          if (mx > 12 && Math.abs(mx) > Math.abs(my) * 1.2) {
+            swiping = true;
+            bubble.classList.add("swiping");
+            try { bubble.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+        }
+        if (swiping) {
+          dx = Math.max(0, Math.min(72, mx * 0.65));
+          bubble.style.transform = `translateX(${dx.toFixed(1)}px)`;
+          if (swipeIco) {
+            const p = Math.min(1, dx / 48);
+            swipeIco.style.opacity = String(p.toFixed(2));
+            swipeIco.style.transform = `translateY(-50%) scale(${(0.55 + p * 0.5).toFixed(2)})`;
+            const nowArmed = dx >= 46;
+            if (nowArmed && !armed) haptic();
+            armed = nowArmed;
+            swipeIco.classList.toggle("armed", armed);
+          }
+        }
+      });
+
+      const finishTouch = () => {
+        clearLp();
+        if (swiping) {
+          bubble.classList.remove("swiping");
+          bubble.style.transform = "";
+          if (swipeIco) {
+            swipeIco.style.opacity = "0";
+            swipeIco.style.transform = "translateY(-50%) scale(0.5)";
+            swipeIco.classList.remove("armed");
+          }
+          if (armed && canWrite) setReplyDraft(msg);
+          swiping = false; armed = false; sx = 0; sy = 0;
+          return;
+        }
+        if (!lpFired && !lockedScroll && Math.abs(dx) < 6 && sx > 0) {
+          const now = Date.now();
+          if (now - lastTapTs < 300 && !isGuest) {
+            lastTapTs = 0;
+            haptic();
+            const burst = document.createElement("span");
+            burst.className = "wa-heart-burst";
+            burst.innerHTML = ico("heart", "width:34px;height:34px;fill:#f43f5e;");
+            bubble.appendChild(burst);
+            setTimeout(() => burst.remove(), 580);
+            if (isDm) {
+              CL.toggleDirectReaction(fr.uid, msg.id, "heart").then(async () => {
+                S.dmMessages = await CL.listDirectMessages(fr.uid);
+                renderTeamChat(true, true);
+              }).catch(() => {});
+            } else {
+              CL.toggleGroupReaction(S.activeGroupId, msg.id, "heart").then(() => refreshSocialAndChats()).catch(() => {});
+            }
+          } else {
+            lastTapTs = now;
+          }
+        }
+        sx = 0; sy = 0;
+      };
+      bubble.addEventListener("pointerup", finishTouch);
+      bubble.addEventListener("pointercancel", finishTouch);
+    });
+
     if (!preserveScroll || wasAtBottom) wrap.scrollTop = wrap.scrollHeight;
   }
 
-  $("tcBtnBack").addEventListener("click", () => { stopChatPolling(); clearReplyDraft(); closeElAnim($("ovTeamChat")); });
+  $("tcBtnBack").addEventListener("click", () => { stopChatPolling(); clearReplyDraft(); closeWaActionOverlay(); closeElAnim($("ovTeamChat")); });
+  $("tcHeadProfile")?.addEventListener("click", () => {
+    if (S.activeChatMode === "group" && S.activeGroupId) { haptic(); openGroupInfoModal(S.activeGroupId); }
+  });
+  $("tcMessagesWrap")?.addEventListener("scroll", () => {
+    const w = $("tcMessagesWrap");
+    if (!w) return;
+    const dist = w.scrollHeight - w.scrollTop - w.clientHeight;
+    $("tcScrollDownBtn")?.classList.toggle("hidden", dist < 160);
+  }, { passive: true });
+  $("tcScrollDownBtn")?.addEventListener("click", () => {
+    const w = $("tcMessagesWrap");
+    if (!w) return;
+    haptic();
+    w.scrollTo({ top: w.scrollHeight, behavior: "smooth" });
+  });
+  $("tcMsgInput")?.addEventListener("input", () => {
+    $("tcBtnSend")?.classList.toggle("has-text", !!($("tcMsgInput").value || "").trim());
+  });
+
+  // Left-edge swipe right on #ovTeamChat to smoothly close chat back to list
+  (() => {
+    const ov = $("ovTeamChat");
+    if (!ov) return;
+    let ex = 0, ey = 0, edgeActive = false, lastDx = 0;
+    ov.addEventListener("pointerdown", (e) => {
+      if (e.clientX <= 24 && $("waActionOverlay")?.classList.contains("hidden")) {
+        ex = e.clientX; ey = e.clientY; edgeActive = true; lastDx = 0;
+        ov.style.transition = "none";
+      } else edgeActive = false;
+    });
+    ov.addEventListener("pointermove", (e) => {
+      if (!edgeActive) return;
+      const dx = e.clientX - ex, dy = e.clientY - ey;
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 14 && lastDx < 10) {
+        edgeActive = false; ov.style.transition = ""; ov.style.transform = ""; return;
+      }
+      if (dx > 0) {
+        lastDx = dx;
+        ov.style.transform = `translateX(${dx.toFixed(1)}px)`;
+      }
+    });
+    const endEdge = () => {
+      if (!edgeActive) return;
+      edgeActive = false;
+      ov.style.transition = "transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)";
+      if (lastDx > 88) {
+        haptic();
+        ov.style.transform = "translateX(100%)";
+        setTimeout(() => {
+          ov.style.transition = ""; ov.style.transform = "";
+          stopChatPolling(); clearReplyDraft(); closeWaActionOverlay();
+          ov.classList.add("hidden");
+        }, 210);
+      } else {
+        ov.style.transform = "";
+        setTimeout(() => { ov.style.transition = ""; }, 220);
+      }
+    };
+    ov.addEventListener("pointerup", endEdge);
+    ov.addEventListener("pointercancel", endEdge);
+  })();
 
   async function sendActiveChatPayload(payload) {
     const full = { ...payload, replyTo: S.replyDraft || null };
@@ -6408,9 +6901,10 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   }
 
   async function sendChatText() {
+    if (!$("tcMsgInput").value.trim()) return;
     const txt = $("tcMsgInput").value.trim();
-    if (!txt) return;
     $("tcMsgInput").value = "";
+    $("tcBtnSend")?.classList.remove("has-text");
     await sendActiveChatPayload({ type: "text", text: txt });
   }
   $("tcBtnSend").addEventListener("click", sendChatText);
@@ -9807,6 +10301,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
   /* ==================== ANDROID BACK BUTTON & LIFECYCLE ==================== */
   window.__onAndroidBack = () => {
+    if ($("waActionOverlay") && !$("waActionOverlay").classList.contains("hidden")) { closeWaActionOverlay(); return true; }
     if (!$("popMenu").classList.contains("hidden")) { hidePopMenu(); return true; }
     if (!$("ovOnboarding").classList.contains("hidden")) {
       if (OB.step > 1) { OB.step--; renderOnboardingStep(true); return true; }
@@ -9821,7 +10316,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       $("ovGp200Editor").classList.add("hidden");
       return true;
     }
-    for (const id of ["shModal", "shKey", "shPrefs", "shSync", "ovSongPreview", "ovSongEditor", "ovPads", "ovMvaveRig", "ovWebSearch", "ovAttachments", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail", "ovSongViewer"]) {
+    for (const id of ["shModal", "shKey", "shPrefs", "shSync", "ovSongPreview", "ovSongEditor", "ovAttachments", "ovWebSearch", "ovSongViewer", "ovPads", "ovMvaveRig", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {
         if (id === "ovSongViewer") {

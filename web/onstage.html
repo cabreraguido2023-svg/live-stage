@@ -377,27 +377,27 @@
 
         <div class="os-search-wrap">
           <svg class="os-ico os-ico-sm" style="color:var(--muted);" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="search" id="osChatSearch" placeholder="Buscar equipos o @usuario...">
+          <input type="search" id="osChatSearch" placeholder="Buscar equipos, amigos o nombre...">
         </div>
 
-        <div class="os-seg" id="osChatSeg">
+        <div class="os-seg wa-seg" id="osChatSeg">
           <button type="button" class="active" data-csub="teams">Equipos</button>
           <button type="button" data-csub="friends">Amigos</button>
           <button type="button" data-csub="inbox">Recibidas</button>
         </div>
 
         <!-- SUB 1: TEAM CHATS -->
-        <div id="chatPane-teams" style="display:flex;flex-direction:column;gap:12px;">
+        <div id="chatPane-teams" style="display:flex;flex-direction:column;gap:10px;">
           <div id="osGroupInvitesWrap" style="display:flex;flex-direction:column;gap:8px;"></div>
-          <div class="os-sec-lbl">Chat del Equipo</div>
-          <div id="osTeamChatsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div class="os-sec-lbl">Conversaciones</div>
+          <div id="osTeamChatsList" class="wa-chat-list"></div>
         </div>
 
         <!-- SUB 2: USER DIRECTORY & FRIENDS -->
         <div id="chatPane-friends" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
           <div class="os-card">
             <div class="os-between">
-              <strong style="font-size:14.5px;">Buscar músicos por @usuario</strong>
+              <strong style="font-size:14.5px;">Buscar músicos por nombre o @usuario</strong>
               <button type="button" class="os-btn os-btn-primary os-btn-sm" id="btnRunUserSearch">Buscar</button>
             </div>
             <div id="osDirResults" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -857,25 +857,32 @@
     </div>
   </div>
 
-  <!-- ==================== OVERLAY: TEAM CHAT (EXACT ONSTAGE WALLPAPER) ==================== -->
+  <!-- ==================== OVERLAY: TEAM CHAT (WHATSAPP-INSPIRED WITH GESTURES & ANIMATIONS) ==================== -->
   <div class="os-overlay hidden" id="ovTeamChat">
-    <div class="os-ov-head">
-      <div class="os-row" style="gap:10px;min-width:0;flex:1;">
+    <div class="os-ov-head wa-chat-head">
+      <div class="os-row" style="gap:8px;min-width:0;flex:1;">
         <button type="button" class="os-circle-btn" id="tcBtnBack" style="background:transparent;">
           <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
-        <div class="os-avatar os-avatar-gold" id="tcAvatar" style="width:38px;height:38px;font-size:14px;">LS</div>
-        <div style="min-width:0;">
-          <strong style="display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="tcTitle">Red de Adoración</strong>
-          <span class="os-muted" id="tcSub" style="font-size:12px;">1 Miembro</span>
+        <div class="os-row wa-head-tap" id="tcHeadProfile" style="gap:10px;min-width:0;flex:1;cursor:pointer;">
+          <div class="os-avatar os-avatar-gold" id="tcAvatar" style="width:40px;height:40px;font-size:14px;flex-shrink:0;">LS</div>
+          <div style="min-width:0;flex:1;">
+            <strong style="display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;" id="tcTitle">Red de Adoración</strong>
+            <span class="os-muted" id="tcSub" style="font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">1 Miembro</span>
+          </div>
         </div>
       </div>
-      <button type="button" class="os-circle-btn" id="tcBtnInfo" title="Miembros y código">
+      <button type="button" class="os-circle-btn" id="tcBtnInfo" title="Miembros, roles y código">
         <svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
       </button>
     </div>
 
-    <div class="os-chat-wall" id="tcMessagesWrap"></div>
+    <div class="wa-wall-shell">
+      <div class="os-chat-wall" id="tcMessagesWrap"></div>
+      <button type="button" class="wa-scroll-fab hidden" id="tcScrollDownBtn" aria-label="Bajar al último mensaje">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+    </div>
 
     <div class="os-reply-bar hidden" id="tcReplyBar">
       <div style="min-width:0;flex:1;">
@@ -887,17 +894,24 @@
       </button>
     </div>
 
-    <div class="os-chat-bar" id="tcChatBar">
-      <button type="button" class="os-circle-btn" id="tcBtnAttach" title="Adjuntar canción, evento o encuesta">
-        <svg class="os-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      </button>
-      <input type="text" class="os-chat-input" id="tcMsgInput" placeholder="Escribí un mensaje...">
-      <button type="button" class="os-circle-btn" id="tcBtnSend" style="background:var(--accent);color:var(--accent-ink);">
+    <div class="os-chat-bar wa-composer" id="tcChatBar">
+      <div class="wa-input-pill">
+        <button type="button" class="wa-pill-ico" id="tcBtnAttach" title="Adjuntar canción, evento o encuesta">
+          <svg class="os-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <input type="text" class="wa-chat-input" id="tcMsgInput" placeholder="Mensaje...">
+      </div>
+      <button type="button" class="wa-send-btn" id="tcBtnSend" aria-label="Enviar">
         <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
       </button>
     </div>
     <div class="os-chat-bar hidden" id="tcGuestBar" style="justify-content:center;padding:12px 16px;">
       <span class="os-muted" style="font-size:13px;font-weight:700;">Modo invitado · Solo lectura en este grupo</span>
+    </div>
+
+    <!-- Floating WhatsApp Long-Press Reaction & Action Bar -->
+    <div class="wa-act-backdrop hidden" id="waActionOverlay">
+      <div class="wa-act-tray" id="waActionTray"></div>
     </div>
   </div>
 
@@ -1103,12 +1117,12 @@
   </div>
 
   <!-- ==================== FULLSCREEN EMBEDDED VALETON GP-200 EDITOR (UNIFIED LIVE STUDIO) ==================== -->
-  <div class="os-overlay hidden" id="ovGp200Editor" style="z-index:110;max-width:100%;">
+  <div class="os-overlay hidden" id="ovGp200Editor" style="max-width:100%;">
     <iframe id="gp200EditorFrame" class="os-iframe-full" allow="microphone; midi"></iframe>
   </div>
 
   <!-- ==================== FULLSCREEN OVERLAY: PADS & SONIDOS AMBIENTALES ==================== -->
-  <div class="os-overlay hidden" id="ovPads" style="z-index:97;">
+  <div class="os-overlay hidden" id="ovPads">
     <div class="os-ov-head">
       <div class="os-row" style="gap:8px;">
         <button type="button" class="os-circle-btn" id="padBtnBack" style="background:transparent;">
@@ -1158,7 +1172,7 @@
   </div>
 
   <!-- ==================== FULLSCREEN OVERLAY: M-EFCS STUDIO (OFFICIAL KPT PRO / BLACKBOX / TANK-G LAYOUT) ==================== -->
-  <div class="os-overlay hidden" id="ovMvaveRig" style="z-index:97;">
+  <div class="os-overlay hidden" id="ovMvaveRig">
     <div class="os-ov-head">
       <div class="os-row" style="gap:6px;min-width:0;flex:1;">
         <button type="button" class="os-circle-btn" id="mvBtnBack" style="background:transparent;">
@@ -1370,7 +1384,7 @@
   </div>
 
   <!-- ==================== FULLSCREEN ONSTAGE 3-TAB SONG EDITOR (DETALLES | CONTENIDO | ESTRUCTURA) ==================== -->
-  <div class="os-overlay hidden" id="ovSongEditor" style="z-index:98;">
+  <div class="os-overlay hidden" id="ovSongEditor">
     <div class="os-ov-head">
       <div class="os-row" style="gap:6px;min-width:0;">
         <button type="button" class="os-circle-btn" id="seBtnBack" style="background:transparent;">
@@ -1451,7 +1465,7 @@
   </div>
 
   <!-- ==================== FULLSCREEN OVERLAY: VISTA PREVIA DEL EDITOR ==================== -->
-  <div class="os-overlay hidden" id="ovSongPreview" style="z-index:104;">
+  <div class="os-overlay hidden" id="ovSongPreview">
     <div class="os-ov-head">
       <button type="button" class="os-circle-btn" id="spvBtnClose">✕</button>
       <strong style="font-size:17px;">Vista Previa</strong>
@@ -1464,7 +1478,7 @@
   </div>
 
   <!-- ==================== OVERLAY: BÚSQUEDA DE CANCIONES EN INTERNET (SMARTCHORD STYLE) ==================== -->
-  <div class="os-overlay hidden" id="ovWebSearch" style="z-index:96;">
+  <div class="os-overlay hidden" id="ovWebSearch">
     <div class="os-ov-head">
       <div class="os-row" style="gap:8px;min-width:0;flex:1;">
         <button type="button" class="os-circle-btn" id="wsBtnBack" style="background:transparent;">
