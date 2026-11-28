@@ -2431,7 +2431,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       </button>
     </div>
 
-    <div class="os-chat-bar">
+    <div class="os-chat-bar" id="tcChatBar">
       <button type="button" class="os-circle-btn" id="tcBtnAttach" title="Adjuntar canción, evento o encuesta">
         <svg class="os-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
@@ -2439,6 +2439,9 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       <button type="button" class="os-circle-btn" id="tcBtnSend" style="background:var(--accent);color:var(--accent-ink);">
         <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
       </button>
+    </div>
+    <div class="os-chat-bar hidden" id="tcGuestBar" style="justify-content:center;padding:12px 16px;">
+      <span class="os-muted" style="font-size:13px;font-weight:700;">Modo invitado · Solo lectura en este grupo</span>
     </div>
   </div>
 
@@ -2457,9 +2460,11 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       <button type="button" class="os-btn os-btn-primary os-btn-sm" id="edBtnPlaySet"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg> Tocar</button>
     </div>
     <div class="os-ov-body">
-      <div class="os-row">
-        <button type="button" class="os-btn os-btn-primary" id="edBtnAddSongs" style="flex:1;"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Añadir canciones</button>
-        <button type="button" class="os-btn" id="edBtnShareChat"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Chat</button>
+      <div class="os-muted hidden" id="edRoleHint" style="font-size:12px;font-weight:700;padding:8px 12px;border-radius:12px;background:var(--s1);border:1px solid var(--border);"></div>
+      <div class="os-row" id="edActionsRow">
+        <button type="button" class="os-btn os-btn-primary" id="edBtnAddSongs" style="flex:1;"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Canciones</button>
+        <button type="button" class="os-btn" id="edBtnEditMeta" title="Editar nombre y fecha"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+        <button type="button" class="os-btn" id="edBtnShareChat"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
         <button type="button" class="os-btn os-btn-danger" id="edBtnDelete" title="Eliminar evento"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
       </div>
       <div id="edSongsList" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -3253,7 +3258,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
   <div class="os-toast hidden" id="osToast"></div>
 
-  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="b53384d62091";</script>
+  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="6f0528752cc1";</script>
   <script src="songbook.js" onerror="void 0"></script>
   <script>if(!window.SongbookEngine)document.write('<scr'+'ipt src="songbook-engine.js"></scr'+'ipt>');</script>
   <script src="cloud-sync.js" onerror="void 0"></script>
@@ -3627,13 +3632,28 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   ];
   const CHORD_STYLE_LABELS = { pill: "Píldora", solid: "Sólido", minimal: "Limpio" };
 
+  function avatarHtml(userObj, cls = "os-avatar os-avatar-sm", fallbackName = "M") {
+    const photo = userObj?.photoData || userObj?.photoURL || "";
+    const avId = userObj?.avatarId || "";
+    const ini = esc(initials(userObj?.displayName || userObj?.username || fallbackName));
+    if (photo && (photo.startsWith("data:image/") || photo.startsWith("http"))) {
+      return `<span class="${cls}"><img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
+    }
+    const preset = APP_AVATARS.find((a) => a.id === avId);
+    if (preset) {
+      return `<span class="${cls}" style="background:${preset.bg};">${preset.svg}</span>`;
+    }
+    return `<span class="${cls}">${ini}</span>`;
+  }
+
   function applyAvatarEl(el, userObj, fallbackName = "M") {
     if (!el) return;
     const photo = userObj?.photoData || userObj?.photoURL || "";
     const avId = userObj?.avatarId || "";
+    const ini = initials(userObj?.displayName || userObj?.username || fallbackName);
     el.style.background = "";
     if (photo && (photo.startsWith("data:image/") || photo.startsWith("http"))) {
-      el.innerHTML = `<img src="${esc(photo)}" alt="">`;
+      el.innerHTML = `<img src="${esc(photo)}" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.textContent='${esc(ini)}'">`;
       return;
     }
     const preset = APP_AVATARS.find((a) => a.id === avId);
@@ -3642,7 +3662,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       el.innerHTML = preset.svg;
       return;
     }
-    el.textContent = initials(userObj?.displayName || fallbackName);
+    el.textContent = ini;
   }
 
   /* ==================== THEME & PREFERENCES ==================== */
@@ -5303,12 +5323,55 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     openModal("", draw);
   }
 
-  /* ==================== PAGE 3: EVENTOS (SETLISTS & SERVICIOS) ==================== */
+  /* ==================== PAGE 3: EVENTOS (GROUP SYNCED & PERSONAL SETLISTS) ==================== */
+  function getMyGroupRole(g) {
+    if (!g) return "guest";
+    if (CL && typeof CL.getGroupRole === "function") return CL.getGroupRole(g);
+    const myUid = CL?.getUser?.()?.uid || "local_me";
+    if (g.ownerUid && g.ownerUid === myUid) return "admin";
+    return g.roles?.[myUid] || "member";
+  }
+  function roleLabelEs(r) {
+    if (r === "admin") return "Admin";
+    if (r === "guest") return "Invitado";
+    return "Miembro";
+  }
+  function roleBadgeHtml(r) {
+    const col = r === "admin" ? "var(--accent)" : (r === "guest" ? "var(--muted)" : "var(--ok)");
+    return `<span style="font-size:10.5px;font-weight:800;letter-spacing:0.04em;padding:2px 8px;border-radius:999px;border:1px solid ${col};color:${col};text-transform:uppercase;flex-shrink:0;">${roleLabelEs(r)}</span>`;
+  }
+  function getAllVisibleEvents() {
+    const grpEvs = [];
+    (S.groups || []).forEach((g) => {
+      (g.events || []).forEach((ev) => {
+        grpEvs.push({ ...ev, _isGroupEvent: true, groupId: g.id, groupName: g.name });
+      });
+    });
+    const personalEvs = (S.events || []).map((ev) => ({ ...ev, _isGroupEvent: false }));
+    return [...grpEvs, ...personalEvs].sort((a, b) => String(a.date || "9999").localeCompare(String(b.date || "9999")));
+  }
+  function findVisibleEvent(evId) {
+    for (const g of (S.groups || [])) {
+      const hit = (g.events || []).find((x) => x.id === evId);
+      if (hit) return { ev: hit, group: g, isGroup: true };
+    }
+    const local = (S.events || []).find((x) => x.id === evId);
+    return local ? { ev: local, group: null, isGroup: false } : null;
+  }
+  function resolveEventSongs(found) {
+    const ev = found.ev;
+    if (found.isGroup && Array.isArray(ev.songs) && ev.songs.length) {
+      return ev.songs.map((s) => findLocalSongMatch(s) || s);
+    }
+    return (ev.songIds || []).map((id) => S.songs.find((s) => s.id === id)).filter(Boolean);
+  }
+
   function renderEvents() {
     const q = ($("osEventSearch").value || "").trim().toLowerCase();
-    const list = S.events.filter((ev) => !q || `${ev.name} ${ev.date}`.toLowerCase().includes(q));
+    const allEvs = getAllVisibleEvents();
+    const list = allEvs.filter((ev) => !q || `${ev.name} ${ev.date} ${ev.groupName || ""}`.toLowerCase().includes(q));
     const hero = $("osEventHero");
-    if (!S.events.length) {
+    if (!allEvs.length) {
       hero.innerHTML = `
         <h2>No hay próximo evento</h2>
         <p>Creá un evento o setlist para armar el orden de canciones del domingo o ensayo.</p>
@@ -5316,11 +5379,12 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       `;
       hero.querySelector("#btnHeroCreateEv").onclick = openCreateEventModal;
     } else {
-      const next = S.events[0];
+      const next = allEvs[0];
+      const sc = next._isGroupEvent ? ((next.songs || []).length || (next.songIds || []).length) : (next.songIds || []).length;
       hero.innerHTML = `
-        <span style="font-size:12px;font-weight:700;opacity:0.85;">PRÓXIMO EVENTO / SETLIST</span>
+        <span style="font-size:12px;font-weight:700;opacity:0.85;">${next._isGroupEvent ? `EVENTO GRUPAL · ${esc(next.groupName).toUpperCase()}` : "PRÓXIMO EVENTO / SETLIST"}</span>
         <h2>${esc(next.name)}</h2>
-        <p class="os-row" style="gap:6px;">${ico("calendar")}<span>${esc(next.date || "Sin fecha")} • ${esc(next.time || "19:00")} · ${(next.songIds || []).length} canciones</span></p>
+        <p class="os-row" style="gap:6px;">${ico("calendar")}<span>${esc(next.date || "Sin fecha")} • ${esc(next.time || "19:00")} · ${sc} canciones</span></p>
         <div class="os-row" style="margin-top:8px;">
           <button type="button" class="os-btn-white" id="btnHeroOpenEv" style="margin-top:0;">Abrir repertorio</button>
           <button type="button" class="os-btn-white" id="btnHeroCreateEv" style="margin-top:0;background:rgba(255,255,255,0.18);color:#fff;">＋ Nuevo</button>
@@ -5331,19 +5395,24 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     }
 
     const u = CL?.getUser?.();
-    const ini = initials(u?.displayName || "GC");
+    const ini = initials(u?.displayName || "LS");
     const el = $("osEventsList");
-    el.innerHTML = list.length ? list.map((ev) => `
+    el.innerHTML = list.length ? list.map((ev) => {
+      const sc = ev._isGroupEvent ? ((ev.songs || []).length || (ev.songIds || []).length) : (ev.songIds || []).length;
+      return `
       <div class="os-card" style="cursor:pointer;" data-evid="${esc(ev.id)}">
-        <div class="os-between">
-          <div>
-            <strong style="font-size:16.5px;">${esc(ev.name)}</strong>
-            <div class="os-muted os-row" style="margin-top:4px;gap:5px;">${ico("calendar")}<span>${esc(ev.date || "Sin fecha")} • ${esc(ev.time || "19:00")} · ${(ev.songIds || []).length} canciones</span></div>
+        <div class="os-between" style="gap:10px;">
+          <div style="min-width:0;flex:1;">
+            <div class="os-row" style="gap:6px;flex-wrap:wrap;">
+              <strong style="font-size:16px;">${esc(ev.name)}</strong>
+              ${ev._isGroupEvent ? `<span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);">${esc(ev.groupName)}</span>` : ""}
+            </div>
+            <div class="os-muted os-row" style="margin-top:4px;gap:5px;">${ico("calendar")}<span>${esc(ev.date || "Sin fecha")} • ${esc(ev.time || "19:00")} · ${sc} canciones</span></div>
           </div>
-          <span class="os-avatar os-avatar-sm">${esc(ini)}</span>
+          <span class="os-avatar os-avatar-sm">${esc(ev._isGroupEvent ? initials(ev.groupName) : ini)}</span>
         </div>
-      </div>
-    `).join("") : `<div class="os-muted" style="text-align:center;padding:18px;">Todavía no hay setlists guardados.</div>`;
+      </div>`;
+    }).join("") : `<div class="os-muted" style="text-align:center;padding:18px;">Todavía no hay setlists guardados.</div>`;
     el.querySelectorAll("[data-evid]").forEach((c) => c.onclick = () => openEventDetail(c.dataset.evid));
   }
 
@@ -5352,6 +5421,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
   function openCreateEventModal() {
     const today = new Date().toISOString().slice(0, 10);
+    const adminGroups = (S.groups || []).filter((g) => getMyGroupRole(g) === "admin");
     openModal(`
       <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="ceCl">✕</button><strong>Crear evento / setlist</strong><span></span></div>
       <input type="text" class="os-input" id="ceName" placeholder="Nombre (ej: Culto Domingo, Ensayo Sábado)">
@@ -5359,19 +5429,36 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         <input type="date" class="os-input" id="ceDate" value="${today}" style="flex:1;">
         <input type="time" class="os-input" id="ceTime" value="19:00" style="flex:0.8;">
       </div>
+      ${adminGroups.length ? `
+        <div>
+          <label class="os-muted" style="font-size:12px;display:block;margin-bottom:4px;">Guardar en</label>
+          <select class="os-select" id="ceScope">
+            ${adminGroups.map((g) => `<option value="grp:${esc(g.id)}">Evento grupal · ${esc(g.name)} (solo Admins editan)</option>`).join("")}
+            <option value="personal">Evento personal (solo en mi teléfono)</option>
+          </select>
+        </div>` : `<div class="os-muted" style="font-size:12px;">Se guardará como evento personal. Solo los Admins pueden crear eventos grupales.</div>`}
       <button type="button" class="os-btn os-btn-primary" id="ceSave" style="width:100%;height:46px;">Crear evento</button>
     `, (box) => {
       box.querySelector("#ceCl").onclick = closeModal;
-      box.querySelector("#ceSave").onclick = () => {
+      box.querySelector("#ceSave").onclick = async () => {
         const name = box.querySelector("#ceName").value.trim();
         if (!name) return toast("Poné un nombre para el evento", true);
-        const ev = {
-          id: "ev_" + Date.now(),
-          name,
-          date: box.querySelector("#ceDate").value || today,
-          time: box.querySelector("#ceTime").value || "19:00",
-          songIds: [],
-        };
+        const date = box.querySelector("#ceDate").value || today;
+        const time = box.querySelector("#ceTime").value || "19:00";
+        const scope = box.querySelector("#ceScope")?.value || "personal";
+        if (scope.startsWith("grp:")) {
+          const gid = scope.slice(4);
+          try {
+            const saved = await CL.saveGroupEvent(gid, { id: "gev_" + Date.now(), name, date, time, songIds: [], songs: [] });
+            closeModal();
+            await refreshSocialAndChats();
+            renderEvents();
+            openEventDetail(saved.id);
+            toast("✓ Evento grupal creado y sincronizado");
+          } catch (e) { toast(e.message || "Error creando evento grupal", true); }
+          return;
+        }
+        const ev = { id: "ev_" + Date.now(), name, date, time, songIds: [] };
         S.events.unshift(ev);
         persistEvents();
         closeModal();
@@ -5389,18 +5476,28 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   }
 
   function renderEventDetail() {
-    const ev = S.events.find((x) => x.id === S.activeEventId);
-    if (!ev) { $("ovEventDetail").classList.add("hidden"); return; }
+    const found = findVisibleEvent(S.activeEventId);
+    if (!found) { $("ovEventDetail").classList.add("hidden"); return; }
+    const { ev, group, isGroup } = found;
+    const myRole = isGroup ? getMyGroupRole(group) : "admin";
+    const canEdit = !isGroup || myRole === "admin";
+    const songs = resolveEventSongs(found);
+
     $("edTitle").textContent = ev.name;
-    $("edMeta").textContent = `${ev.date || ""} • ${ev.time || ""} · ${(ev.songIds || []).length} canciones`;
-    const songs = (ev.songIds || []).map((id) => S.songs.find((s) => s.id === id)).filter(Boolean);
+    $("edMeta").textContent = `${isGroup ? `${group.name} · ` : ""}${ev.date || ""} • ${ev.time || ""} · ${songs.length} canciones`;
+    $("edActionsRow")?.classList.toggle("hidden", !canEdit);
+    if ($("edRoleHint")) {
+      $("edRoleHint").classList.toggle("hidden", canEdit);
+      $("edRoleHint").textContent = `Evento grupal de ${group?.name || "tu equipo"} (${roleLabelEs(myRole)}) · Solo los Admins pueden editar o eliminar este setlist.`;
+    }
+
     const wrap = $("edSongsList");
     if (!songs.length) {
-      wrap.innerHTML = `<div class="os-empty">${mascotSvg("events")}<strong>Setlist vacío</strong><p>Tocá "+ Añadir canciones" para armar el repertorio de este servicio.</p></div>`;
+      wrap.innerHTML = `<div class="os-empty">${mascotSvg("events")}<strong>Setlist vacío</strong><p>${canEdit ? 'Tocá "+ Canciones" para armar el repertorio de este servicio.' : "El administrador todavía no sumó canciones a este evento."}</p></div>`;
       return;
     }
     wrap.innerHTML = songs.map((s, idx) => `
-      <div class="os-song-card" data-esong="${esc(s.id)}">
+      <div class="os-song-card" data-esong="${idx}">
         <div class="os-row" style="gap:12px;min-width:0;flex:1;">
           <strong style="color:var(--accent);font-family:var(--mono);width:22px;">${idx + 1}</strong>
           <div style="min-width:0;">
@@ -5408,32 +5505,87 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
             <div class="os-song-sub"><span>${esc(s.artist || "")}</span><span class="os-key-chip">${esc(formatChordDisplay(s.key || "—"))}</span></div>
           </div>
         </div>
-        <button type="button" class="os-btn os-btn-sm" data-erem="${esc(s.id)}">✕</button>
+        ${canEdit ? `<button type="button" class="os-btn os-btn-sm" data-erem="${idx}">✕</button>` : ""}
       </div>
     `).join("");
     wrap.querySelectorAll("[data-esong]").forEach((el) => el.onclick = () => {
-      const s = S.songs.find((x) => x.id === el.dataset.esong);
+      const s = songs[Number(el.dataset.esong)];
       if (s) openSongViewer(s, { queue: songs.map((x) => x.id), setName: ev.name });
     });
-    wrap.querySelectorAll("[data-erem]").forEach((b) => b.onclick = (e) => {
+    wrap.querySelectorAll("[data-erem]").forEach((b) => b.onclick = async (e) => {
       e.stopPropagation();
-      ev.songIds = (ev.songIds || []).filter((id) => id !== b.dataset.erem);
-      persistEvents();
-      renderEventDetail();
-      renderEvents();
+      if (!canEdit) return;
+      const idx = Number(b.dataset.erem);
+      if (isGroup) {
+        const nextSongs = (ev.songs || []).filter((_, i) => i !== idx);
+        try {
+          await CL.saveGroupEvent(group.id, { ...ev, songs: nextSongs, songIds: nextSongs.map((x) => x.id) });
+          await refreshSocialAndChats();
+          renderEventDetail();
+          renderEvents();
+        } catch (err) { toast(err.message, true); }
+      } else {
+        const remId = songs[idx]?.id;
+        ev.songIds = (ev.songIds || []).filter((id) => id !== remId);
+        persistEvents();
+        renderEventDetail();
+        renderEvents();
+      }
     });
   }
 
   $("edBtnBack").addEventListener("click", () => closeElAnim($("ovEventDetail")));
   $("edBtnPlaySet").addEventListener("click", () => {
-    const ev = S.events.find((x) => x.id === S.activeEventId);
-    const valid = (ev?.songIds || []).map((id) => S.songs.find((s) => s.id === id)).filter(Boolean);
+    const found = findVisibleEvent(S.activeEventId);
+    const valid = found ? resolveEventSongs(found) : [];
     if (!valid.length) return toast("Sumá al menos una canción primero", true);
-    openSongViewer(valid[0], { queue: valid.map((x) => x.id), setName: ev.name });
+    openSongViewer(valid[0], { queue: valid.map((x) => x.id), setName: found.ev.name });
+  });
+  $("edBtnEditMeta")?.addEventListener("click", () => {
+    const found = findVisibleEvent(S.activeEventId);
+    if (!found) return;
+    const { ev, group, isGroup } = found;
+    if (isGroup && getMyGroupRole(group) !== "admin") return toast("Solo los Admins pueden editar eventos grupales", true);
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="eemCl">✕</button><strong>Editar evento</strong><span></span></div>
+      <input type="text" class="os-input" id="eemName" value="${esc(ev.name || "")}" placeholder="Nombre del evento">
+      <div class="os-row">
+        <input type="date" class="os-input" id="eemDate" value="${esc(ev.date || "")}" style="flex:1;">
+        <input type="time" class="os-input" id="eemTime" value="${esc(ev.time || "19:00")}" style="flex:0.8;">
+      </div>
+      <button type="button" class="os-btn os-btn-primary" id="eemSave" style="width:100%;height:46px;">Guardar cambios</button>
+    `, (box) => {
+      box.querySelector("#eemCl").onclick = closeModal;
+      box.querySelector("#eemSave").onclick = async () => {
+        const name = box.querySelector("#eemName").value.trim();
+        if (!name) return toast("Poné un nombre para el evento", true);
+        const date = box.querySelector("#eemDate").value || ev.date;
+        const time = box.querySelector("#eemTime").value || ev.time;
+        if (isGroup) {
+          try {
+            await CL.saveGroupEvent(group.id, { ...ev, name, date, time });
+            closeModal();
+            await refreshSocialAndChats();
+            renderEventDetail();
+            renderEvents();
+            toast("✓ Evento grupal actualizado");
+          } catch (e) { toast(e.message, true); }
+        } else {
+          ev.name = name; ev.date = date; ev.time = time;
+          persistEvents();
+          closeModal();
+          renderEventDetail();
+          renderEvents();
+          toast("✓ Evento actualizado");
+        }
+      };
+    });
   });
   $("edBtnAddSongs").addEventListener("click", () => {
-    const ev = S.events.find((x) => x.id === S.activeEventId);
-    if (!ev) return;
+    const found = findVisibleEvent(S.activeEventId);
+    if (!found) return;
+    const { ev, group, isGroup } = found;
+    if (isGroup && getMyGroupRole(group) !== "admin") return toast("Solo los Admins pueden editar eventos grupales", true);
     openModal(`
       <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="asCl">✕</button><strong>Añadir a ${esc(ev.name)}</strong><span></span></div>
       <input type="search" class="os-input" id="asQ" placeholder="Buscar canción...">
@@ -5443,23 +5595,41 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       const draw = () => {
         const q = (box.querySelector("#asQ").value || "").trim().toLowerCase();
         const items = S.songs.filter((s) => !q || `${s.title} ${s.artist}`.toLowerCase().includes(q)).slice(0, 60);
+        const curIds = new Set(isGroup ? (ev.songs || []).map((x) => x.id) : (ev.songIds || []));
         const list = box.querySelector("#asList");
         list.innerHTML = items.map((s) => {
-          const added = (ev.songIds || []).includes(s.id);
+          const added = curIds.has(s.id);
           return `<div class="os-song-card" data-pick="${esc(s.id)}" style="padding:10px 12px;">
             <div><strong style="font-size:14px;">${esc(s.title)}</strong><div class="os-muted" style="font-size:12px;">${esc(s.artist || "")} · ${esc(s.key || "—")}</div></div>
             <span style="color:${added ? "var(--ok)" : "var(--accent)"};font-weight:800;">${added ? "✓" : "＋"}</span>
           </div>`;
-        }).join("");
-        list.querySelectorAll("[data-pick]").forEach((el) => el.onclick = () => {
+        }).join("") || `<div class="os-muted" style="text-align:center;padding:12px;">No tenés canciones todavía. Sincronizá la biblioteca o creá una canción primero.</div>`;
+        list.querySelectorAll("[data-pick]").forEach((el) => el.onclick = async () => {
           const id = el.dataset.pick;
-          ev.songIds = ev.songIds || [];
-          if (ev.songIds.includes(id)) ev.songIds = ev.songIds.filter((x) => x !== id);
-          else ev.songIds.push(id);
-          persistEvents();
-          draw();
-          renderEventDetail();
-          renderEvents();
+          const sObj = S.songs.find((x) => x.id === id);
+          if (!sObj) return;
+          if (isGroup) {
+            let nextSongs = Array.isArray(ev.songs) ? [...ev.songs] : [];
+            if (nextSongs.some((x) => x.id === id)) nextSongs = nextSongs.filter((x) => x.id !== id);
+            else nextSongs.push(serializeSharedSong(sObj));
+            ev.songs = nextSongs;
+            ev.songIds = nextSongs.map((x) => x.id);
+            draw();
+            try {
+              await CL.saveGroupEvent(group.id, ev);
+              await refreshSocialAndChats();
+              renderEventDetail();
+              renderEvents();
+            } catch (err) { toast(err.message, true); }
+          } else {
+            ev.songIds = ev.songIds || [];
+            if (ev.songIds.includes(id)) ev.songIds = ev.songIds.filter((x) => x !== id);
+            else ev.songIds.push(id);
+            persistEvents();
+            draw();
+            renderEventDetail();
+            renderEvents();
+          }
         });
       };
       box.querySelector("#asQ").oninput = draw;
@@ -5467,21 +5637,34 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     });
   });
   $("edBtnShareChat").addEventListener("click", async () => {
-    const ev = S.events.find((x) => x.id === S.activeEventId);
-    const team = getActiveTeam();
-    if (!ev || !team.id) return toast("Creá o unite a un equipo en Chats primero", true);
-    const evSongs = (ev.songIds || []).map((id) => S.songs.find((x) => x.id === id)).filter(Boolean).map(serializeSharedSong);
-    await CL.postGroupNote(team.id, { type: "event", text: ev.name, event: { name: ev.name, date: ev.date, time: ev.time, songs: evSongs } });
-    await refreshSocialAndChats();
-    toast(`Setlist compartido en ${team.name}`);
+    const found = findVisibleEvent(S.activeEventId);
+    if (!found) return;
+    const targetGroup = found.isGroup ? found.group : getActiveTeam();
+    if (!targetGroup?.id) return toast("Creá o unite a un equipo en Chats primero", true);
+    if (getMyGroupRole(targetGroup) === "guest") return toast("Como invitado solo podés leer en este grupo", true);
+    const evSongs = resolveEventSongs(found).map(serializeSharedSong);
+    try {
+      await CL.postGroupNote(targetGroup.id, { type: "event", text: found.ev.name, event: { name: found.ev.name, date: found.ev.date, time: found.ev.time, songs: evSongs } });
+      await refreshSocialAndChats();
+      toast(`Setlist compartido en ${targetGroup.name}`);
+    } catch (e) { toast(e.message || "Error compartiendo setlist", true); }
   });
   $("edBtnDelete").addEventListener("click", async () => {
-    const ev = S.events.find((x) => x.id === S.activeEventId);
-    if (!ev) return;
+    const found = findVisibleEvent(S.activeEventId);
+    if (!found) return;
+    const { ev, group, isGroup } = found;
+    if (isGroup && getMyGroupRole(group) !== "admin") return toast("Solo los Admins pueden eliminar eventos grupales", true);
     const ok = await confirmSheet("Eliminar evento", `¿Querés borrar "${ev.name}"? (Tus canciones siguen intactas)`, "Eliminar", true);
     if (!ok) return;
-    S.events = S.events.filter((x) => x.id !== ev.id);
-    persistEvents();
+    if (isGroup) {
+      try {
+        await CL.deleteGroupEvent(group.id, ev.id);
+        await refreshSocialAndChats();
+      } catch (e) { return toast(e.message, true); }
+    } else {
+      S.events = S.events.filter((x) => x.id !== ev.id);
+      persistEvents();
+    }
     $("ovEventDetail").classList.add("hidden");
     renderEvents();
     renderHome();
@@ -5517,37 +5700,55 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     S.submissions = subs || [];
 
     renderHome();
+    renderEvents();
     renderSettings();
     renderChatsUi();
-    if (S.activeGroupId && !$("ovTeamChat").classList.contains("hidden")) renderTeamChat();
+    if (S.activeGroupId && !$("ovTeamChat").classList.contains("hidden")) renderTeamChat(true);
+    if (S.activeEventId && !$("ovEventDetail").classList.contains("hidden")) renderEventDetail();
   }
 
+  function normSongKey(t) {
+    return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  }
   function findLocalSongMatch(shared) {
     if (!shared) return null;
-    const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-    const tk = norm(shared.title);
-    return S.songs.find((x) => (shared.id && x.id === shared.id) || (tk && norm(x.title) === tk)) || null;
+    const tk = normSongKey(shared.title);
+    if (!tk && !shared.id) return null;
+    return S.songs.find((x) => (tk && normSongKey(x.title) === tk) || (shared.id && x.id === shared.id && (!tk || normSongKey(x.title) === tk))) || null;
   }
 
-  function importSharedSong(shared, extraNote = "") {
-    if (!shared || !shared.title) return null;
-    const existing = findLocalSongMatch(shared);
+  function importSharedSong(shared, extraNote = "", groupObj = null) {
+    if (!shared) return null;
+    let src = { ...shared };
+    // Fallback: if chat message song lacked body, pull full body from group's songs collection
+    if (!String(src.body || "").trim() && groupObj && Array.isArray(groupObj.songs)) {
+      const k = normSongKey(src.title);
+      const full = groupObj.songs.find((gs) => (k && normSongKey(gs.title) === k) || (src.id && gs.id === src.id));
+      if (full && full.body) src = { ...full, ...src, body: full.body };
+    }
+    const cleanTitle = decodeHtmlEntities(String(src.title || "Canción importada").trim()) || "Canción importada";
+    const existing = findLocalSongMatch({ ...src, title: cleanTitle });
     if (existing) return existing;
+    const cleanBody = decodeHtmlEntities(String(src.body || ""));
     const imported = {
       id: "my_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-      title: decodeHtmlEntities(String(shared.title || "Canción").trim()),
-      artist: decodeHtmlEntities(String(shared.artist || "").trim()),
-      key: String(shared.key || "").trim() || (SE ? SE.detectKeyFromText(shared.body || "") : "G"),
-      bpm: Number(shared.bpm) || 80,
-      capo: Number(shared.capo) || 0,
-      setlist: shared.setlist || "Compartidas",
-      notes: extraNote || shared.notes || "",
+      title: cleanTitle,
+      artist: decodeHtmlEntities(String(src.artist || "").trim()),
+      key: String(src.key || "").trim() || (SE ? SE.detectKeyFromText(cleanBody) : "G"),
+      bpm: Number(src.bpm) || 80,
+      capo: Number(src.capo) || 0,
+      meter: String(src.meter || "4/4"),
+      setlist: String(src.setlist || "Compartidas"),
+      notes: String(extraNote || src.notes || ""),
       fav: false,
-      body: decodeHtmlEntities(String(shared.body || "")),
+      body: cleanBody,
       updatedAt: Date.now(),
     };
     S.songs.unshift(imported);
     persistSongs();
+    if (CL && typeof CL.savePersonalSong === "function" && CL.isFirebaseActive?.()) {
+      CL.savePersonalSong(imported).catch(() => {});
+    }
     renderSongsList();
     renderHome();
     return imported;
@@ -5555,15 +5756,16 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
   function serializeSharedSong(s) {
     return {
-      id: s.id,
-      title: s.title,
-      artist: s.artist || "",
-      key: s.key || "G",
-      bpm: Number(s.bpm) || 80,
-      capo: Number(s.capo) || 0,
-      setlist: s.setlist || "",
-      notes: s.notes || "",
-      body: s.body || "",
+      id: String(s?.id || ("sh_" + Date.now())),
+      title: String(s?.title || "Sin título").trim(),
+      artist: String(s?.artist || "").trim(),
+      key: String(s?.key || "G").trim(),
+      bpm: Number(s?.bpm) || 80,
+      capo: Number(s?.capo) || 0,
+      meter: String(s?.meter || "4/4"),
+      setlist: String(s?.setlist || ""),
+      notes: String(s?.notes || ""),
+      body: String(s?.body || ""),
     };
   }
 
@@ -5660,7 +5862,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
     $("osFriendsList").innerHTML = S.friends.length ? S.friends.map((f) => `
       <div class="os-between" style="padding:6px 0;cursor:pointer;" data-opendm="${esc(f.uid)}">
-        <div class="os-row" style="min-width:0;flex:1;"><span class="os-avatar os-avatar-sm">${esc(initials(f.displayName))}</span><div style="min-width:0;"><strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.displayName)}</strong><div class="os-muted">@${esc(f.username)}</div></div></div>
+        <div class="os-row" style="min-width:0;flex:1;">${avatarHtml(f, "os-avatar os-avatar-sm", f.displayName)}<div style="min-width:0;"><strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.displayName)}</strong><div class="os-muted">@${esc(f.username)}</div></div></div>
         <div class="os-row" style="gap:5px;flex-shrink:0;">
           <button type="button" class="os-btn os-btn-primary os-btn-sm" data-opendmbtn="${esc(f.uid)}">${ico("chat")} Chat</button>
           <button type="button" class="os-btn os-btn-sm" data-sendfr="${esc(f.uid)}" title="Enviar canción">${ico("music")}</button>
@@ -5739,32 +5941,49 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     $("osCatSubsList").querySelectorAll("[data-subno]").forEach((b) => b.onclick = async () => { await CL.reviewCatalogSubmission(b.dataset.subno, false); refreshSocialAndChats(); });
   }
 
+  let _userSearchSeq = 0;
+  let _userSearchTimer = 0;
   async function runUserSearch() {
-    const q = $("osChatSearch").value.trim();
-    const users = await CL.searchUsers(q);
-    const fSet = new Set(S.friends.map((f) => f.uid));
-    const oSet = new Set(S.outgoingReqs.map((r) => r.toUid));
-    $("osDirResults").innerHTML = users.length ? users.map((u) => `
-      <div class="os-between">
-        <div class="os-row"><span class="os-avatar os-avatar-sm">${esc(initials(u.displayName))}</span><div><strong>${esc(u.displayName)}</strong><div class="os-muted">@${esc(u.username)} · ${esc(u.instrument || "")}</div></div></div>
-        ${fSet.has(u.uid) ? `<span style="color:var(--ok);font-size:12px;font-weight:700;">✓ Amigo</span>`
-          : (oSet.has(u.uid) ? `<span class="os-muted">Enviada</span>`
-            : `<button type="button" class="os-btn os-btn-primary os-btn-sm" data-addfr="${esc(u.uid)}">＋ Agregar</button>`)}
-      </div>
-    `).join("") : `<div class="os-muted">No se encontraron músicos.</div>`;
-    $("osDirResults").querySelectorAll("[data-addfr]").forEach((b) => b.onclick = async () => {
-      const u = users.find((x) => x.uid === b.dataset.addfr);
-      if (!u) return;
-      await CL.sendFriendRequest(u);
-      toast(`✓ Solicitud enviada a @${u.username}`);
-      refreshSocialAndChats();
-      runUserSearch();
-    });
+    const seq = ++_userSearchSeq;
+    const q = ($("osChatSearch")?.value || "").trim();
+    const out = $("osDirResults");
+    if (!out) return;
+    out.innerHTML = `<div class="os-muted" style="font-size:12.5px;">Buscando músicos...</div>`;
+    try {
+      const users = await CL.searchUsers(q);
+      if (seq !== _userSearchSeq) return;
+      const fSet = new Set(S.friends.map((f) => f.uid));
+      const oSet = new Set(S.outgoingReqs.map((r) => r.toUid));
+      out.innerHTML = users.length ? users.map((u) => `
+        <div class="os-between" style="padding:5px 0;">
+          <div class="os-row" style="min-width:0;flex:1;">${avatarHtml(u, "os-avatar os-avatar-sm", u.displayName || u.username)}<div style="min-width:0;"><strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(u.displayName || u.username)}</strong><div class="os-muted" style="font-size:12px;">@${esc(u.username || "musico")}${u.instrument ? ` · ${esc(u.instrument)}` : ""}</div></div></div>
+          ${fSet.has(u.uid) ? `<span style="color:var(--ok);font-size:12px;font-weight:700;flex-shrink:0;">✓ Amigo</span>`
+            : (oSet.has(u.uid) ? `<span class="os-muted" style="font-size:12px;flex-shrink:0;">Enviada</span>`
+              : `<button type="button" class="os-btn os-btn-primary os-btn-sm" data-addfr="${esc(u.uid)}" style="flex-shrink:0;">＋ Agregar</button>`)}
+        </div>
+      `).join("") : `<div class="os-muted">No se encontraron músicos${q ? ` para "${esc(q)}"` : ""}. Probá buscar por nombre o @usuario.</div>`;
+      out.querySelectorAll("[data-addfr]").forEach((b) => b.onclick = async () => {
+        const u = users.find((x) => x.uid === b.dataset.addfr);
+        if (!u) return;
+        try {
+          await CL.sendFriendRequest(u);
+          toast(`✓ Solicitud enviada a ${u.displayName || "@" + u.username}`);
+          await refreshSocialAndChats();
+          runUserSearch();
+        } catch (e) { toast(e.message || "Error enviando solicitud", true); }
+      });
+    } catch (e) {
+      if (seq !== _userSearchSeq) return;
+      out.innerHTML = `<div class="os-muted" style="color:var(--danger);">${esc(e.message || "No se pudo buscar usuarios")}</div>`;
+    }
   }
   $("btnRunUserSearch").addEventListener("click", runUserSearch);
   $("osChatSearch").addEventListener("input", () => {
     renderChatsUi();
-    if (!$("chatPane-friends").classList.contains("hidden")) runUserSearch();
+    if (!$("chatPane-friends").classList.contains("hidden")) {
+      clearTimeout(_userSearchTimer);
+      _userSearchTimer = setTimeout(runUserSearch, 240);
+    }
   });
 
   $("btnChatsAddMenu").addEventListener("click", (e) => {
@@ -5810,8 +6029,12 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       box.querySelector("#jgGo").onclick = async () => {
         try {
           const g = await CL.joinGroupByCode(box.querySelector("#jgCode").value);
-          prefs.activeTeamId = g.id; applyPrefs();
           closeModal();
+          if (g?.pendingApproval) {
+            toast(`✓ Solicitud enviada a ${g.name}. Un Admin debe aprobar tu ingreso.`);
+            return;
+          }
+          prefs.activeTeamId = g.id; applyPrefs();
           await refreshSocialAndChats();
           toast(`✓ Te uniste a ${g.name}`);
           openTeamChat(g.id);
@@ -5867,8 +6090,9 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     S.activeChatMode = "group";
     S.activeGroupId = gid;
     S.activeDmFriend = null;
+    _lastChatSig = "";
     clearReplyDraft();
-    renderTeamChat();
+    renderTeamChat(false, true);
     $("ovTeamChat").classList.remove("hidden");
     startChatPolling();
   }
@@ -5878,9 +6102,10 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     S.activeChatMode = "dm";
     S.activeDmFriend = friend;
     S.activeGroupId = null;
+    _lastChatSig = "";
     clearReplyDraft();
     S.dmMessages = await CL.listDirectMessages(friend.uid).catch(() => []);
-    renderTeamChat();
+    renderTeamChat(false, true);
     $("ovTeamChat").classList.remove("hidden");
     startChatPolling();
   }
@@ -5907,34 +6132,50 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     return d.toLocaleDateString("es-AR", { day: "numeric", month: "short" });
   }
 
-  function renderTeamChat(preserveScroll = false) {
+  let _lastChatSig = "";
+  function renderTeamChat(preserveScroll = false, forceRedraw = false) {
     const isDm = S.activeChatMode === "dm";
     const g = !isDm ? S.groups.find((x) => x.id === S.activeGroupId) : null;
     const fr = isDm ? S.activeDmFriend : null;
     if (!isDm && !g) { stopChatPolling(); $("ovTeamChat").classList.add("hidden"); return; }
     if (isDm && !fr) { stopChatPolling(); $("ovTeamChat").classList.add("hidden"); return; }
 
+    const myRole = isDm ? "admin" : getMyGroupRole(g);
+    const isGuest = !isDm && myRole === "guest";
+    const canWrite = !isGuest;
+    const canImport = !isGuest;
+
     $("tcBtnInfo").classList.toggle("hidden", isDm);
+    $("tcChatBar")?.classList.toggle("hidden", isGuest);
+    $("tcGuestBar")?.classList.toggle("hidden", !isGuest);
+    if (isGuest) clearReplyDraft();
+
     if (isDm) {
-      $("tcAvatar").textContent = initials(fr.displayName || fr.username);
+      applyAvatarEl($("tcAvatar"), fr, fr.displayName || fr.username);
       $("tcTitle").textContent = fr.displayName || fr.username;
       $("tcSub").textContent = `@${fr.username} · Chat privado`;
     } else {
       const mc = (g.members || []).length || 1;
       $("tcAvatar").textContent = initials(g.name);
       $("tcTitle").textContent = g.name;
-      $("tcSub").textContent = `${mc} ${mc === 1 ? "Miembro" : "Miembros"} · ${g.inviteCode}`;
+      $("tcSub").textContent = `${mc} ${mc === 1 ? "Miembro" : "Miembros"} · ${roleLabelEs(myRole)} · ${g.inviteCode}`;
     }
 
     const myU = CL.getUser()?.username || "";
     const myUid = CL.getUser()?.uid || "local_me";
     const rawList = isDm ? (S.dmMessages || []) : (g.notes || []);
     const notes = [...rawList].map(normalizeChatMessage).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+    // Avoid wiping DOM on 4.5s background poll if nothing actually changed (prevents dropped taps on Import!)
+    const sig = `${isDm ? "dm:" + fr.uid : "grp:" + g.id}|${myRole}|${S.songs.length}|${notes.map((n) => `${n.id}:${Object.values(n.reactions || {}).map((a) => a.length).join(",")}:${Object.keys(n.poll?.votes || {}).length}`).join(";")}`;
+    if (preserveScroll && !forceRedraw && sig === _lastChatSig) return;
+    _lastChatSig = sig;
+
     const wrap = $("tcMessagesWrap");
     const wasAtBottom = wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight < 90;
 
     if (!notes.length) {
-      wrap.innerHTML = `<div class="os-empty" style="margin:auto;">${mascotSvg("chat")}<strong>Aún no hay mensajes</strong><p>${isDm ? "Mandale un mensaje o compartile una canción con ＋" : "No seas tímido... compartí un mensaje, canción o encuesta."}</p></div>`;
+      wrap.innerHTML = `<div class="os-empty" style="margin:auto;">${mascotSvg("chat")}<strong>Aún no hay mensajes</strong><p>${isDm ? "Mandale un mensaje o compartile una canción con ＋" : (isGuest ? "Sos invitado (solo lectura). Acá verás los mensajes y canciones que comparta el equipo." : "No seas tímido... compartí un mensaje, canción o encuesta.")}</p></div>`;
       return;
     }
 
@@ -5964,11 +6205,14 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
             ${localMatch
               ? `<span style="font-size:11.5px;font-weight:700;color:var(--ok);">En tu repertorio</span>
                  <button type="button" class="os-btn os-btn-primary os-btn-sm" data-copen="${idx}">Abrir ›</button>`
-              : `<span style="font-size:11.5px;font-weight:700;color:var(--amber);">Nueva para vos</span>
-                 <div class="os-row" style="gap:5px;">
-                   <button type="button" class="os-btn os-btn-sm" data-copen="${idx}">Ver</button>
-                   <button type="button" class="os-btn os-btn-primary os-btn-sm" data-cimp="${idx}">${ico("download")} Importar</button>
-                 </div>`}
+              : (canImport
+                ? `<span style="font-size:11.5px;font-weight:700;color:var(--amber);">Nueva para vos</span>
+                   <div class="os-row" style="gap:5px;">
+                     <button type="button" class="os-btn os-btn-sm" data-copen="${idx}">Ver</button>
+                     <button type="button" class="os-btn os-btn-primary os-btn-sm" data-cimp="${idx}">${ico("download")} Importar</button>
+                   </div>`
+                : `<span style="font-size:11.5px;font-weight:700;color:var(--muted);">Solo lectura</span>
+                   <button type="button" class="os-btn os-btn-sm" data-copen="${idx}">Ver ›</button>`)}
           </div>
         </div>`;
       } else if (n.type === "event" && n.event) {
@@ -5981,7 +6225,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
           <div style="display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--fg-soft);">
             ${(ev.songs || []).map((t, i) => `<div>${i + 1}. ${esc(t.title)} <span class="os-muted">(${esc(t.key || "G")})</span></div>`).join("") || `<span class="os-muted">Sin canciones</span>`}
           </div>
-          <button type="button" class="os-btn os-btn-primary os-btn-sm" data-cimev="${idx}" style="margin-top:2px;">${ico("download")} Guardar setlist</button>
+          ${canImport ? `<button type="button" class="os-btn os-btn-primary os-btn-sm" data-cimev="${idx}" style="margin-top:2px;">${ico("download")} Guardar setlist</button>` : `<span class="os-muted" style="font-size:11px;">Modo invitado · Solo lectura</span>`}
         </div>`;
       } else if (n.type === "poll" && n.poll) {
         const p = n.poll;
@@ -5993,7 +6237,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
           ${(p.opts || []).map((o, oi) => {
             const cnt = Object.values(votes).filter((v) => Number(v) === oi).length;
             const pct = totalV ? Math.round((cnt / totalV) * 100) : 0;
-            return `<button type="button" class="os-poll-opt ${myVote === oi ? "voted" : ""}" data-pmsg="${esc(n.id)}" data-popt="${oi}">
+            return `<button type="button" class="os-poll-opt ${myVote === oi ? "voted" : ""}" data-pmsg="${esc(n.id)}" data-popt="${oi}" ${isGuest ? "disabled" : ""}>
               <div class="os-poll-fill" style="width:${pct}%;"></div>
               <span>${esc(o)}</span>
               <span class="os-muted" style="font-size:11.5px;font-weight:800;">${totalV ? `${pct}% (${cnt})` : ""}</span>
@@ -6009,7 +6253,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         const users = Array.isArray(n.reactions?.[rd.id]) ? n.reactions[rd.id] : [];
         if (!users.length) return "";
         const mine = users.includes(myU);
-        return `<button type="button" class="os-react-pill ${mine ? "mine" : ""}" data-rmsg="${esc(n.id)}" data-rkey="${rd.id}">${ico(rd.icon, `width:12px;height:12px;color:${rd.color};`)}<span>${users.length}</span></button>`;
+        return `<button type="button" class="os-react-pill ${mine ? "mine" : ""}" data-rmsg="${esc(n.id)}" data-rkey="${rd.id}" ${isGuest ? "disabled" : ""}>${ico(rd.icon, `width:12px;height:12px;color:${rd.color};`)}<span>${users.length}</span></button>`;
       }).filter(Boolean).join("");
 
       htmlParts.push(`
@@ -6020,8 +6264,8 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
           <div class="os-msg-acts">
             <div class="os-react-bar">
               ${activeReacts}
-              <button type="button" class="os-react-pill" data-rpick="${esc(n.id)}" title="Reaccionar" style="padding:2px 6px;">${ico("smile", "width:12px;height:12px;")}</button>
-              <button type="button" class="os-react-pill" data-reply="${idx}" title="Responder" style="padding:2px 6px;">${ico("reply", "width:12px;height:12px;")}</button>
+              ${canWrite ? `<button type="button" class="os-react-pill" data-rpick="${esc(n.id)}" title="Reaccionar" style="padding:2px 6px;">${ico("smile", "width:12px;height:12px;")}</button>
+              <button type="button" class="os-react-pill" data-reply="${idx}" title="Responder" style="padding:2px 6px;">${ico("reply", "width:12px;height:12px;")}</button>` : ""}
             </div>
             <div class="os-msg-meta">
               <span>${tm}</span>
@@ -6037,77 +6281,103 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     // Bind interactive actions inside chat bubbles
     wrap.querySelectorAll("[data-copen]").forEach((el) => el.onclick = (e) => {
       e.stopPropagation();
-      const s = notes[Number(el.dataset.copen)]?.song;
-      if (s) openSongViewer(findLocalSongMatch(s) || s);
+      let s = notes[Number(el.dataset.copen)]?.song;
+      if (!s) return;
+      if (!String(s.body || "").trim() && g && Array.isArray(g.songs)) {
+        const full = g.songs.find((gs) => normSongKey(gs.title) === normSongKey(s.title));
+        if (full && full.body) s = { ...full, ...s, body: full.body };
+      }
+      openSongViewer(findLocalSongMatch(s) || s);
     });
     wrap.querySelectorAll("[data-cimp]").forEach((el) => el.onclick = (e) => {
       e.stopPropagation();
+      if (!canImport) return toast("Los invitados solo tienen permiso de lectura", true);
       const s = notes[Number(el.dataset.cimp)]?.song;
-      if (!s) return;
-      const saved = importSharedSong(s);
-      haptic();
-      toast(`"${saved?.title || s.title}" importada a tu repertorio`);
-      renderTeamChat(true);
+      if (!s) return toast("Esta canción no tiene datos para importar", true);
+      try {
+        const saved = importSharedSong(s, "", g);
+        haptic();
+        toast(`✓ "${saved?.title || s.title}" importada a tu repertorio`);
+        renderTeamChat(true, true);
+      } catch (err) {
+        toast("Error al importar: " + (err.message || "intentá de nuevo"), true);
+      }
     });
-    wrap.querySelectorAll("[data-csong]").forEach((el) => el.onclick = () => {
-      const s = notes[Number(el.dataset.csong)]?.song;
-      if (s) openSongViewer(findLocalSongMatch(s) || s);
+    wrap.querySelectorAll("[data-csong]").forEach((el) => el.onclick = (e) => {
+      if (e.target.closest("button")) return;
+      let s = notes[Number(el.dataset.csong)]?.song;
+      if (!s) return;
+      if (!String(s.body || "").trim() && g && Array.isArray(g.songs)) {
+        const full = g.songs.find((gs) => normSongKey(gs.title) === normSongKey(s.title));
+        if (full && full.body) s = { ...full, ...s, body: full.body };
+      }
+      openSongViewer(findLocalSongMatch(s) || s);
     });
     wrap.querySelectorAll("[data-cimev]").forEach((el) => el.onclick = (e) => {
       e.stopPropagation();
+      if (!canImport) return toast("Los invitados solo tienen permiso de lectura", true);
       const evData = notes[Number(el.dataset.cimev)]?.event;
       if (!evData) return;
       const songIds = [];
       (evData.songs || []).forEach((s) => {
-        const local = findLocalSongMatch(s) || (s.body ? importSharedSong(s) : null);
+        const local = findLocalSongMatch(s) || importSharedSong(s, "", g);
         if (local) songIds.push(local.id);
       });
       S.events.unshift({ id: "ev_" + Date.now(), name: evData.name || "Setlist compartido", date: evData.date || new Date().toISOString().slice(0, 10), time: evData.time || "19:00", songIds });
       persistEvents();
       renderEvents(); renderHome();
-      toast(`Setlist "${evData.name}" guardado en Eventos`);
+      toast(`✓ Setlist "${evData.name}" guardado en Eventos`);
     });
     wrap.querySelectorAll("[data-reply]").forEach((el) => el.onclick = (e) => {
       e.stopPropagation();
+      if (!canWrite) return;
       setReplyDraft(notes[Number(el.dataset.reply)]);
     });
     wrap.querySelectorAll("[data-rmsg]").forEach((el) => el.onclick = async (e) => {
       e.stopPropagation();
+      if (isGuest) return;
       haptic();
-      if (isDm) {
-        await CL.toggleDirectReaction(fr.uid, el.dataset.rmsg, el.dataset.rkey);
-        S.dmMessages = await CL.listDirectMessages(fr.uid);
-        renderTeamChat(true);
-      } else {
-        await CL.toggleGroupReaction(S.activeGroupId, el.dataset.rmsg, el.dataset.rkey);
-        await refreshSocialAndChats();
-      }
+      try {
+        if (isDm) {
+          await CL.toggleDirectReaction(fr.uid, el.dataset.rmsg, el.dataset.rkey);
+          S.dmMessages = await CL.listDirectMessages(fr.uid);
+          renderTeamChat(true, true);
+        } else {
+          await CL.toggleGroupReaction(S.activeGroupId, el.dataset.rmsg, el.dataset.rkey);
+          await refreshSocialAndChats();
+        }
+      } catch (err) { toast(err.message, true); }
     });
     wrap.querySelectorAll("[data-rpick]").forEach((el) => el.onclick = (e) => {
       e.stopPropagation();
+      if (isGuest) return;
       const msgId = el.dataset.rpick;
       showPopMenu(el, REACTION_DEFS.map((rd) => ({
         ico: ico(rd.icon, `color:${rd.color};`),
         label: rd.id === "heart" ? "Me encanta" : (rd.id === "flame" ? "Fuego" : (rd.id === "music" ? "Temazo" : "De acuerdo")),
         onClick: async () => {
           haptic();
-          if (isDm) {
-            await CL.toggleDirectReaction(fr.uid, msgId, rd.id);
-            S.dmMessages = await CL.listDirectMessages(fr.uid);
-            renderTeamChat(true);
-          } else {
-            await CL.toggleGroupReaction(S.activeGroupId, msgId, rd.id);
-            await refreshSocialAndChats();
-          }
+          try {
+            if (isDm) {
+              await CL.toggleDirectReaction(fr.uid, msgId, rd.id);
+              S.dmMessages = await CL.listDirectMessages(fr.uid);
+              renderTeamChat(true, true);
+            } else {
+              await CL.toggleGroupReaction(S.activeGroupId, msgId, rd.id);
+              await refreshSocialAndChats();
+            }
+          } catch (err) { toast(err.message, true); }
         },
       })));
     });
     wrap.querySelectorAll("[data-pmsg]").forEach((el) => el.onclick = async (e) => {
       e.stopPropagation();
-      if (isDm) return;
+      if (isDm || isGuest) return;
       haptic();
-      await CL.voteGroupPoll(S.activeGroupId, el.dataset.pmsg, Number(el.dataset.popt));
-      await refreshSocialAndChats();
+      try {
+        await CL.voteGroupPoll(S.activeGroupId, el.dataset.pmsg, Number(el.dataset.popt));
+        await refreshSocialAndChats();
+      } catch (err) { toast(err.message, true); }
     });
 
     if (!preserveScroll || wasAtBottom) wrap.scrollTop = wrap.scrollHeight;
@@ -6225,39 +6495,229 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     });
   }
 
-  $("tcBtnInfo").addEventListener("click", async () => {
-    const g = S.groups.find((x) => x.id === S.activeGroupId);
+  async function openGroupInfoModal(gid) {
+    const g = S.groups.find((x) => x.id === gid);
     if (!g) return;
-    const users = await CL.searchUsers("");
-    const mems = Object.values(g.memberInfo || {});
+    const myUid = CL?.getUser?.()?.uid || "local_me";
+    const myRole = getMyGroupRole(g);
+    const isAdmin = myRole === "admin";
+    const isGuest = myRole === "guest";
+    const memberUids = Array.from(new Set([...(g.members || []), ...Object.keys(g.memberInfo || {})]));
+    const pendingReqs = Array.isArray(g.pendingRequests) ? g.pendingRequests : [];
+    const grpSongs = Array.isArray(g.songs) ? g.songs : [];
+
     openModal(`
-      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="giCl">✕</button><strong>${esc(g.name)}</strong><span></span></div>
-      <div class="os-card" style="align-items:center;">
-        <span class="os-muted">Código de invitación del equipo</span>
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="giCl">✕</button><strong>${esc(g.name)}</strong>${roleBadgeHtml(myRole)}</div>
+      <div class="os-card" style="align-items:center;gap:4px;">
+        <span class="os-muted" style="font-size:12px;">Código de invitación del equipo</span>
         <strong style="font-size:22px;font-family:var(--mono);color:var(--accent);">${esc(g.inviteCode)}</strong>
+        <span class="os-muted" style="font-size:11.5px;">Tu rol: <strong>${roleLabelEs(myRole)}</strong>${isGuest ? " (solo lectura)" : ""}</span>
       </div>
-      <div class="os-sec-lbl">Miembros (${mems.length})</div>
-      <div class="os-group">${mems.map((m) => `<div class="os-row-item" style="cursor:default;"><span><strong>${esc(m.displayName)}</strong> <span class="os-muted">@${esc(m.username)}</span></span><span class="os-muted">${esc(m.instrument || "")}</span></div>`).join("")}</div>
-      <div class="os-sec-lbl">Invitar músico</div>
-      <div class="os-group">${users.slice(0, 12).map((u) => `<button type="button" class="os-row-item" data-inv="${esc(u.uid)}"><span>${esc(u.displayName)} <span class="os-muted">@${esc(u.username)}</span></span><span style="color:var(--accent);font-weight:700;">Invitar</span></button>`).join("") || `<div class="os-row-item os-muted">Sin usuarios disponibles</div>`}</div>
+
+      ${isAdmin ? `
+        <div class="os-group">
+          <div class="os-row-item" style="cursor:default;">
+            <span style="min-width:0;flex:1;">
+              <strong style="display:block;font-size:13.5px;">Aprobar nuevos integrantes</strong>
+              <span class="os-muted" style="font-size:11.5px;">Si está activo, quien use el código necesita tu aprobación</span>
+            </span>
+            <button type="button" class="os-switch ${g.requireApproval ? "on" : ""}" id="giSwApprove"></button>
+          </div>
+        </div>
+        ${pendingReqs.length ? `
+          <div class="os-sec-lbl">Solicitudes pendientes (${pendingReqs.length})</div>
+          <div class="os-group">
+            ${pendingReqs.map((req) => `
+              <div class="os-row-item" style="cursor:default;flex-direction:column;align-items:stretch;gap:8px;">
+                <div class="os-between">
+                  <div><strong>${esc(req.displayName || req.username)}</strong> <span class="os-muted">@${esc(req.username || "musico")}</span></div>
+                  <span class="os-muted" style="font-size:11.5px;">${esc(req.instrument || "")}</span>
+                </div>
+                <div class="os-row" style="gap:6px;">
+                  <button type="button" class="os-btn os-btn-primary os-btn-sm" data-jrok="${esc(req.uid)}" data-jrrole="member" style="flex:1;">＋ Miembro</button>
+                  <button type="button" class="os-btn os-btn-sm" data-jrok="${esc(req.uid)}" data-jrrole="guest" style="flex:1;">＋ Invitado</button>
+                  <button type="button" class="os-btn os-btn-danger os-btn-sm" data-jrno="${esc(req.uid)}">✕</button>
+                </div>
+              </div>`).join("")}
+          </div>` : ""}
+      ` : ""}
+
+      <div class="os-sec-lbl">Integrantes (${memberUids.length})${isAdmin ? " · Tocá uno para cambiar rol" : ""}</div>
+      <div class="os-group">
+        ${memberUids.map((uid) => {
+          const info = g.memberInfo?.[uid] || { displayName: uid === myUid ? (CL.getUser()?.displayName || "Vos") : "Músico", username: "musico", instrument: "" };
+          const r = CL.getGroupRole(g, uid);
+          const isOwner = g.ownerUid === uid;
+          const canManage = isAdmin && !isOwner;
+          return `<button type="button" class="os-row-item" ${canManage ? `data-mgr="${esc(uid)}"` : `style="cursor:default;"`}>
+            <div class="os-row" style="gap:9px;min-width:0;flex:1;text-align:left;">
+              ${avatarHtml(info, "os-avatar os-avatar-sm", info.displayName || info.username)}
+              <div style="min-width:0;flex:1;">
+                <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(info.displayName || info.username)}${uid === myUid ? " (vos)" : ""}</strong>
+                <span class="os-muted" style="font-size:11.5px;">@${esc(info.username || "musico")}${info.instrument ? ` · ${esc(info.instrument)}` : ""}${isOwner ? " · Creador" : ""}</span>
+              </div>
+            </div>
+            <div class="os-row" style="gap:6px;">${roleBadgeHtml(r)}${canManage ? `<span class="os-muted">›</span>` : ""}</div>
+          </button>`;
+        }).join("")}
+      </div>
+
+      ${isAdmin ? `
+        <div class="os-sec-lbl">Añadir / Invitar persona nueva</div>
+        <div class="os-card" style="gap:8px;">
+          <div class="os-row" style="gap:6px;">
+            <input type="search" class="os-input" id="giInvQ" placeholder="Buscar por nombre o @usuario..." style="flex:1;">
+            <select class="os-select" id="giInvRole" style="width:112px;flex-shrink:0;">
+              <option value="member">Miembro</option>
+              <option value="guest">Invitado</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div id="giInvList" style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;">
+            <div class="os-muted" style="font-size:12px;">Cargando músicos...</div>
+          </div>
+        </div>` : ""}
+
+      ${grpSongs.length ? `
+        <div class="os-sec-lbl">Canciones compartidas del grupo (${grpSongs.length})</div>
+        <div class="os-group" style="max-height:200px;overflow-y:auto;">
+          ${grpSongs.slice(0, 30).map((s, idx) => {
+            const hasLocal = !!findLocalSongMatch(s);
+            return `<div class="os-row-item" style="cursor:default;">
+              <div style="min-width:0;flex:1;">
+                <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.title)}</strong>
+                <span class="os-muted" style="font-size:11.5px;">${esc(s.artist || "Adoración")} · ${esc(formatChordDisplay(s.key || "G"))}</span>
+              </div>
+              <div class="os-row" style="gap:5px;flex-shrink:0;">
+                <button type="button" class="os-btn os-btn-sm" data-gsopen="${idx}">Ver</button>
+                ${!isGuest && !hasLocal ? `<button type="button" class="os-btn os-btn-primary os-btn-sm" data-gsimp="${idx}">Importar</button>` : (hasLocal ? `<span style="color:var(--ok);font-size:11.5px;font-weight:700;">✓</span>` : "")}
+              </div>
+            </div>`;
+          }).join("")}
+        </div>` : ""}
     `, (box) => {
       box.querySelector("#giCl").onclick = closeModal;
-      box.querySelectorAll("[data-inv]").forEach((b) => b.onclick = async () => {
-        const u = users.find((x) => x.uid === b.dataset.inv);
-        if (!u) return;
-        await CL.inviteUserToGroup(g, u);
-        closeModal();
-        toast(`✓ Invitación enviada a @${u.username}`);
+
+      box.querySelector("#giSwApprove")?.addEventListener("click", async () => {
+        try {
+          await CL.setGroupApprovalMode(g.id, !g.requireApproval);
+          await refreshSocialAndChats();
+          toast(!g.requireApproval ? "Aprobación de Admin activada" : "Ingreso libre por código activado");
+          openGroupInfoModal(g.id);
+        } catch (e) { toast(e.message, true); }
+      });
+
+      box.querySelectorAll("[data-jrok]").forEach((b) => b.onclick = async () => {
+        const uid = b.dataset.jrok;
+        const role = b.dataset.jrrole || "member";
+        const reqObj = pendingReqs.find((r) => r.uid === uid);
+        try {
+          await CL.respondGroupJoinRequest(g.id, uid, true, role, reqObj);
+          await refreshSocialAndChats();
+          toast(`✓ Integrante aceptado como ${roleLabelEs(role)}`);
+          openGroupInfoModal(g.id);
+        } catch (e) { toast(e.message, true); }
+      });
+      box.querySelectorAll("[data-jrno]").forEach((b) => b.onclick = async () => {
+        const uid = b.dataset.jrno;
+        const reqObj = pendingReqs.find((r) => r.uid === uid);
+        try {
+          await CL.respondGroupJoinRequest(g.id, uid, false, "member", reqObj);
+          await refreshSocialAndChats();
+          toast("Solicitud rechazada");
+          openGroupInfoModal(g.id);
+        } catch (e) { toast(e.message, true); }
+      });
+
+      box.querySelectorAll("[data-mgr]").forEach((b) => b.onclick = () => {
+        const uid = b.dataset.mgr;
+        const info = g.memberInfo?.[uid] || { displayName: "Músico", username: "musico" };
+        const curRole = CL.getGroupRole(g, uid);
+        openModal(`
+          <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="mrCl">✕</button><strong>${esc(info.displayName || info.username)}</strong><span></span></div>
+          <div class="os-muted" style="font-size:12.5px;text-align:center;">Elegí los permisos de @${esc(info.username)} en ${esc(g.name)}</div>
+          <div class="os-group">
+            <button type="button" class="os-row-item" data-setr="admin"><span><strong>Admin</strong><span class="os-muted" style="display:block;font-size:11.5px;">Todos los permisos, edita eventos grupales, añade y gestiona miembros</span></span><span style="color:var(--accent);font-weight:800;">${curRole === "admin" ? "✓" : ""}</span></button>
+            <button type="button" class="os-row-item" data-setr="member"><span><strong>Miembro</strong><span class="os-muted" style="display:block;font-size:11.5px;">Escribe mensajes, envía e importa canciones (sin permisos de Admin)</span></span><span style="color:var(--ok);font-weight:800;">${curRole === "member" ? "✓" : ""}</span></button>
+            <button type="button" class="os-row-item" data-setr="guest"><span><strong>Invitado</strong><span class="os-muted" style="display:block;font-size:11.5px;">Solo lectura de lo que se escribe y manda en el grupo</span></span><span style="color:var(--muted);font-weight:800;">${curRole === "guest" ? "✓" : ""}</span></button>
+          </div>
+          <button type="button" class="os-btn os-btn-danger" id="mrKick" style="width:100%;">Quitar del grupo</button>
+        `, (mb) => {
+          mb.querySelector("#mrCl").onclick = () => openGroupInfoModal(g.id);
+          mb.querySelectorAll("[data-setr]").forEach((rb) => rb.onclick = async () => {
+            try {
+              await CL.setGroupMemberRole(g.id, uid, rb.dataset.setr);
+              await refreshSocialAndChats();
+              toast(`✓ Rol cambiado a ${roleLabelEs(rb.dataset.setr)}`);
+              openGroupInfoModal(g.id);
+            } catch (e) { toast(e.message, true); }
+          });
+          mb.querySelector("#mrKick").onclick = async () => {
+            try {
+              await CL.removeGroupMember(g.id, uid);
+              await refreshSocialAndChats();
+              toast("Integrante quitado del grupo");
+              openGroupInfoModal(g.id);
+            } catch (e) { toast(e.message, true); }
+          };
+        });
+      });
+
+      if (isAdmin) {
+        const invQ = box.querySelector("#giInvQ");
+        const invList = box.querySelector("#giInvList");
+        const invRole = box.querySelector("#giInvRole");
+        let invTimer = 0;
+        const loadInvUsers = async () => {
+          if (!invList) return;
+          try {
+            const users = (await CL.searchUsers(invQ?.value || "")).filter((u) => !memberUids.includes(u.uid));
+            invList.innerHTML = users.slice(0, 15).map((u) => `
+              <div class="os-between" style="padding:4px 0;">
+                <div class="os-row" style="gap:8px;min-width:0;flex:1;">${avatarHtml(u, "os-avatar os-avatar-sm", u.displayName || u.username)}<div style="min-width:0;flex:1;"><strong style="display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(u.displayName)}</strong><span class="os-muted" style="font-size:11.5px;">@${esc(u.username)}</span></div></div>
+                <button type="button" class="os-btn os-btn-primary os-btn-sm" data-inv="${esc(u.uid)}" style="flex-shrink:0;">Invitar</button>
+              </div>`).join("") || `<div class="os-muted" style="font-size:12px;">Sin músicos nuevos para invitar.</div>`;
+            invList.querySelectorAll("[data-inv]").forEach((b) => b.onclick = async () => {
+              const u = users.find((x) => x.uid === b.dataset.inv);
+              if (!u) return;
+              const chosenRole = invRole?.value || "member";
+              try {
+                await CL.inviteUserToGroup(g, u, chosenRole);
+                toast(`✓ Invitación enviada a ${u.displayName} como ${roleLabelEs(chosenRole)}`);
+                b.disabled = true; b.textContent = "Enviada";
+              } catch (e) { toast(e.message, true); }
+            });
+          } catch (e) {
+            invList.innerHTML = `<div class="os-muted" style="color:var(--danger);font-size:12px;">${esc(e.message || "Error buscando")}</div>`;
+          }
+        };
+        invQ?.addEventListener("input", () => { clearTimeout(invTimer); invTimer = setTimeout(loadInvUsers, 220); });
+        loadInvUsers();
+      }
+
+      box.querySelectorAll("[data-gsopen]").forEach((b) => b.onclick = () => {
+        const s = grpSongs[Number(b.dataset.gsopen)];
+        if (s) { closeModal(); openSongViewer(findLocalSongMatch(s) || s); }
+      });
+      box.querySelectorAll("[data-gsimp]").forEach((b) => b.onclick = () => {
+        const s = grpSongs[Number(b.dataset.gsimp)];
+        if (!s || isGuest) return;
+        const saved = importSharedSong(s, "", g);
+        haptic();
+        toast(`✓ "${saved?.title || s.title}" importada a tu repertorio`);
+        openGroupInfoModal(g.id);
       });
     });
-  });
+  }
+  $("tcBtnInfo").addEventListener("click", () => openGroupInfoModal(S.activeGroupId));
 
   function openShareSongModal(song) {
     if (!song) return;
+    const writableGroups = S.groups.filter((g) => getMyGroupRole(g) !== "guest");
     openModal(`
       <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="ssCl">✕</button><strong>Compartir "${esc(song.title)}"</strong><span></span></div>
       <div class="os-group">
-        ${S.groups.map((g) => `<button type="button" class="os-row-item" data-sg="${esc(g.id)}"><span class="os-row-left">${ico("users")}<span>Chat: ${esc(g.name)}</span></span><span style="color:var(--accent);">Enviar ›</span></button>`).join("")}
+        ${writableGroups.map((g) => `<button type="button" class="os-row-item" data-sg="${esc(g.id)}"><span class="os-row-left">${ico("users")}<span>Chat: ${esc(g.name)}</span></span><span style="color:var(--accent);">Enviar ›</span></button>`).join("")}
         ${S.friends.map((f) => `<button type="button" class="os-row-item" data-sf="${esc(f.uid)}"><span class="os-row-left">${ico("send")}<span>Amigo: ${esc(f.displayName)} (@${esc(f.username)})</span></span><span style="color:var(--accent);">Enviar ›</span></button>`).join("")}
         <button type="button" class="os-row-item" id="ssCat"><span class="os-row-left">${ico("star")}<span>Proponer al Catálogo Principal</span></span><span style="color:var(--accent);">Enviar ›</span></button>
       </div>
@@ -7023,11 +7483,11 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     } catch (e) { toast(e.message, true); }
   });
 
-  // Roles & Permissions Overlay (Exact OnStage)
+  // Roles & Permissions Overlay (Aligned with Real Group Permissions: Admin / Miembro / Invitado)
   const ROLES_DATA = [
-    { name: "PROPIETARIO", team: [1, 1, 1, 1, 1], events: [1, 1, 1, 1], songs: [1, 1, 1, 1, 1] },
-    { name: "LÍDER DE ALABANZA", team: [0, 1, 1, 1, 0], events: [1, 1, 1, 1], songs: [1, 1, 1, 1, 0] },
-    { name: "MÚSICO", team: [0, 0, 0, 0, 0], events: [0, 0, 0, 1], songs: [1, 0, 1, 1, 0] },
+    { name: "ADMIN", team: [1, 1, 1, 1, 1], events: [1, 1, 1, 1], songs: [1, 1, 1, 1, 1] },
+    { name: "MIEMBRO", team: [0, 0, 1, 0, 0], events: [0, 0, 1, 1], songs: [1, 1, 1, 1, 0] },
+    { name: "INVITADO", team: [0, 0, 0, 0, 0], events: [0, 0, 1, 1], songs: [0, 0, 0, 0, 0] },
   ];
   function openRolesOverlay() {
     renderRolesBody();
@@ -7035,9 +7495,9 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   }
   function renderRolesBody() {
     const r = ROLES_DATA[S.roleIdx % ROLES_DATA.length];
-    const teamL = ["Gestionar Catálogo Principal", "Asignar Administrador", "Plantillas de grupo", "Invitar Miembros", "Eliminar Miembros"];
-    const evL = ["Crear y Editar Eventos / Setlists", "Editar Repertorio del Servicio", "Invitar miembros al evento", "Cambiar Tonalidad Personal"];
-    const sgL = ["Añadir Adjuntos y Enlaces", "Eliminar Archivos", "Añadir y Editar Canciones Propias", "Compartir con Equipo / Amigos", "Eliminar del Catálogo Principal"];
+    const teamL = ["Añadir / Aprobar personas nuevas", "Cambiar roles y quitar integrantes", "Escribir mensajes, reaccionar y votar", "Activar aprobación de ingresos", "Gestionar configuración del grupo"];
+    const evL = ["Crear y editar eventos grupales", "Eliminar eventos grupales", "Ver eventos y setlists del grupo", "Cambiar tonalidad personal al tocar"];
+    const sgL = ["Enviar canciones al chat grupal", "Importar canciones desde el chat", "Enviar encuestas y setlists", "Compartir con amigos", "Eliminar canciones del grupo"];
     const row = (lbl, ok) => `<div class="os-row-item" style="cursor:default;"><span>${esc(lbl)}</span><span style="color:${ok ? "var(--ok)" : "var(--muted)"};font-weight:800;">${ok ? "✓" : "—"}</span></div>`;
     $("rlBodyWrap").innerHTML = `
       <div class="os-row" style="justify-content:center;gap:20px;padding:6px 0;">
@@ -7068,7 +7528,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       <div class="os-muted" style="text-align:center;">Proyecto Firebase: <strong style="color:var(--ok);">live-stage-e29de</strong></div>
       ${isFb ? `
         <div class="os-card" style="align-items:center;">
-          <div class="os-avatar" id="caAvatar">${esc(initials(u.displayName))}</div>
+          ${avatarHtml(u, "os-avatar", u.displayName || "LS")}
           <strong>${esc(u.displayName)}</strong>
           <div class="os-muted">${esc(u.email || "@" + u.username)}</div>
           <span class="os-role-pill">${u.role === "admin" ? "PROPIETARIO / ADMIN" : "MIEMBRO"}</span>
