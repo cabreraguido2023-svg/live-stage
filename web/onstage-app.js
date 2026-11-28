@@ -1694,49 +1694,294 @@
     });
   }
 
-  /* ==================== SONG EDITOR MODAL ==================== */
+  /* ==================== ONSTAGE 3-TAB SONG EDITOR (DETALLES | CONTENIDO | ESTRUCTURA + VISTA PREVIA) ==================== */
+  const SE_DRAFT = { song: null, tab: "details", sections: [], structure: [] };
+  const SE_SEC_PRESETS = [
+    { label: "Intro", code: "IN", color: "var(--sec-in)" },
+    { label: "Estrofa 1", code: "V1", color: "var(--sec-v)" },
+    { label: "Pre-coro 1", code: "PC1", color: "var(--sec-pc)" },
+    { label: "Coro 1", code: "C1", color: "var(--sec-c)" },
+    { label: "Estrofa 2", code: "V2", color: "var(--sec-v)" },
+    { label: "Pre-coro 2", code: "PC2", color: "var(--sec-pc)" },
+    { label: "Coro 2", code: "C2", color: "var(--sec-c)" },
+    { label: "Puente", code: "P", color: "var(--sec-p)" },
+    { label: "Instrumental", code: "I", color: "var(--sec-in)" },
+    { label: "Final", code: "F", color: "var(--sec-f)" },
+  ];
+
+  function sectionStyle(rawLabel) {
+    const c = classifySection(rawLabel);
+    const numM = String(c.label || "").match(/\b(\d+)\b/);
+    const num = numM ? numM[1] : "";
+    const code = (c.badge === "IN" || c.badge === "F" || !num) ? c.badge : (c.badge + num);
+    return { label: c.label, code, badge: code, color: c.color, mult: c.mult };
+  }
+
+  function seHighlightInlineChords(txt) {
+    return esc(txt || "").replace(/(\[[^\]]+\])/g, '<span class="se-ch-hl">$1</span>');
+  }
+
+  function seBuildBodyFromDraft() {
+    const out = [];
+    const byId = new Map(SE_DRAFT.sections.map((x) => [x.id, x]));
+    const list = SE_DRAFT.structure.length ? SE_DRAFT.structure : SE_DRAFT.sections.map((x) => ({ secId: x.id, mult: 1 }));
+    list.forEach((item) => {
+      const sec = byId.get(item.secId);
+      if (!sec) return;
+      const multTxt = item.mult > 1 ? ` x${item.mult}` : "";
+      out.push(`[${sec.label}${multTxt}]\n${(sec.text || "").trim()}`);
+    });
+    return out.join("\n\n").trim();
+  }
+
+  function renderSongEditorContent() {
+    const wrap = $("seSectionsWrap");
+    if (!wrap) return;
+    wrap.innerHTML = SE_DRAFT.sections.map((sec, idx) => {
+      const meta = sectionStyle(sec.label);
+      return `
+        <div class="se-sec-card" data-seidx="${idx}">
+          <div class="os-between">
+            <span class="os-sec-pill" style="background:${meta.color};"><span class="os-rm-badge">${esc(meta.code)}</span>${esc(sec.label)}</span>
+            <div class="os-row" style="gap:4px;">
+              <button type="button" class="os-btn os-btn-sm" data-sech="${idx}" style="padding:4px 8px;min-height:28px;font-size:11px;">+[Acorde]</button>
+              <button type="button" class="os-circle-btn" data-semenu="${idx}" style="width:30px;height:30px;background:transparent;">⋮</button>
+            </div>
+          </div>
+          <textarea class="se-sec-textarea" data-setxt="${idx}" rows="4" placeholder="Escribí letra y acordes (ej: El cielo hoy[Am] / Está carga[F]do)">${esc(sec.text)}</textarea>
+          <div class="se-chord-preview" data-seprev="${idx}">${seHighlightInlineChords(sec.text)}</div>
+        </div>`;
+    }).join("");
+
+    wrap.querySelectorAll("[data-setxt]").forEach((ta) => ta.addEventListener("input", () => {
+      const i = Number(ta.dataset.setxt);
+      if (SE_DRAFT.sections[i]) {
+        SE_DRAFT.sections[i].text = ta.value;
+        const pv = wrap.querySelector(`[data-seprev="${i}"]`);
+        if (pv) pv.innerHTML = seHighlightInlineChords(ta.value);
+      }
+    }));
+    wrap.querySelectorAll("[data-sech]").forEach((btn) => btn.onclick = () => {
+      const i = Number(btn.dataset.sech);
+      const ta = wrap.querySelector(`[data-setxt="${i}"]`);
+      if (!ta) return;
+      const ch = prompt("Acorde a insertar (ej: Am, F, G/B):", $("seKey").value || "G");
+      if (!ch) return;
+      const pos = ta.selectionStart ?? ta.value.length;
+      const ins = `[${ch.trim()}]`;
+      ta.value = ta.value.slice(0, pos) + ins + ta.value.slice(pos);
+      SE_DRAFT.sections[i].text = ta.value;
+      const pv = wrap.querySelector(`[data-seprev="${i}"]`);
+      if (pv) pv.innerHTML = seHighlightInlineChords(ta.value);
+      ta.focus();
+    });
+    wrap.querySelectorAll("[data-semenu]").forEach((btn) => btn.onclick = (e) => {
+      e.stopPropagation();
+      const i = Number(btn.dataset.semenu);
+      const sec = SE_DRAFT.sections[i];
+      if (!sec) return;
+      showPopMenu(btn, [
+        { ico: ico("edit"), label: "Renombrar sección", onClick: () => {
+          const nl = prompt("Nombre de sección (ej: Estrofa 1, Coro 1, Puente):", sec.label);
+          if (nl && nl.trim()) { sec.label = nl.trim(); renderSongEditorContent(); renderSongEditorStructure(); }
+        }},
+        { ico: ico("plus"), label: "Duplicar en estructura", onClick: () => {
+          SE_DRAFT.structure.push({ secId: sec.id, mult: 1 });
+          toast(`"${sec.label}" agregada a la estructura`);
+        }},
+        { ico: ico("trash"), label: "Eliminar sección", onClick: () => {
+          SE_DRAFT.sections.splice(i, 1);
+          SE_DRAFT.structure = SE_DRAFT.structure.filter((x) => x.secId !== sec.id);
+          renderSongEditorContent(); renderSongEditorStructure();
+        }},
+      ]);
+    });
+  }
+
+  function renderSongEditorStructure() {
+    const list = $("seStructureList");
+    if (!list) return;
+    const byId = new Map(SE_DRAFT.sections.map((x) => [x.id, x]));
+    list.innerHTML = SE_DRAFT.structure.map((st, idx) => {
+      const sec = byId.get(st.secId);
+      if (!sec) return "";
+      const meta = sectionStyle(sec.label);
+      return `
+        <div class="se-struct-row">
+          <div class="os-row" style="gap:10px;min-width:0;flex:1;">
+            <div class="os-row" style="gap:2px;flex-direction:column;">
+              <button type="button" data-stmv="-1" data-sti="${idx}" style="border:none;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;padding:0 4px;">▲</button>
+              <button type="button" data-stmv="1" data-sti="${idx}" style="border:none;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;padding:0 4px;">▼</button>
+            </div>
+            <span class="se-ring-badge" style="--ring-c:${meta.color};">${esc(meta.code)}</span>
+            <strong style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(sec.label)}</strong>
+          </div>
+          <div class="os-row" style="gap:6px;flex-shrink:0;">
+            <div class="se-mult-pill">
+              <button type="button" data-stmul="-1" data-sti="${idx}">−</button>
+              <strong style="font-family:var(--mono);font-size:12.5px;min-width:22px;text-align:center;">×${st.mult}</strong>
+              <button type="button" data-stmul="1" data-sti="${idx}">+</button>
+            </div>
+            <button type="button" data-stdel="${idx}" style="border:none;background:transparent;color:var(--muted);font-size:14px;cursor:pointer;padding:4px;">✕</button>
+          </div>
+        </div>`;
+    }).join("") || `<div class="os-row-item os-muted">Sin secciones en la estructura</div>`;
+
+    list.querySelectorAll("[data-stmv]").forEach((b) => b.onclick = () => {
+      const i = Number(b.dataset.sti), d = Number(b.dataset.stmv), j = i + d;
+      if (j < 0 || j >= SE_DRAFT.structure.length) return;
+      const tmp = SE_DRAFT.structure[i]; SE_DRAFT.structure[i] = SE_DRAFT.structure[j]; SE_DRAFT.structure[j] = tmp;
+      haptic(); renderSongEditorStructure();
+    });
+    list.querySelectorAll("[data-stmul]").forEach((b) => b.onclick = () => {
+      const i = Number(b.dataset.sti), d = Number(b.dataset.stmul);
+      const st = SE_DRAFT.structure[i]; if (!st) return;
+      st.mult = Math.max(1, Math.min(8, (st.mult || 1) + d));
+      haptic(); renderSongEditorStructure();
+    });
+    list.querySelectorAll("[data-stdel]").forEach((b) => b.onclick = () => {
+      SE_DRAFT.structure.splice(Number(b.dataset.stdel), 1);
+      haptic(); renderSongEditorStructure();
+    });
+  }
+
+  function setSongEditorTab(tab) {
+    SE_DRAFT.tab = tab;
+    $("seTabs").querySelectorAll("[data-setab]").forEach((b) => b.classList.toggle("active", b.dataset.setab === tab));
+    ["details", "content", "structure"].forEach((k) => {
+      const p = $(`sePane-${k}`);
+      p.classList.toggle("hidden", k !== tab);
+      if (k === tab) animatePane(p);
+    });
+    $("seBtnPreview").classList.toggle("hidden", tab === "details");
+    if (tab === "content") renderSongEditorContent();
+    if (tab === "structure") renderSongEditorStructure();
+  }
+
   function openSongEditor(existing = null) {
     const isNew = !existing;
     const s = existing || {
-      id: "my_" + Date.now(), title: "", artist: "", key: "G", bpm: 78, capo: 0,
-      setlist: "Alabanza & Adoración", notes: "", fav: false,
-      body: "[Intro]\nG   C   D\n\n[Estrofa]\nG          C       D\nEscribí tu letra y acordes acá...\n\n[Coro x2]\nG      C       D\nPorque Grande eres Tú\n",
+      id: "my_" + Date.now(), title: "", artist: "", key: "C", bpm: 80, meter: "4/4", capo: 0,
+      setlist: "WORSHIP", notes: "", fav: false,
+      body: "[Intro]\n[C]   [F]\n\n[Estrofa 1]\nEl cielo hoy[Am]\nEstá carga[F]do\n\n[Coro 1]\nH[C]az llover\nPor todo el mundo te cantamos\n",
     };
-    openModal(`
-      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="seCl">✕</button><strong>${isNew ? "Añadir canción" : "Editar canción"}</strong><span></span></div>
-      <input type="text" class="os-input" id="seTitle" placeholder="Título" value="${esc(s.title)}">
-      <input type="text" class="os-input" id="seArtist" placeholder="Artista / Ministerio" value="${esc(s.artist)}">
-      <div class="os-row">
-        <input type="text" class="os-input" id="seKey" placeholder="Tono (G, Am)" value="${esc(s.key)}" style="flex:1;">
-        <input type="number" class="os-input" id="seBpm" placeholder="BPM" value="${Number(s.bpm) || 80}" style="flex:1;">
-        <input type="text" class="os-input" id="seCat" placeholder="Categoría" value="${esc(s.setlist || "")}" style="flex:1.4;">
-      </div>
-      <textarea class="os-textarea" id="seBody" rows="9">${esc(s.body || "")}</textarea>
-      <button type="button" class="os-btn os-btn-primary" id="seSave" style="width:100%;height:46px;">Guardar canción</button>
-    `, (box) => {
-      box.querySelector("#seCl").onclick = closeModal;
-      box.querySelector("#seSave").onclick = () => {
-        const title = box.querySelector("#seTitle").value.trim();
-        if (!title) return toast("Poné el título de la canción", true);
-        const body = SE ? SE.cleanAndAlignChords(box.querySelector("#seBody").value) : box.querySelector("#seBody").value;
-        const updated = {
-          ...s, title,
-          artist: box.querySelector("#seArtist").value.trim(),
-          key: box.querySelector("#seKey").value.trim() || (SE ? SE.detectKeyFromText(body) : "G"),
-          bpm: Number(box.querySelector("#seBpm").value) || 80,
-          setlist: box.querySelector("#seCat").value.trim() || "Alabanza & Adoración",
-          body, updatedAt: Date.now(),
-        };
-        const idx = S.songs.findIndex((x) => x.id === updated.id);
-        if (idx >= 0) S.songs[idx] = updated; else S.songs.unshift(updated);
-        persistSongs();
-        closeModal();
-        renderSongsList();
-        if (!$("ovSongViewer").classList.contains("hidden")) openSongViewer(updated);
-        toast("✓ Canción guardada");
-      };
-    });
+    SE_DRAFT.song = s;
+    $("seHeaderTitle").textContent = isNew ? "Añadir canción" : "Editar canción";
+    $("seTitle").value = s.title || "";
+    $("seBpm").value = Number(s.bpm) || 80;
+    $("seMeter").value = s.meter || "4/4";
+    const keySel = $("seKey");
+    const cleanKey = String(s.key || "G").trim();
+    if (![...keySel.options].some((o) => o.value === cleanKey)) {
+      const opt = document.createElement("option"); opt.value = cleanKey; opt.textContent = cleanKey; keySel.appendChild(opt);
+    }
+    keySel.value = cleanKey;
+    $("seArtist").value = s.artist || "";
+    $("seCat").value = s.setlist || "WORSHIP";
+
+    const parsed = splitBodyIntoSections(decodeHtmlEntities(s.body || ""));
+    SE_DRAFT.sections = parsed.map((sec, idx) => ({
+      id: "sec_" + idx + "_" + Date.now(),
+      label: sec.label || `Estrofa ${idx + 1}`,
+      text: (sec.lines || []).join("\n"),
+    }));
+    SE_DRAFT.structure = SE_DRAFT.sections.map((sec, idx) => ({
+      secId: sec.id,
+      mult: parsed[idx]?.mult ? Number(String(parsed[idx].mult).replace(/[^0-9]/g, "")) || 1 : 1,
+    }));
+    setSongEditorTab("details");
+    openElAnim($("ovSongEditor"));
   }
+
+  $("seTabs")?.querySelectorAll("[data-setab]").forEach((b) => b.onclick = () => { haptic(); setSongEditorTab(b.dataset.setab); });
+  $("seBtnBack")?.addEventListener("click", () => closeElAnim($("ovSongEditor")));
+  $("seBtnAddSec")?.addEventListener("click", () => {
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="asCl">✕</button><strong>Nueva sección</strong><span></span></div>
+      <div class="os-group">
+        ${SE_SEC_PRESETS.map((p) => `
+          <button type="button" class="os-row-item" data-asp="${esc(p.label)}">
+            <span class="os-row-left"><span class="se-ring-badge" style="--ring-c:${p.color};width:28px;height:28px;font-size:10px;">${p.code}</span><span>${esc(p.label)}</span></span>
+            <span>›</span>
+          </button>`).join("")}
+      </div>
+    `, (box) => {
+      box.querySelector("#asCl").onclick = closeModal;
+      box.querySelectorAll("[data-asp]").forEach((b) => b.onclick = () => {
+        const id = "sec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
+        SE_DRAFT.sections.push({ id, label: b.dataset.asp, text: "" });
+        SE_DRAFT.structure.push({ secId: id, mult: 1 });
+        closeModal();
+        renderSongEditorContent();
+        renderSongEditorStructure();
+      });
+    });
+  });
+  $("seBtnAddStruct")?.addEventListener("click", () => {
+    if (!SE_DRAFT.sections.length) return $("seBtnAddSec").click();
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="astCl">✕</button><strong>Repetir sección en estructura</strong><span></span></div>
+      <div class="os-group">
+        ${SE_DRAFT.sections.map((sec) => {
+          const meta = sectionStyle(sec.label);
+          return `<button type="button" class="os-row-item" data-asts="${esc(sec.id)}"><span class="os-row-left"><span class="se-ring-badge" style="--ring-c:${meta.color};width:28px;height:28px;font-size:10px;">${meta.code}</span><span>${esc(sec.label)}</span></span><span>＋</span></button>`;
+        }).join("")}
+      </div>
+    `, (box) => {
+      box.querySelector("#astCl").onclick = closeModal;
+      box.querySelectorAll("[data-asts]").forEach((b) => b.onclick = () => {
+        SE_DRAFT.structure.push({ secId: b.dataset.asts, mult: 1 });
+        closeModal();
+        renderSongEditorStructure();
+      });
+    });
+  });
+  $("seBtnPreview")?.addEventListener("click", () => {
+    haptic();
+    const rawBody = seBuildBodyFromDraft();
+    const secs = splitBodyIntoSections(rawBody);
+    $("spvRoadmap").innerHTML = secs.map((sec) => {
+      const m = sectionStyle(sec.label);
+      return `<span class="se-ring-badge" style="--ring-c:${m.color};width:38px;height:38px;">${esc(m.code)}</span>`;
+    }).join("");
+    $("spvSectionsWrap").innerHTML = secs.map((sec) => {
+      const m = sectionStyle(sec.label);
+      const html = SE ? SE.renderSongSheetHtml((sec.lines || []).join("\n"), 0, { notation: prefs.notation }) : esc((sec.lines || []).join("\n"));
+      return `
+        <div class="os-sec-card">
+          <div class="os-sec-head">
+            <span class="os-sec-pill" style="background:${m.color};"><span class="os-rm-badge">${esc(m.code)}</span>${esc(sec.label)}</span>
+            ${sec.mult ? `<span class="os-sec-mult" style="background:${m.color};">${esc(sec.mult)}</span>` : ""}
+          </div>
+          <div class="os-sheet-block" style="font-size:${prefs.fontSize}px;">${html}</div>
+        </div>`;
+    }).join("");
+    openElAnim($("ovSongPreview"));
+  });
+  $("spvBtnClose")?.addEventListener("click", () => closeElAnim($("ovSongPreview")));
+  $("seBtnSave")?.addEventListener("click", () => {
+    const title = ($("seTitle").value || "").trim();
+    if (!title) { setSongEditorTab("details"); return toast("Poné el título de la canción", true); }
+    const rawBody = seBuildBodyFromDraft();
+    const body = SE ? SE.cleanAndAlignChords(rawBody) : rawBody;
+    const s = SE_DRAFT.song || { id: "my_" + Date.now() };
+    const updated = {
+      ...s, title,
+      artist: ($("seArtist").value || "").trim(),
+      key: ($("seKey").value || "").trim() || (SE ? SE.detectKeyFromText(body) : "G"),
+      bpm: Number($("seBpm").value) || 80,
+      meter: $("seMeter").value || "4/4",
+      setlist: ($("seCat").value || "").trim() || "WORSHIP",
+      body, updatedAt: Date.now(),
+    };
+    const idx = S.songs.findIndex((x) => x.id === updated.id);
+    if (idx >= 0) S.songs[idx] = updated; else S.songs.unshift(updated);
+    persistSongs();
+    closeElAnim($("ovSongEditor"));
+    renderSongsList();
+    if (!$("ovSongViewer").classList.contains("hidden")) openSongViewer(updated);
+    toast("✓ Canción guardada");
+  });
 
   /* ==================== INTERACTIVE 5-INSTRUMENT CHORD POPUP ==================== */
   function bindMidiNotes(container, instId) {
@@ -3904,22 +4149,40 @@
 
   /* ==================== OPTIONAL MODULE 3: M-VAVE / M-EFCS BLUETOOTH LE + USB-MIDI LIVE EDITOR ==================== */
   const MVAVE_PROFILES = {
-    blackbox: { name: "M-VAVE Blackbox / Tank-Mini", banks: 20, perBank: 4, proto: "blackbox" },
-    tankg:    { name: "M-VAVE Tank-G", banks: 9, perBank: 4, proto: "tankg" },
-    tankb:    { name: "M-VAVE Tank-B (Bajo)", banks: 9, perBank: 4, proto: "tankg" },
-    chocolate:{ name: "M-VAVE Chocolate / Plus", banks: 8, perBank: 4, proto: "midi" },
-    cubebaby: { name: "M-VAVE Cube Baby / MK-300", banks: 12, perBank: 3, proto: "blackbox" },
+    kptpro:   { name: "KPT Pro", banks: 30, perBank: 4, proto: "kptpro" },
+    blackbox: { name: "Blackbox / Tank-Mini", banks: 20, perBank: 4, proto: "blackbox" },
+    tankg:    { name: "Tank-G", banks: 9, perBank: 4, proto: "tankg" },
+    tankb:    { name: "Tank-B (Bajo)", banks: 9, perBank: 4, proto: "tankg" },
+    chocolate:{ name: "Chocolate / Plus", banks: 8, perBank: 4, proto: "midi" },
+    cubebaby: { name: "MK-300 / Cube Baby", banks: 12, perBank: 3, proto: "blackbox" },
   };
+  function mvIsBbFamily(prof) {
+    return prof && (prof.proto === "blackbox" || prof.proto === "kptpro");
+  }
 
-  // Blackbox / Tank-Mini real DSP model names & knob addresses (verified from M-EFCS.apk + memory_map)
+  // Blackbox / Tank-Mini (92B preset, 6 blocks) vs KPT Pro (142B preset, 7-slot chain: verified from M-EFCS.apk kptPro_am4_preset.bin)
   const BB_BLOCKS = [
-    { id: 0, key: "fx",  label: "FX",  stateAddr: 0x08, modelAddr: 0x0E, dumpModelIdx: 14, knobBase: 0x14 },
-    { id: 1, key: "amp", label: "AMP", stateAddr: 0x09, modelAddr: 0x0F, dumpModelIdx: 15, knobBase: 0x20 },
-    { id: 2, key: "mod", label: "MOD", stateAddr: 0x0A, modelAddr: 0x10, dumpModelIdx: 16, knobBase: 0x2C },
-    { id: 3, key: "dly", label: "DLY", stateAddr: 0x0B, modelAddr: 0x11, dumpModelIdx: 17, knobBase: 0x38 },
-    { id: 4, key: "rev", label: "REV", stateAddr: 0x0C, modelAddr: 0x12, dumpModelIdx: 18, knobBase: 0x44 },
-    { id: 5, key: "cab", label: "CAB", stateAddr: 0x0D, modelAddr: 0x13, dumpModelIdx: 19, knobBase: 0x50 },
+    { id: 0, key: "fx",  label: "FX",  stateAddr: 0x08, modelAddr: 0x0E, knobBase: 0x14 },
+    { id: 1, key: "amp", label: "AMP", stateAddr: 0x09, modelAddr: 0x0F, knobBase: 0x20 },
+    { id: 2, key: "mod", label: "MOD", stateAddr: 0x0A, modelAddr: 0x10, knobBase: 0x2C },
+    { id: 3, key: "dly", label: "DLY", stateAddr: 0x0B, modelAddr: 0x11, knobBase: 0x38 },
+    { id: 4, key: "rev", label: "REV", stateAddr: 0x0C, modelAddr: 0x12, knobBase: 0x44 },
+    { id: 5, key: "cab", label: "CAB", stateAddr: 0x0D, modelAddr: 0x13, knobBase: 0x50 },
   ];
+  const KPT_BLOCKS = [
+    { id: 0, key: "fx",  label: "FX",  stateAddr: 0x09, modelAddr: 0x10, knobBase: 0x18 },
+    { id: 1, key: "amp", label: "AMP", stateAddr: 0x0A, modelAddr: 0x11, knobBase: 0x24 },
+    { id: 2, key: "mod", label: "MOD", stateAddr: 0x0B, modelAddr: 0x12, knobBase: 0x30 },
+    { id: 3, key: "dly", label: "DLY", stateAddr: 0x0C, modelAddr: 0x13, knobBase: 0x3C },
+    { id: 4, key: "rev", label: "REV", stateAddr: 0x0D, modelAddr: 0x14, knobBase: 0x48 },
+    { id: 5, key: "cab", label: "CAB", stateAddr: 0x0E, modelAddr: 0x15, knobBase: 0x54 },
+  ];
+  function mvBbLayout(prof) {
+    if (prof && prof.proto === "kptpro") {
+      return { size: 142, chainLen: 7, stateBase: 0x09, modelBase: 0x10, blocks: KPT_BLOCKS };
+    }
+    return { size: 92, chainLen: 6, stateBase: 0x08, modelBase: 0x0E, blocks: BB_BLOCKS };
+  }
   const BB_MODELS = {
     fx:  ["NoiseGate++", "Boost", "Compress", "AIGate MS"],
     amp: ["1. Twin Clean", "2. Deluxe Clean", "3. AC30 Chime", "4. J120 Clean", "5. Plexi Crunch", "6. JCM800 Drive", "7. JCM900 Lead", "8. JVM HighGain", "9. Mesa LoneStar", "10. Dual Recto", "11. 5150 Lead", "12. Soldano SLO", "13. Engl Powerball", "14. Diezel VH4", "15. Friedman BE", "16. Orange Rocker", "17. Bogner Uberschall", "18. Bass SVT", "19. Bass B7K", "20. Acoustic Pre"],
@@ -3954,17 +4217,21 @@
   const TG_FACTORY_NAMES = ["Limpio cristalino","Lead suave","Metal con gate","Distorsión eco","Limpio oscuro","Limpio sala","Overdrive TS","Crunch británico","Limpio chorus","RAT grueso","Rock chorus","Hard rock","Limpio phaser","Ambiente nube","Blues saturado","Fuzz espacial","Crunch Vox","Limpio Mesa","Trémolo vintage","Phaser 70s","Directo","Drive suave","Metal brillante","Metal con eco","Limpio spring","Blues medios","Crunch Guv'nor","Lead Guv'nor","Limpio Hi-Fi","Trémolo sat.","Bluesbreaker","Lead británico","Limpio brillante","RAT al máx.","Crunch spring","Solo con eco"];
 
   function makeDefaultBbState() {
-    const knobs = {};
-    for (let a = 0x14; a <= 0x5A; a += 2) knobs[a] = 50;
-    knobs[0x20] = 45; knobs[0x22] = 75; knobs[0x24] = 55; knobs[0x26] = 55; knobs[0x28] = 60;
-    knobs[0x50] = 80; knobs[0x52] = 15; knobs[0x54] = 85;
+    const knobs = [
+      [50, 0, 0, 0, 0, 0],         // FX
+      [45, 75, 55, 55, 60, 0],     // AMP
+      [50, 50, 50, 50, 50, 0],     // MOD
+      [50, 35, 25, 0, 0, 39],      // DLY
+      [40, 20, 47, 49, 42, 0],     // REV
+      [80, 15, 85, 0, 0, 0],       // CAB
+    ];
     return {
-      patchVol: 75,
-      chain: [0, 1, 2, 3, 4, 5],
-      states: [true, true, false, true, true, true],
+      patchVol: 60,
+      chain: [0, 1, 5, 2, 4, 3],
+      states: [false, true, false, true, true, true],
       models: [0, 2, 0, 2, 5, 4],
       knobs,
-      raw92: null,
+      rawDump: null,
       selectedBlk: 1,
     };
   }
@@ -3977,16 +4244,30 @@
   }
 
   const MVAVE = {
-    connected: false,       // USB-MIDI connected
-    bleConnected: false,    // Bluetooth LE connected
-    bleMode: "none",        // "ae40" | "midi" | "none"
+    connected: false,
+    bleConnected: false,
+    bleMode: "none",
     bleScanning: false,
     bleAddress: "",
     devName: "",
     bank: 0,
     slot: 0,
-    tab: "tone",
-    bleDevices: new Map(),  // address -> {name, address, rssi, bonded, detectedModel, isMvave, hasAe40, hasMidi}
+    nav: "param",           // "param" | "import"
+    subTab: "preset",       // "preset" | "looper" | "drum" | "settings"
+    impTab: "amp",          // "amp" | "cab"
+    musicVol: 80,
+    looperVol: 75,
+    looperAutoRec: 1,
+    looperPos: 0,
+    drumVol: 100,
+    drumBpm: 88,
+    drumSync: 2,
+    globalEqOn: false,
+    globalEq: [0, 1, 3, 4, 3], // dB -12..+12 for 100Hz, 250Hz, 800Hz, 2kHz, 10kHz
+    inputGain: 0,
+    impLevel: 100,
+    impFiles: { amp: ["VOX_AC30_TIMMY.am4Data", "Fender_DRRI_Clean.am4Data", "Tube_Screamer_808.am4Data"], cab: ["4x12_Vintage30.wav", "VX_2x12_1964_Alnico.wav", "Acoustic_Taylor_IR.wav"] },
+    bleDevices: new Map(),
     bb: makeDefaultBbState(),
     tgBank: makeDefaultTgBank(),
     tgSelectedBlk: "amp",
@@ -3994,36 +4275,43 @@
     bleBuf: [],
     bleWaiters: [],
     knobTimers: {},
+    lastTxAt: 0,
+    keepaliveTimer: 0,
   };
 
   const MV_BLK_COLORS = {
-    fx: "#f59e0b", gate: "#f59e0b",
-    amp: "#ef4444",
-    mod: "#3b82f6",
-    dly: "#06b6d4",
-    rev: "#a855f7",
-    cab: "#10b981",
+    fx: "#d946ef", gate: "#d946ef",
+    amp: "#10b981",
+    dly: "#eab308",
+    rev: "#38bdf8",
+    mod: "#818cf8",
+    cab: "#3b82f6",
+  };
+  const MV_BLK_ICONS = {
+    fx:   '<svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" stroke-dasharray="3 2"/></svg>',
+    gate: '<svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" stroke-dasharray="3 2"/></svg>',
+    amp:  '<svg class="os-ico" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4" fill="currentColor"/><circle cx="10" cy="12" r="1.4" fill="currentColor"/><circle cx="14" cy="12" r="1.4" fill="currentColor"/><circle cx="18" cy="12" r="1.4" fill="currentColor"/></svg>',
+    dly:  '<svg class="os-ico" viewBox="0 0 24 24"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="3.5" stroke-dasharray="2 2"/></svg>',
+    rev:  '<svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-dasharray="2 2"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+    mod:  '<svg class="os-ico" viewBox="0 0 24 24"><circle cx="9.5" cy="12" r="5.5"/><circle cx="14.5" cy="12" r="5.5"/></svg>',
+    cab:  '<svg class="os-ico" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="3"/><circle cx="12" cy="8.5" r="2.2"/><circle cx="12" cy="15.5" r="2.5"/></svg>',
   };
 
-  function mvRotaryKnobSvg(val, max = 100, accent = "#10b981") {
+  /* M-EFCS Official Ring Dial (Big Number Inside Colored Ring!) */
+  function mvRotaryKnobSvg(val, max = 100, accent = "#d946ef") {
     const pct = Math.max(0, Math.min(1, (Number(val) || 0) / (max || 100)));
-    const ang = -135 + pct * 270;
-    const r = 26, cx = 34, cy = 34;
+    const r = 25, cx = 33, cy = 33;
     const circ = 2 * Math.PI * r;
-    const arcMax = circ * 0.75; // 270 degrees
-    const arcLen = Math.max(0.5, arcMax * pct);
+    const arcMax = circ * 0.78;
+    const arcLen = Math.max(1, arcMax * pct);
     return `
-      <svg class="mv-kcell-svg" viewBox="0 0 68 68">
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4.5" stroke-linecap="round"
-          stroke-dasharray="${arcMax.toFixed(2)} ${circ.toFixed(2)}" transform="rotate(135 ${cx} ${cy})"/>
-        <circle class="mv-k-arc" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${accent}" stroke-width="4.5" stroke-linecap="round"
-          stroke-dasharray="${arcLen.toFixed(2)} ${circ.toFixed(2)}" transform="rotate(135 ${cx} ${cy})"
-          style="filter:drop-shadow(0 0 4px ${accent});"/>
-        <circle cx="${cx}" cy="${cy}" r="18.5" fill="#171d27" stroke="rgba(255,255,255,0.15)" stroke-width="1.3"/>
-        <circle cx="${cx}" cy="${cy}" r="14.5" fill="#10151e"/>
-        <g class="mv-k-ptr" transform="rotate(${ang.toFixed(1)} ${cx} ${cy})">
-          <line x1="${cx}" y1="${cy - 5}" x2="${cx}" y2="${cy - 15}" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
-        </g>
+      <svg class="mv-kcell-svg" viewBox="0 0 66 66">
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="5.2" stroke-linecap="round"
+          stroke-dasharray="${arcMax.toFixed(2)} ${circ.toFixed(2)}" transform="rotate(130 ${cx} ${cy})"/>
+        <circle class="mv-k-arc" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${accent}" stroke-width="5.2" stroke-linecap="round"
+          stroke-dasharray="${arcLen.toFixed(2)} ${circ.toFixed(2)}" transform="rotate(130 ${cx} ${cy})"
+          style="filter:drop-shadow(0 0 5px ${accent});"/>
+        <text class="mv-k-num" x="${cx}" y="${cy + 5}" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="14.5" font-weight="800">${Math.round(Number(val) || 0)}</text>
       </svg>`;
   }
 
@@ -4031,7 +4319,7 @@
     container.querySelectorAll(".mv-kcell[data-kkey]").forEach((cell) => {
       const kkey = cell.dataset.kkey;
       const max = Number(cell.dataset.kmax) || 100;
-      const r = 26, circ = 2 * Math.PI * r, arcMax = circ * 0.75;
+      const r = 25, circ = 2 * Math.PI * r, arcMax = circ * 0.78;
       let val = Number(cell.dataset.kval) || 0;
       let startY = 0, startX = 0, startVal = val, moved = false, lastTap = 0;
 
@@ -4039,13 +4327,11 @@
         val = Math.max(0, Math.min(max, Math.round(nextVal)));
         cell.dataset.kval = String(val);
         const pct = val / max;
-        const ang = -135 + pct * 270;
         const arc = cell.querySelector(".mv-k-arc");
-        const ptr = cell.querySelector(".mv-k-ptr");
-        const vEl = cell.querySelector(".mv-kcell-val");
-        if (arc) arc.setAttribute("stroke-dasharray", `${Math.max(0.5, arcMax * pct).toFixed(2)} ${circ.toFixed(2)}`);
-        if (ptr) ptr.setAttribute("transform", `rotate(${ang.toFixed(1)} 34 34)`);
-        if (vEl) vEl.textContent = onUpdate(kkey, val, true);
+        const num = cell.querySelector(".mv-k-num");
+        if (arc) arc.setAttribute("stroke-dasharray", `${Math.max(1, arcMax * pct).toFixed(2)} ${circ.toFixed(2)}`);
+        const outTxt = onUpdate(kkey, val, true);
+        if (num) num.textContent = String(outTxt ?? val);
       }
 
       cell.addEventListener("pointerdown", (e) => {
@@ -4069,15 +4355,60 @@
         cell.classList.remove("dragging");
         if (!moved) {
           const now = Date.now();
-          if (now - lastTap < 300) {
-            haptic();
-            applyVisual(Math.round(max * 0.5));
-          }
+          if (now - lastTap < 300) { haptic(); applyVisual(Math.round(max * 0.5)); }
           lastTap = now;
         }
       };
       cell.addEventListener("pointerup", endDrag);
       cell.addEventListener("pointercancel", endDrag);
+    });
+  }
+
+  /* M-EFCS Official Blue Bar Slider (- [==== 64] +) */
+  function mvBlueBarHtml(key, label, val, min, max, fmt = (v) => String(v)) {
+    const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+    return `
+      <div class="mv-bar-ctrl" data-barkey="${esc(key)}" data-bmin="${min}" data-bmax="${max}" data-bval="${val}">
+        <button type="button" class="mv-bar-step" data-bstep="-1">−</button>
+        <div class="mv-bar-track">
+          <div class="mv-bar-fill" style="width:${pct.toFixed(1)}%;"></div>
+          <span class="mv-bar-lbl">${esc(label)}</span>
+          <span class="mv-bar-num">${esc(fmt(val))}</span>
+        </div>
+        <button type="button" class="mv-bar-step" data-bstep="1">+</button>
+      </div>`;
+  }
+  function bindMvBlueBars(container, onBarChange, fmtMap = {}) {
+    container.querySelectorAll(".mv-bar-ctrl[data-barkey]").forEach((bar) => {
+      const key = bar.dataset.barkey;
+      const min = Number(bar.dataset.bmin), max = Number(bar.dataset.bmax);
+      const track = bar.querySelector(".mv-bar-track");
+      const fill = bar.querySelector(".mv-bar-fill");
+      const num = bar.querySelector(".mv-bar-num");
+      const fmt = fmtMap[key] || ((v) => String(v));
+      const setVal = (nv) => {
+        const v = Math.max(min, Math.min(max, Math.round(nv)));
+        bar.dataset.bval = String(v);
+        if (fill) fill.style.width = `${(((v - min) / (max - min)) * 100).toFixed(1)}%`;
+        if (num) num.textContent = fmt(v);
+        onBarChange(key, v);
+      };
+      bar.querySelectorAll("[data-bstep]").forEach((btn) => btn.onclick = () => {
+        haptic();
+        setVal(Number(bar.dataset.bval) + Number(btn.dataset.bstep));
+      });
+      if (track) {
+        const fromEv = (e) => {
+          const rect = track.getBoundingClientRect();
+          const p = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+          setVal(min + p * (max - min));
+        };
+        let down = false;
+        track.addEventListener("pointerdown", (e) => { down = true; track.setPointerCapture(e.pointerId); fromEv(e); });
+        track.addEventListener("pointermove", (e) => { if (down) fromEv(e); });
+        track.addEventListener("pointerup", () => { down = false; });
+        track.addEventListener("pointercancel", () => { down = false; });
+      }
     });
   }
 
@@ -4131,7 +4462,24 @@
   }
   function mvBleSendFrame(frameBytes) {
     if (!HAS_ANDROID || typeof ANDROID.bleWriteHex !== "function" || !MVAVE.bleConnected || MVAVE.bleMode !== "ae40") return false;
+    MVAVE.lastTxAt = Date.now();
     return !!ANDROID.bleWriteHex(mvBytesToHex(frameBytes));
+  }
+  function mvStopKeepalive() {
+    if (MVAVE.keepaliveTimer) {
+      clearInterval(MVAVE.keepaliveTimer);
+      MVAVE.keepaliveTimer = 0;
+    }
+  }
+  function mvStartKeepalive() {
+    mvStopKeepalive();
+    MVAVE.keepaliveTimer = setInterval(() => {
+      if (!MVAVE.bleConnected || MVAVE.bleMode !== "ae40") { mvStopKeepalive(); return; }
+      if (MVAVE.bleWaiters.length > 0) return;
+      if (Date.now() - MVAVE.lastTxAt < 4200) return;
+      // Lightweight 2-byte RAM read keeps Jieli BLE supervision link alive without altering tone
+      mvBleSendFrame(mvBleFrame(0x23, 0x01, 0x00, 2, [], 4));
+    }, 5000);
   }
   function mvBleTransact(frameBytes, acceptFn, timeoutMs = 2400) {
     return new Promise((resolve) => {
@@ -4171,34 +4519,44 @@
     return !!ok;
   }
 
-  /* ---------- BLACKBOX / TANK-MINI LIVE PROTOCOL OPS ---------- */
-  function bbDecodeDump92(d92) {
-    if (!d92 || d92.length < 92) return;
+  /* ---------- KPT PRO (142B) & BLACKBOX / TANK-MINI (92B) LIVE PROTOCOL OPS ---------- */
+  function bbDecodeDump(dump, prof) {
+    const layout = mvBbLayout(prof);
+    if (!dump || dump.length < layout.size) return;
     const bb = MVAVE.bb;
-    bb.raw92 = Array.from(d92.slice(0, 92));
-    bb.patchVol = Math.max(0, Math.min(100, d92[0] | (d92[1] << 8)));
-    const ch = d92.slice(2, 8);
-    if (new Set(ch).size === 6 && ch.every((x) => x >= 0 && x <= 5)) bb.chain = Array.from(ch);
-    for (let i = 0; i < 6; i++) bb.states[i] = d92[8 + i] !== 0;
-    for (let i = 0; i < 6; i++) bb.models[i] = d92[14 + i] || 0;
-    // Knobs: 6 blocks × 6 16-bit LE values starting at dump index 20 (Write Addr = dumpIdx + 2? No, dumpIdx 0x14=20 -> WriteAddr 0x14!)
-    for (let a = 0x14; a <= 0x5A; a += 2) {
-      if (a + 1 < d92.length) {
-        bb.knobs[a] = Math.max(0, Math.min(100, d92[a] | (d92[a + 1] << 8)));
+    bb.rawDump = Array.from(dump.slice(0, layout.size));
+    bb.patchVol = Math.max(0, Math.min(100, dump[0] | (dump[1] << 8)));
+    const rawChain = Array.from(dump.slice(2, 2 + layout.chainLen)).filter((x) => x >= 0 && x <= 5);
+    if (rawChain.length === 6 && new Set(rawChain).size === 6) bb.chain = rawChain;
+    for (let i = 0; i < 6; i++) bb.states[i] = dump[layout.stateBase + i] !== 0;
+    for (let i = 0; i < 6; i++) bb.models[i] = dump[layout.modelBase + i] || 0;
+    layout.blocks.forEach((blk) => {
+      if (!Array.isArray(bb.knobs[blk.id])) bb.knobs[blk.id] = [50, 50, 50, 50, 50, 0];
+      for (let k = 0; k < 6; k++) {
+        const a = blk.knobBase + k * 2;
+        if (a + 1 < dump.length) {
+          bb.knobs[blk.id][k] = Math.max(0, Math.min(100, dump[a] | (dump[a + 1] << 8)));
+        }
       }
-    }
+    });
   }
-  function bbEncodeDump92() {
+  function bbEncodeDump(prof) {
+    const layout = mvBbLayout(prof);
     const bb = MVAVE.bb;
-    const d = bb.raw92 ? Array.from(bb.raw92) : new Array(92).fill(0);
+    const d = (bb.rawDump && bb.rawDump.length === layout.size) ? Array.from(bb.rawDump) : new Array(layout.size).fill(0);
     d[0] = bb.patchVol & 0xFF; d[1] = (bb.patchVol >>> 8) & 0xFF;
     for (let i = 0; i < 6; i++) d[2 + i] = bb.chain[i] ?? i;
-    for (let i = 0; i < 6; i++) d[8 + i] = bb.states[i] ? 1 : 0;
-    for (let i = 0; i < 6; i++) d[14 + i] = bb.models[i] || 0;
-    for (let a = 0x14; a <= 0x5A; a += 2) {
-      const v = Math.max(0, Math.min(100, Math.round(bb.knobs[a] ?? 50)));
-      d[a] = v & 0xFF; d[a + 1] = (v >>> 8) & 0xFF;
-    }
+    if (layout.chainLen === 7) d[2 + 6] = 6;
+    for (let i = 0; i < 6; i++) d[layout.stateBase + i] = bb.states[i] ? 1 : 0;
+    for (let i = 0; i < 6; i++) d[layout.modelBase + i] = bb.models[i] || 0;
+    layout.blocks.forEach((blk) => {
+      const arr = bb.knobs[blk.id] || [];
+      for (let k = 0; k < 6; k++) {
+        const v = Math.max(0, Math.min(100, Math.round(arr[k] ?? 50)));
+        const a = blk.knobBase + k * 2;
+        d[a] = v & 0xFF; d[a + 1] = (v >>> 8) & 0xFF;
+      }
+    });
     return d;
   }
   async function bbReadLiveRam(silent = false) {
@@ -4206,12 +4564,14 @@
       if (!silent) toast("Conectá tu pedal M-VAVE por Bluetooth primero", true);
       return false;
     }
-    const d92 = await mvBleRead(0x01, 0x00, 0x5C, 3, 4);
-    if (!d92) {
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
+    const layout = mvBbLayout(prof);
+    const dump = await mvBleRead(0x01, 0x00, layout.size, 3, 4);
+    if (!dump) {
       if (!silent) toast("El pedal no devolvió el estado RAM (verificá el modelo)", true);
       return false;
     }
-    bbDecodeDump92(d92);
+    bbDecodeDump(dump, prof);
     renderMvaveUi();
     if (!silent) toast("✓ Estado en vivo leído del pedal");
     return true;
@@ -4223,9 +4583,11 @@
   }
   async function bbSaveFlash(slot) {
     if (!MVAVE.bleConnected || MVAVE.bleMode !== "ae40") return toast("Conectá tu pedal por Bluetooth para guardar en Flash", true);
-    const d92 = bbEncodeDump92();
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
+    const layout = mvBbLayout(prof);
+    const dump = bbEncodeDump(prof);
     toast(`Guardando en Flash (${mvaveSlotLabel(slot)})...`);
-    const ok = await mvBleWrite(0x00, slot * 92, d92, 4, true);
+    const ok = await mvBleWrite(0x00, slot * layout.size, dump, 4, true);
     await mvBleWrite(0x0F, 0, [], 4, false);
     toast(ok ? `✓ Preset ${mvaveSlotLabel(slot)} guardado en el pedal` : "Error escribiendo Flash del pedal", !ok);
   }
@@ -4279,7 +4641,7 @@
 
   /* ---------- UNIFIED PRESET SELECTOR (BLE AE40 + BLE-MIDI + USB-MIDI) ---------- */
   async function mvSelectPreset(pc, silent = false) {
-    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
     const maxSlots = prof.banks * prof.perBank;
     const slot = Math.max(0, Math.min(maxSlots - 1, Number(pc) || 0));
     MVAVE.slot = slot;
@@ -4287,11 +4649,11 @@
 
     if (MVAVE.bleConnected && MVAVE.bleMode === "ae40") {
       mvBleSendFrame(mvBleFrame(0x22, 0x0E, slot, 1, [0x01], 4));
-      if (prof.proto === "blackbox") {
+      if (mvIsBbFamily(prof)) {
         setTimeout(() => {
           mvBleSendFrame(mvBleFrame(0x22, 0x0F, 0, 0, [], 4));
-          setTimeout(() => bbReadLiveRam(true), 220);
-        }, 70);
+          setTimeout(() => bbReadLiveRam(true), 240);
+        }, 80);
       }
     } else if (MVAVE.bleConnected && MVAVE.bleMode === "midi" && HAS_ANDROID && typeof ANDROID.bleSendMidi === "function") {
       ANDROID.bleSendMidi(0xC0 | ((prefs.mvaveChan || 0) & 0x0F), slot & 0x7F, 0);
@@ -4303,13 +4665,13 @@
   }
 
   function mvaveSlotLabel(pc) {
-    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
     if (prof.proto === "tankg") {
       const b = Math.floor(pc / 4) + 1;
       const ch = ["A", "B", "C", "D"][pc % 4] || "A";
       return `${b}${ch}`;
     }
-    if (prof.proto === "blackbox") {
+    if (mvIsBbFamily(prof)) {
       return `P${String(pc + 1).padStart(2, "0")}`;
     }
     const b = Math.floor(pc / prof.perBank) + 1;
@@ -4341,7 +4703,7 @@
       </div>`;
       return;
     }
-    const modelLabel = (m) => ({ blackbox: "BLACKBOX", tankg: "TANK-G", tankb: "TANK-B", chocolate: "BLE-MIDI", unknown: "BLE" }[m] || "BLE");
+    const modelLabel = (m) => ({ kptpro: "KPT PRO", blackbox: "BLACKBOX", tankg: "TANK-G", tankb: "TANK-B", chocolate: "BLE-MIDI", unknown: "BLE" }[m] || "BLE");
     wrap.innerHTML = list.map((d) => {
       const isConn = MVAVE.bleConnected && MVAVE.bleAddress === d.address;
       const badgeCls = d.detectedModel === "chocolate" || d.hasMidi ? "os-ble-badge midi" : "os-ble-badge";
@@ -4381,62 +4743,172 @@
     });
   }
 
+  function openMvPresetPickerModal(forSaveTo = false) {
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
+    const total = prof.banks * prof.perBank;
+    let items = "";
+    for (let i = 0; i < total; i++) {
+      const code = mvaveSlotLabel(i);
+      const nm = prof.proto === "tankg" ? (TG_FACTORY_NAMES[i] || `Preset ${code}`) : `Preset ${code}`;
+      items += `<button type="button" class="os-row-item" data-mvpick="${i}"><span style="font-family:var(--mono);font-weight:800;">${code} <span class="os-muted" style="font-family:var(--font);font-weight:500;">· ${esc(nm)}</span></span><span style="color:#3898ff;">${MVAVE.slot === i ? "✓" : ""}</span></button>`;
+    }
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="mvpCl">✕</button><strong>${forSaveTo ? "Guardar preset en slot" : "Seleccionar Preset"}</strong><span></span></div>
+      <div class="os-group" style="max-height:60dvh;overflow-y:auto;">${items}</div>
+    `, (box) => {
+      box.querySelector("#mvpCl").onclick = closeModal;
+      box.querySelectorAll("[data-mvpick]").forEach((b) => b.onclick = () => {
+        const slot = Number(b.dataset.mvpick);
+        closeModal();
+        haptic();
+        if (forSaveTo) {
+          MVAVE.slot = slot;
+          if (prof.proto === "tankg") tgSaveSlot(slot, false);
+          else bbSaveFlash(slot);
+          renderMvaveUi();
+        } else {
+          mvSelectPreset(slot, false);
+        }
+      });
+    });
+  }
+
+  function renderMvSubPanes() {
+    // 1) Looper controls
+    if ($("mvLooperVolWrap")) {
+      $("mvLooperVolWrap").innerHTML = mvBlueBarHtml("loopVol", "Play Vol", MVAVE.looperVol, 0, 100);
+      bindMvBlueBars($("mvLooperVolWrap"), (_, v) => { MVAVE.looperVol = v; });
+    }
+    $("mvLoopAutoRec")?.querySelectorAll("[data-lar]").forEach((b) => {
+      const on = Number(b.dataset.lar) === MVAVE.looperAutoRec;
+      b.style.borderColor = on ? "#3898ff" : "rgba(255,255,255,0.08)";
+      b.style.color = on ? "#3898ff" : "#e2e8f0";
+      b.onclick = () => { MVAVE.looperAutoRec = Number(b.dataset.lar); haptic(); renderMvSubPanes(); };
+    });
+    $("mvLoopPos")?.querySelectorAll("[data-lpos]").forEach((b) => {
+      const on = Number(b.dataset.lpos) === MVAVE.looperPos;
+      b.style.borderColor = on ? "#3898ff" : "rgba(255,255,255,0.08)";
+      b.style.color = on ? "#3898ff" : "#e2e8f0";
+      b.onclick = () => { MVAVE.looperPos = Number(b.dataset.lpos); haptic(); renderMvSubPanes(); };
+    });
+
+    // 2) Drum controls
+    if ($("mvDrumVolWrap")) {
+      $("mvDrumVolWrap").innerHTML = mvBlueBarHtml("drumVol", "VOL", MVAVE.drumVol, 0, 100);
+      bindMvBlueBars($("mvDrumVolWrap"), (_, v) => { MVAVE.drumVol = v; });
+    }
+    if ($("mvDrumBpmWrap")) {
+      $("mvDrumBpmWrap").innerHTML = mvBlueBarHtml("drumBpm", "BPM", MVAVE.drumBpm, 40, 240);
+      bindMvBlueBars($("mvDrumBpmWrap"), (_, v) => { MVAVE.drumBpm = v; });
+    }
+    $("mvDrumSync")?.querySelectorAll("[data-dsync]").forEach((b) => {
+      const on = Number(b.dataset.dsync) === MVAVE.drumSync;
+      b.style.borderColor = on ? "#3898ff" : "rgba(255,255,255,0.08)";
+      b.style.color = on ? "#3898ff" : "#e2e8f0";
+      b.onclick = () => { MVAVE.drumSync = Number(b.dataset.dsync); haptic(); renderMvSubPanes(); };
+    });
+
+    // 3) Settings: Global EQ 5 bands + Input Gain
+    $("mvGlobalEqSw")?.classList.toggle("on", !!MVAVE.globalEqOn);
+    if ($("mvGlobalEqBars")) {
+      const bands = ["100Hz", "250Hz", "800Hz", "2kHz", "10kHz"];
+      const fmts = {};
+      bands.forEach((_, i) => { fmts[`eq_${i}`] = (v) => `${v > 0 ? "+" : ""}${v} dB`; });
+      $("mvGlobalEqBars").innerHTML = bands.map((lbl, i) => `
+        <div>
+          <div class="os-muted" style="font-size:11.5px;margin-bottom:4px;">${lbl}</div>
+          ${mvBlueBarHtml(`eq_${i}`, "", MVAVE.globalEq[i], -12, 12, fmts[`eq_${i}`])}
+        </div>`).join("");
+      bindMvBlueBars($("mvGlobalEqBars"), (k, v) => {
+        const idx = Number(k.replace("eq_", ""));
+        MVAVE.globalEq[idx] = v;
+      }, fmts);
+    }
+    if ($("mvInputGainWrap")) {
+      const fmtDb = (v) => `${v > 0 ? "+" : ""}${v} dB`;
+      $("mvInputGainWrap").innerHTML = mvBlueBarHtml("inGain", "Gain", MVAVE.inputGain, -12, 12, fmtDb);
+      bindMvBlueBars($("mvInputGainWrap"), (_, v) => { MVAVE.inputGain = v; }, { inGain: fmtDb });
+    }
+
+    // 4) Import Pane (AMP .am2/.am4/.nam & CAB .wav IR)
+    $("mvImportTabs")?.querySelectorAll("[data-mvimp]").forEach((b) => b.classList.toggle("active", b.dataset.mvimp === MVAVE.impTab));
+    if ($("mvImpLevelWrap")) {
+      const lbl = MVAVE.impTab === "amp" ? "AMP Level" : "CAB Level";
+      $("mvImpLevelWrap").innerHTML = mvBlueBarHtml("impLvl", lbl, MVAVE.impLevel, 0, 100);
+      bindMvBlueBars($("mvImpLevelWrap"), (_, v) => { MVAVE.impLevel = v; });
+    }
+    if ($("mvImpListWrap")) {
+      const files = MVAVE.impFiles[MVAVE.impTab] || [];
+      $("mvImpListWrap").innerHTML = files.map((fn, i) => `
+        <div class="os-between" style="padding:7px 2px;${i > 0 ? "border-top:1px solid rgba(255,255,255,0.06);" : ""}">
+          <span style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;">${esc(fn)}</span>
+          <button type="button" class="mv-act-btn" data-mvaud="${esc(fn)}" style="height:30px;font-size:11.5px;flex-shrink:0;">Audition</button>
+        </div>`).join("") || `<div class="os-muted" style="text-align:center;padding:12px;">Tocá "Cargar archivo local" para importar archivos .am4Data, .nam o .wav</div>`;
+      $("mvImpListWrap").querySelectorAll("[data-mvaud]").forEach((b) => b.onclick = () => {
+        haptic();
+        toast(`Audition cargado: ${b.dataset.mvaud}`);
+      });
+    }
+  }
+
   function renderMvToneEditor() {
     const wrap = $("mvToneEditorWrap");
+    const volWrap = $("mvVolBarsWrap");
     if (!wrap) return;
-    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
 
-    // MODE A: BLACKBOX / TANK-MINI / MK-300 IMMERSIVE LIVE STUDIO PEDALBOARD + ROTARY KNOB DECK
-    if (prof.proto === "blackbox") {
+    // MODE A: KPT PRO (142B) / BLACKBOX / TANK-MINI / MK-300 (92B) (OFFICIAL M-EFCS LAYOUT)
+    if (mvIsBbFamily(prof)) {
       const bb = MVAVE.bb;
-      const selBlk = BB_BLOCKS[bb.selectedBlk] || BB_BLOCKS[1];
+      const layout = mvBbLayout(prof);
+      const blocks = layout.blocks;
+      const selBlk = blocks[bb.selectedBlk] || blocks[1];
       const deckC = MV_BLK_COLORS[selBlk.key] || "#10b981";
       const mList = BB_MODELS[selBlk.key] || [];
       const curModel = Math.max(0, Math.min(mList.length - 1, bb.models[selBlk.id] || 0));
       const knobSpec = BB_KNOBS[selBlk.key];
       const knobLabels = Array.isArray(knobSpec[0]) ? (knobSpec[curModel] || knobSpec[0]) : knobSpec;
       const chainPos = bb.chain.indexOf(selBlk.id);
+      if (!Array.isArray(bb.knobs[selBlk.id])) bb.knobs[selBlk.id] = [50, 50, 50, 50, 50, 0];
 
-      const knobCards = [
-        ...knobLabels.map((kl, idx) => {
-          const addr = selBlk.knobBase + idx * 2;
-          const val = bb.knobs[addr] ?? 50;
-          return `
-            <div class="mv-kcell" data-kkey="${addr}" data-kmax="100" data-kval="${val}" style="--deck-c:${deckC};">
-              <span class="mv-kcell-lbl">${esc(kl)}</span>
-              ${mvRotaryKnobSvg(val, 100, deckC)}
-              <span class="mv-kcell-val">${val}</span>
-            </div>`;
-        }),
-        `<div class="mv-kcell" data-kkey="0" data-kmax="100" data-kval="${bb.patchVol}" style="--deck-c:#34d399;">
-          <span class="mv-kcell-lbl">MASTER VOL</span>
-          ${mvRotaryKnobSvg(bb.patchVol, 100, "#34d399")}
-          <span class="mv-kcell-val">${bb.patchVol}%</span>
-        </div>`,
-      ].join("");
+      if (volWrap) {
+        volWrap.innerHTML =
+          mvBlueBarHtml("presetVol", "Preset Vol", bb.patchVol, 0, 100) +
+          mvBlueBarHtml("musicVol", "Music VOL", MVAVE.musicVol, 0, 100);
+        bindMvBlueBars(volWrap, (k, v) => {
+          if (k === "presetVol") { bb.patchVol = v; mvSendKnobThrottled(0x00, v); }
+          else MVAVE.musicVol = v;
+        });
+      }
+
+      const knobCards = knobLabels.map((kl, idx) => {
+        const val = bb.knobs[selBlk.id][idx] ?? 50;
+        return `
+          <div class="mv-kcell" data-kkey="${idx}" data-kmax="100" data-kval="${val}" style="--deck-c:${deckC};">
+            ${mvRotaryKnobSvg(val, 100, deckC)}
+            <span class="mv-kcell-lbl">${esc(kl)}</span>
+          </div>`;
+      }).join("");
 
       wrap.innerHTML = `
-        <div class="mv-board-wrap">
-          <div class="mv-board-head">
-            <span style="font-family:var(--mono);font-size:10.5px;font-weight:800;letter-spacing:0.08em;color:#94a3b8;">CADENA DE SEÑAL · IN → OUT</span>
+        <div class="mv-chain-wrap">
+          <div class="os-between">
+            <span class="os-muted" style="font-family:var(--mono);font-size:10.5px;font-weight:800;letter-spacing:0.06em;">SIGNAL CHAIN</span>
             <div class="os-row" style="gap:4px;">
-              <button type="button" class="mv-hw-btn" id="bbMoveLeft" style="height:26px;font-size:10px;" ${chainPos <= 0 ? "disabled style='opacity:0.35;height:26px;font-size:10px;'" : ""}>◀ Mover</button>
-              <button type="button" class="mv-hw-btn" id="bbMoveRight" style="height:26px;font-size:10px;" ${chainPos >= 5 ? "disabled style='opacity:0.35;height:26px;font-size:10px;'" : ""}>Mover ▶</button>
+              <button type="button" class="mv-act-btn" id="bbMoveLeft" style="height:26px;padding:0 8px;font-size:10.5px;" ${chainPos <= 0 ? "disabled style='opacity:0.35;height:26px;padding:0 8px;font-size:10.5px;'" : ""}>◀</button>
+              <button type="button" class="mv-act-btn" id="bbMoveRight" style="height:26px;padding:0 8px;font-size:10.5px;" ${chainPos >= 5 ? "disabled style='opacity:0.35;height:26px;padding:0 8px;font-size:10.5px;'" : ""}>▶</button>
             </div>
           </div>
-          <div class="mv-chain-rail">
+          <div class="mv-chain-grid">
             ${bb.chain.map((blkId) => {
-              const blk = BB_BLOCKS[blkId] || BB_BLOCKS[0];
+              const blk = blocks[blkId] || blocks[0];
               const isOn = !!bb.states[blk.id];
               const isSel = bb.selectedBlk === blk.id;
               const bc = MV_BLK_COLORS[blk.key] || "#10b981";
-              const modName = ((BB_MODELS[blk.key] || [])[bb.models[blk.id] || 0] || "").replace(/^\d+\.\s*/, "");
               return `
-                <button type="button" class="mv-stomp ${isOn ? "on" : ""} ${isSel ? "selected" : ""}" data-bbblk="${blk.id}" style="--blk-c:${bc};">
-                  <span class="mv-stomp-led"></span>
-                  <span class="mv-stomp-code">${blk.label}</span>
-                  <span class="mv-stomp-sub">${esc(modName)}</span>
-                  <span class="mv-stomp-foot"></span>
+                <button type="button" class="mv-node ${isOn ? "on" : ""} ${isSel ? "selected" : ""}" data-bbblk="${blk.id}" style="--blk-c:${bc};">
+                  <span class="mv-node-box">${MV_BLK_ICONS[blk.key] || ""}</span>
+                  <span class="mv-node-lbl">${blk.label}</span>
                 </button>`;
             }).join("")}
           </div>
@@ -4444,14 +4916,14 @@
 
         <div class="mv-deck" style="--deck-c:${deckC};">
           <div class="mv-deck-head">
-            <span class="mv-deck-badge">${selBlk.label} · ${esc((mList[curModel] || "").replace(/^\d+\.\s*/, ""))}</span>
-            <button type="button" class="mv-bypass-btn ${bb.states[selBlk.id] ? "on" : ""}" id="bbBlkToggle">${bb.states[selBlk.id] ? "ON" : "BYPASS"}</button>
+            <span class="mv-deck-ico">${MV_BLK_ICONS[selBlk.key] || ""}</span>
+            <span class="mv-deck-code">${selBlk.label}</span>
+            <select class="os-select" id="bbModelSel" style="flex:1;min-width:0;padding:8px 10px;background:#181e2c;border-color:rgba(255,255,255,0.1);font-weight:700;font-size:13px;">
+              ${mList.map((nm, idx) => `<option value="${idx}" ${idx === curModel ? "selected" : ""}>${esc(nm.replace(/^\d+\.\s*/, ""))}</option>`).join("")}
+            </select>
+            <button type="button" class="os-switch ${bb.states[selBlk.id] ? "on" : ""}" id="bbBlkToggle" style="${bb.states[selBlk.id] ? `background:${deckC};` : ""}" aria-label="Activar bloque"></button>
           </div>
-          <select class="os-select" id="bbModelSel" style="background:#080b10;border-color:rgba(255,255,255,0.12);font-weight:700;">
-            ${mList.map((nm, idx) => `<option value="${idx}" ${idx === curModel ? "selected" : ""}>${esc(nm)}</option>`).join("")}
-          </select>
           <div class="mv-knobs-grid">${knobCards}</div>
-          <div class="os-muted" style="font-size:11px;text-align:center;">Deslizá arriba/abajo sobre cada perilla · Doble toque para 50%</div>
         </div>
       `;
 
@@ -4459,9 +4931,8 @@
         haptic();
         const id = Number(b.dataset.bbblk);
         if (bb.selectedBlk === id) {
-          // Second tap on selected stompbox toggles bypass directly!
           bb.states[id] = !bb.states[id];
-          bbSendLiveParam(BB_BLOCKS[id].stateAddr, [bb.states[id] ? 1 : 0]);
+          bbSendLiveParam(blocks[id].stateAddr, [bb.states[id] ? 1 : 0]);
         } else {
           bb.selectedBlk = id;
         }
@@ -4484,27 +4955,23 @@
         const j = i + delta;
         if (i < 0 || j < 0 || j >= 6) return;
         const tmp = bb.chain[i]; bb.chain[i] = bb.chain[j]; bb.chain[j] = tmp;
-        bbSendLiveParam(0x02, bb.chain);
+        const wireChain = layout.chainLen === 7 ? [...bb.chain, 6] : bb.chain;
+        bbSendLiveParam(0x02, wireChain);
         haptic();
         renderMvToneEditor();
       };
       wrap.querySelector("#bbMoveLeft")?.addEventListener("click", () => moveChain(-1));
       wrap.querySelector("#bbMoveRight")?.addEventListener("click", () => moveChain(1));
       bindMvRotaryKnobs(wrap, (kkey, val) => {
-        const addr = Number(kkey);
-        if (addr === 0) {
-          bb.patchVol = val;
-          mvSendKnobThrottled(0x00, val);
-          return `${val}%`;
-        }
-        bb.knobs[addr] = val;
-        mvSendKnobThrottled(addr, val);
+        const kIdx = Number(kkey);
+        bb.knobs[selBlk.id][kIdx] = val;
+        mvSendKnobThrottled(selBlk.knobBase + kIdx * 2, val);
         return String(val);
       });
       return;
     }
 
-    // MODE B: TANK-G / TANK-B IMMERSIVE LIVE STUDIO PEDALBOARD + ROTARY KNOBS
+    // MODE B: TANK-G / TANK-B (OFFICIAL M-EFCS LAYOUT + 21-BYTE ENGINE)
     if (prof.proto === "tankg") {
       const slot = Math.max(0, Math.min(35, MVAVE.slot));
       const rec = MVAVE.tgBank[slot] || new Uint8Array(21);
@@ -4514,89 +4981,87 @@
       const dlyType = rec[13] < 43 ? "Analog" : (rec[13] < 85 ? "Tape" : "Dual");
       const rvbType = rec[15] < 43 ? "Room" : (rec[15] < 85 ? "Spring" : "Cloud");
 
+      if (volWrap) {
+        volWrap.innerHTML = mvBlueBarHtml("tgVol", "Preset Vol", rec[10], 0, 127);
+        bindMvBlueBars(volWrap, (_, v) => { rec[10] = v; MVAVE.tgDirty = true; $("mvBtnSaveFlash")?.classList.add("dirty"); });
+      }
+
       const tgChain = [
-        { id: "gate", label: "GATE", on: rec[4] > 0, sub: rec[4] > 0 ? `Thr ${rec[4]}` : "Off", togIdx: -1 },
-        { id: "amp",  label: "AMP",  on: !!rec[0],   sub: (ampNames[rec[5]] || "").replace(/^\d+\.\s*/, ""), togIdx: 0 },
-        { id: "mod",  label: "MOD",  on: !!rec[1],   sub: modType, togIdx: 1 },
-        { id: "dly",  label: "DLY",  on: !!rec[2],   sub: dlyType, togIdx: 2 },
-        { id: "rev",  label: "REV",  on: !!rec[3],   sub: rvbType, togIdx: 3 },
-        { id: "cab",  label: "CAB",  on: rec[17] > 0, sub: (TG_CABS[rec[17]] || "").replace(/^\d+\.\s*/, ""), togIdx: -1 },
+        { id: "gate", label: "FX",  on: rec[4] > 0,  togIdx: -1 },
+        { id: "amp",  label: "AMP", on: !!rec[0],    togIdx: 0 },
+        { id: "dly",  label: "DLY", on: !!rec[2],    togIdx: 2 },
+        { id: "rev",  label: "REV", on: !!rec[3],    togIdx: 3 },
+        { id: "mod",  label: "MOD", on: !!rec[1],    togIdx: 1 },
+        { id: "cab",  label: "CAB", on: rec[17] > 0, togIdx: -1 },
       ];
       const sel = tgChain.find((b) => b.id === MVAVE.tgSelectedBlk) || tgChain[1];
-      const deckC = MV_BLK_COLORS[sel.id] || "#ef4444";
+      const deckC = MV_BLK_COLORS[sel.id] || "#10b981";
 
-      const kCard = (idx, lbl, subLbl = "") => `
+      const ringCard = (idx, lbl) => `
         <div class="mv-kcell" data-kkey="${idx}" data-kmax="127" data-kval="${rec[idx]}" style="--deck-c:${deckC};">
-          <span class="mv-kcell-lbl">${esc(lbl)}</span>
           ${mvRotaryKnobSvg(rec[idx], 127, deckC)}
-          <span class="mv-kcell-val">${subLbl || rec[idx]}</span>
+          <span class="mv-kcell-lbl">${esc(lbl)}</span>
         </div>`;
 
-      let deckContent = "";
+      let headSelect = `<span style="flex:1;font-weight:700;font-size:13.5px;color:#e2e8f0;">${sel.id === "gate" ? "Noise Gate" : (sel.id === "mod" ? modType : (sel.id === "dly" ? dlyType : rvbType))}</span>`;
+      let bodyHtml = "";
       if (sel.id === "gate") {
-        deckContent = `<div class="mv-knobs-grid">${kCard(4, "NOISE GATE")}</div>`;
+        bodyHtml = `<div class="mv-knobs-grid">${ringCard(4, "Gate")}</div>`;
       } else if (sel.id === "amp") {
-        deckContent = `
-          <select class="os-select" id="tgAmpSel" style="background:#080b10;border-color:rgba(255,255,255,0.12);font-weight:700;">
-            ${ampNames.map((n, i) => `<option value="${i}" ${rec[5] === i ? "selected" : ""}>${esc(n)}</option>`).join("")}
-          </select>
+        headSelect = `<select class="os-select" id="tgAmpSel" style="flex:1;min-width:0;padding:8px 10px;background:#181e2c;border-color:rgba(255,255,255,0.1);font-weight:700;font-size:13px;">
+          ${ampNames.map((n, i) => `<option value="${i}" ${rec[5] === i ? "selected" : ""}>${esc(n.replace(/^\d+\.\s*/, ""))}</option>`).join("")}
+        </select>`;
+        bodyHtml = `
           <div class="mv-knobs-grid">
-            ${kCard(6, "GAIN")}
-            ${kCard(10, "VOLUME")}
-            ${kCard(9, "BASS")}
-            ${kCard(8, "MIDDLE")}
-            ${kCard(7, "TREBLE")}
+            ${ringCard(6, "Gain")}
+            ${ringCard(10, "Level")}
+            ${ringCard(9, "Bass")}
+            ${ringCard(8, "Mid")}
+            ${ringCard(7, "Treble")}
           </div>
-          <div style="border-top:1px solid rgba(255,255,255,0.07);padding-top:9px;">
-            <div class="os-muted" style="font-size:11px;margin-bottom:6px;">Color LED del Footswitch</div>
+          <div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:9px;">
+            <div class="os-muted" style="font-size:11px;margin-bottom:6px;">LED Footswitch</div>
             <div class="os-mv-led-row">
               ${TG_LED_COLORS.map((c, idx) => {
                 const active = Math.abs(rec[18] - c.r) < 35 && Math.abs(rec[19] - c.g) < 35 && Math.abs(rec[20] - c.b) < 35;
-                return `<button type="button" class="os-mv-led-swatch ${active ? "active" : ""}" data-tgled="${idx}" style="background:rgb(${c.r},${c.g},${c.b});color:rgb(${c.r},${c.g},${c.b});" title="${c.name}"></button>`;
+                return `<button type="button" class="os-mv-led-swatch ${active ? "active" : ""}" data-tgled="${idx}" style="background:rgb(${c.r},${c.g},${c.b});color:rgb(${c.r},${c.g},${c.b});"></button>`;
               }).join("")}
             </div>
           </div>`;
       } else if (sel.id === "mod") {
-        deckContent = `<div class="mv-knobs-grid">${kCard(11, "MOD FX", `${modType} ${rec[11]}`)}${kCard(12, "SPEED")}</div>`;
+        bodyHtml = `<div class="mv-knobs-grid">${ringCard(11, modType)}${ringCard(12, "Speed")}</div>`;
       } else if (sel.id === "dly") {
-        deckContent = `<div class="mv-knobs-grid">${kCard(13, "DELAY MIX", `${dlyType} ${rec[13]}`)}${kCard(14, "TIME")}</div>`;
+        bodyHtml = `<div class="mv-knobs-grid">${ringCard(13, dlyType)}${ringCard(14, "Time")}</div>`;
       } else if (sel.id === "rev") {
-        deckContent = `<div class="mv-knobs-grid">${kCard(15, "DECAY", `${rvbType} ${rec[15]}`)}${kCard(16, "MIX")}</div>`;
+        bodyHtml = `<div class="mv-knobs-grid">${ringCard(15, rvbType)}${ringCard(16, "Mix")}</div>`;
       } else if (sel.id === "cab") {
-        deckContent = `
-          <select class="os-select" id="tgCabSel" style="background:#080b10;border-color:rgba(255,255,255,0.12);font-weight:700;">
-            ${TG_CABS.map((n, i) => `<option value="${i}" ${rec[17] === i ? "selected" : ""}>${esc(n)}</option>`).join("")}
-          </select>
-          <div class="os-muted" style="font-size:12px;">Elegí uno de los 8 gabinetes IR internos o modo directo (sin CAB) para amplificador real.</div>`;
+        headSelect = `<select class="os-select" id="tgCabSel" style="flex:1;min-width:0;padding:8px 10px;background:#181e2c;border-color:rgba(255,255,255,0.1);font-weight:700;font-size:13px;">
+          ${TG_CABS.map((n, i) => `<option value="${i}" ${rec[17] === i ? "selected" : ""}>${esc(n.replace(/^\d+\.\s*/, ""))}</option>`).join("")}
+        </select>`;
+        bodyHtml = `<div class="os-muted" style="font-size:12px;">Gabinete IR interno (${esc(TG_CABS[rec[17]] || "")}).</div>`;
       }
 
       wrap.innerHTML = `
-        <div class="mv-board-wrap">
-          <div class="mv-board-head">
-            <span style="font-family:var(--mono);font-size:10.5px;font-weight:800;letter-spacing:0.08em;color:#94a3b8;">CADENA ${isBass ? "TANK-B" : "TANK-G"} · TOCÁ UN PEDAL</span>
-            <span style="font-family:var(--mono);font-size:10px;font-weight:800;color:${MVAVE.tgDirty ? "#fbbf24" : "#34d399"};">${MVAVE.tgDirty ? "CAMBIOS SIN GUARDAR" : "SINCRONIZADO"}</span>
-          </div>
-          <div class="mv-chain-rail">
+        <div class="mv-chain-wrap">
+          <div class="mv-chain-grid">
             ${tgChain.map((blk) => {
               const bc = MV_BLK_COLORS[blk.id] || "#10b981";
               return `
-                <button type="button" class="mv-stomp ${blk.on ? "on" : ""} ${sel.id === blk.id ? "selected" : ""}" data-tgblk="${blk.id}" style="--blk-c:${bc};">
-                  <span class="mv-stomp-led"></span>
-                  <span class="mv-stomp-code">${blk.label}</span>
-                  <span class="mv-stomp-sub">${esc(blk.sub)}</span>
-                  <span class="mv-stomp-foot"></span>
+                <button type="button" class="mv-node ${blk.on ? "on" : ""} ${sel.id === blk.id ? "selected" : ""}" data-tgblk="${blk.id}" style="--blk-c:${bc};">
+                  <span class="mv-node-box">${MV_BLK_ICONS[blk.id] || ""}</span>
+                  <span class="mv-node-lbl">${blk.label}</span>
                 </button>`;
             }).join("")}
           </div>
         </div>
-
         <div class="mv-deck" style="--deck-c:${deckC};">
           <div class="mv-deck-head">
-            <span class="mv-deck-badge">${sel.label} · ${esc(sel.sub)}</span>
-            ${sel.togIdx >= 0 ? `<button type="button" class="mv-bypass-btn ${sel.on ? "on" : ""}" id="tgBlkToggle">${sel.on ? "ON" : "BYPASS"}</button>` : ""}
+            <span class="mv-deck-ico">${MV_BLK_ICONS[sel.id] || ""}</span>
+            <span class="mv-deck-code">${sel.label}</span>
+            ${headSelect}
+            ${sel.togIdx >= 0 ? `<button type="button" class="os-switch ${sel.on ? "on" : ""}" id="tgBlkToggle" style="${sel.on ? `background:${deckC};` : ""}"></button>` : ""}
           </div>
-          ${deckContent}
-          <div class="os-muted" style="font-size:11px;text-align:center;">Deslizá arriba/abajo sobre cada perilla · Tocá <strong>Guardar</strong> arriba para escribir al pedal</div>
+          ${bodyHtml}
         </div>
       `;
 
@@ -4605,54 +5070,45 @@
         const id = b.dataset.tgblk;
         const blk = tgChain.find((x) => x.id === id);
         if (MVAVE.tgSelectedBlk === id && blk && blk.togIdx >= 0) {
-          rec[blk.togIdx] = rec[blk.togIdx] ? 0 : 1;
-          MVAVE.tgDirty = true;
-        } else {
-          MVAVE.tgSelectedBlk = id;
-        }
+          rec[blk.togIdx] = rec[blk.togIdx] ? 0 : 1; MVAVE.tgDirty = true;
+        } else MVAVE.tgSelectedBlk = id;
         renderMvaveUi();
       });
       wrap.querySelector("#tgBlkToggle")?.addEventListener("click", () => {
         if (sel.togIdx < 0) return;
-        haptic();
-        rec[sel.togIdx] = rec[sel.togIdx] ? 0 : 1;
-        MVAVE.tgDirty = true;
-        renderMvaveUi();
+        haptic(); rec[sel.togIdx] = rec[sel.togIdx] ? 0 : 1; MVAVE.tgDirty = true; renderMvaveUi();
       });
       wrap.querySelector("#tgAmpSel")?.addEventListener("change", (e) => { rec[5] = Number(e.target.value) || 0; MVAVE.tgDirty = true; renderMvaveUi(); });
       wrap.querySelector("#tgCabSel")?.addEventListener("change", (e) => { rec[17] = Number(e.target.value) || 0; MVAVE.tgDirty = true; renderMvaveUi(); });
       wrap.querySelectorAll("[data-tgled]").forEach((b) => b.onclick = () => {
-        const c = TG_LED_COLORS[Number(b.dataset.tgled)];
-        if (!c) return;
-        rec[18] = c.r; rec[19] = c.g; rec[20] = c.b;
-        MVAVE.tgDirty = true;
-        haptic();
-        renderMvaveUi();
+        const c = TG_LED_COLORS[Number(b.dataset.tgled)]; if (!c) return;
+        rec[18] = c.r; rec[19] = c.g; rec[20] = c.b; MVAVE.tgDirty = true; haptic(); renderMvaveUi();
       });
       bindMvRotaryKnobs(wrap, (kkey, val) => {
         const idx = Number(kkey);
         rec[idx] = val;
         MVAVE.tgDirty = true;
-        $("mvBtnSaveFlash")?.classList.add("save-dirty");
-        if (idx === 11) return `${val < 43 ? "Chorus" : (val < 85 ? "Phaser" : "Trem")} ${val}`;
-        if (idx === 13) return `${val < 43 ? "Analog" : (val < 85 ? "Tape" : "Dual")} ${val}`;
-        if (idx === 15) return `${val < 43 ? "Room" : (val < 85 ? "Spring" : "Cloud")} ${val}`;
+        $("mvBtnSaveFlash")?.classList.add("dirty");
         return String(val);
       });
       return;
     }
 
     // MODE C: CHOCOLATE / BLE-MIDI
+    if (volWrap) volWrap.innerHTML = "";
     wrap.innerHTML = `
-      <div class="mv-board-wrap" style="text-align:center;padding:18px 14px;">
+      <div class="mv-chain-wrap" style="text-align:center;padding:18px 14px;">
         <strong style="font-size:15px;color:#f8fafc;">M-VAVE Chocolate / Footswitch BLE-MIDI</strong>
-        <p class="os-muted" style="margin:6px 0 0;font-size:12.5px;">Conectalo arriba tocando <strong>BLE</strong> y usá los pedales físicos A/B/C/D abajo para controlar canciones, scroll y pads sin manos.</p>
+        <p class="os-muted" style="margin:6px 0 0;font-size:12.5px;">Conectalo arriba tocando <strong>BLE</strong> y entrá a <strong>Settings</strong> para probar los footswitches y monitorear mensajes MIDI.</p>
       </div>`;
   }
 
   function renderMvaveUi() {
-    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
-    if ($("mvModelSel")) $("mvModelSel").value = prefs.mvaveModel || "blackbox";
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
+    if ($("mvModelSel")) $("mvModelSel").value = prefs.mvaveModel || "kptpro";
+    if ($("mvHeaderTitle")) $("mvHeaderTitle").textContent = prof.name;
+    if ($("mvHeaderVer")) $("mvHeaderVer").textContent = MVAVE.bleConnected ? "BLE ON" : (MVAVE.connected ? "USB" : "BLE");
+
     const cSel = $("mvChanSel");
     if (cSel && !cSel.options.length) {
       cSel.innerHTML = Array.from({ length: 16 }, (_, i) => `<option value="${i}">Ch ${i + 1}</option>`).join("");
@@ -4660,9 +5116,7 @@
     if (cSel) cSel.value = String(prefs.mvaveChan || 0);
 
     const anyConn = MVAVE.bleConnected || MVAVE.connected;
-    const connLbl = MVAVE.bleConnected
-      ? `BLE: ${MVAVE.devName}`
-      : (MVAVE.connected ? `USB: ${MVAVE.devName}` : "Desconectado · BLE / USB");
+    const connLbl = MVAVE.bleConnected ? `BLE: ${MVAVE.devName}` : (MVAVE.connected ? `USB: ${MVAVE.devName}` : "Desconectado · BLE / USB");
     $("mvConnStatus").textContent = connLbl;
     $("mvBtnBleLbl").textContent = MVAVE.bleConnected ? "ON" : (MVAVE.bleScanning ? "..." : "BLE");
     $("mvBleScanToggle").textContent = MVAVE.bleScanning ? "Detener" : "Buscar";
@@ -4670,47 +5124,29 @@
     if ($("homeMvaveSub")) {
       $("homeMvaveSub").textContent = anyConn
         ? `${connLbl} · ${mvaveSlotLabel(MVAVE.slot)}`
-        : "Tank-G · Tank-B · Blackbox · Chocolate · Bluetooth BLE";
+        : "KPT Pro · Blackbox · Tank-G · Chocolate · Bluetooth BLE";
     }
 
-    // OLED Display
     const slotCode = mvaveSlotLabel(MVAVE.slot);
     if ($("mvOledCode")) $("mvOledCode").textContent = slotCode;
     const presetName = prof.proto === "tankg"
       ? (TG_FACTORY_NAMES[MVAVE.slot] || `Preset ${slotCode}`)
-      : (prof.proto === "blackbox" ? (BB_MODELS.amp[MVAVE.bb.models[1] || 0] || `Preset ${slotCode}`).replace(/^\d+\.\s*/, "") : `MIDI PC #${MVAVE.slot}`);
+      : (mvIsBbFamily(prof) ? (BB_MODELS.amp[MVAVE.bb.models[1] || 0] || `Preset ${slotCode}`).replace(/^\d+\.\s*/, "") : `MIDI PC #${MVAVE.slot}`);
     $("mvActivePresetLbl").textContent = presetName;
-    if ($("mvOledLed")) {
-      $("mvOledLed").className = "mv-led-dot" + (MVAVE.tgDirty ? " dirty" : (anyConn ? " live" : ""));
-    }
-    if ($("mvOledModeLbl")) {
-      $("mvOledModeLbl").textContent = MVAVE.bleConnected ? (MVAVE.bleMode === "ae40" ? "BLE LIVE" : "BLE-MIDI") : (MVAVE.connected ? "USB LIVE" : "VISTA PREVIA");
-    }
-    $("mvBtnSaveFlash")?.classList.toggle("save-dirty", !!MVAVE.tgDirty);
+    $("mvBtnSaveFlash")?.classList.toggle("dirty", !!MVAVE.tgDirty);
 
-    $("mvTabTone")?.classList.toggle("active", MVAVE.tab === "tone");
-    $("mvTabPresets")?.classList.toggle("active", MVAVE.tab === "presets");
-    $("mvPane-tone")?.classList.toggle("hidden", MVAVE.tab !== "tone");
-    $("mvPane-presets")?.classList.toggle("hidden", MVAVE.tab !== "presets");
+    // Bottom nav panes (param | import)
+    $("mvBottomNav")?.querySelectorAll("[data-mvnav]").forEach((b) => b.classList.toggle("active", b.dataset.mvnav === MVAVE.nav));
+    $("mvNavPane-param")?.classList.toggle("hidden", MVAVE.nav !== "param");
+    $("mvNavPane-import")?.classList.toggle("hidden", MVAVE.nav !== "import");
 
-    MVAVE.bank = Math.max(0, Math.min(prof.banks - 1, MVAVE.bank));
-    $("mvBankLbl").textContent = `B${String(MVAVE.bank + 1).padStart(2, "0")}`;
-
-    const sGrid = $("mvSlotGrid");
-    sGrid.style.gridTemplateColumns = `repeat(${prof.perBank}, minmax(0, 1fr))`;
-    sGrid.innerHTML = Array.from({ length: prof.perBank }, (_, i) => {
-      const pc = MVAVE.bank * prof.perBank + i;
-      const lbl = mvaveSlotLabel(pc);
-      const sub = prof.proto === "tankg" ? (TG_FACTORY_NAMES[pc] || `Slot ${pc + 1}`).slice(0, 11) : `PC ${pc}`;
-      return `<button type="button" class="os-mv-slot ${MVAVE.slot === pc ? "active" : ""}" data-mvpc="${pc}"><span>${lbl}</span><span class="os-muted" style="font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92%;">${esc(sub)}</span></button>`;
-    }).join("");
-    sGrid.querySelectorAll("[data-mvpc]").forEach((b) => b.onclick = () => {
-      haptic();
-      mvSelectPreset(Number(b.dataset.mvpc), false);
-    });
+    // Sub-tabs (preset | looper | drum | settings)
+    $("mvSubTabs")?.querySelectorAll("[data-mvsub]").forEach((b) => b.classList.toggle("active", b.dataset.mvsub === MVAVE.subTab));
+    ["preset", "looper", "drum", "settings"].forEach((st) => $(`mvSubPane-${st}`)?.classList.toggle("hidden", MVAVE.subTab !== st));
 
     renderMvBleDevices();
-    if (MVAVE.tab === "tone") renderMvToneEditor();
+    if (MVAVE.nav === "param" && MVAVE.subTab === "preset") renderMvToneEditor();
+    else renderMvSubPanes();
   }
 
   function startMvBleScan() {
@@ -4739,7 +5175,8 @@
   }
 
   function openMvaveOverlay() {
-    MVAVE.tab = "tone";
+    MVAVE.nav = "param";
+    MVAVE.subTab = "preset";
     renderMvaveUi();
     openElAnim($("ovMvaveRig"));
     if (HAS_ANDROID && typeof ANDROID.bleHasPermissions === "function" && ANDROID.bleHasPermissions() && !MVAVE.bleDevices.size) {
@@ -4759,50 +5196,93 @@
   $("mvBtnBleScan").addEventListener("click", () => {
     haptic();
     const pan = $("mvBlePanel");
-    if (pan && !pan.classList.contains("hidden") && !MVAVE.bleScanning) {
-      pan.classList.add("hidden");
-    } else {
-      startMvBleScan();
-    }
+    if (pan && !pan.classList.contains("hidden") && !MVAVE.bleScanning) pan.classList.add("hidden");
+    else startMvBleScan();
   });
   $("mvBlePanelClose")?.addEventListener("click", () => {
     if (MVAVE.bleScanning && HAS_ANDROID && typeof ANDROID.bleStopScan === "function") ANDROID.bleStopScan();
     $("mvBlePanel")?.classList.add("hidden");
   });
   $("mvBleScanToggle").addEventListener("click", () => { haptic(); startMvBleScan(); });
-  $("mvTabTone")?.addEventListener("click", () => { MVAVE.tab = "tone"; haptic(); renderMvaveUi(); animatePane($("mvPane-tone")); });
-  $("mvTabPresets")?.addEventListener("click", () => { MVAVE.tab = "presets"; haptic(); renderMvaveUi(); animatePane($("mvPane-presets")); });
-  $("mvOledOpenGrid")?.addEventListener("click", () => {
-    haptic();
-    MVAVE.tab = MVAVE.tab === "presets" ? "tone" : "presets";
-    renderMvaveUi();
-    animatePane($(`mvPane-${MVAVE.tab}`));
+  $("mvPresetOpenPicker")?.addEventListener("click", () => { haptic(); openMvPresetPickerModal(false); });
+  $("mvBtnSaveTo")?.addEventListener("click", () => { haptic(); openMvPresetPickerModal(true); });
+  $("mvBtnMoreMenu")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    showPopMenu(e.currentTarget, [
+      { ico: ico("share"), label: "Compartir preset actual", onClick: () => {
+        const raw = JSON.stringify({ model: prefs.mvaveModel, slot: MVAVE.slot, bb: MVAVE.bb, tg: Array.from(MVAVE.tgBank[MVAVE.slot] || []) }, null, 2);
+        const fn = `mvave-${mvaveSlotLabel(MVAVE.slot)}.json`;
+        if (HAS_ANDROID && typeof ANDROID.shareTextFile === "function") ANDROID.shareTextFile(fn, "application/json", raw);
+        else downloadText(fn, raw);
+      }},
+      { ico: ico("sliders"), label: "Seleccionar banco / slot", onClick: () => openMvPresetPickerModal(false) },
+      { ico: ico("download"), label: "Restaurar preset por defecto", onClick: () => {
+        MVAVE.bb = makeDefaultBbState(); MVAVE.tgDirty = true; renderMvaveUi(); toast("Preset restaurado en el editor");
+      }},
+    ]);
   });
+  $("mvSubTabs")?.querySelectorAll("[data-mvsub]").forEach((b) => b.onclick = () => {
+    MVAVE.subTab = b.dataset.mvsub;
+    haptic();
+    renderMvaveUi();
+    animatePane($(`mvSubPane-${MVAVE.subTab}`));
+  });
+  $("mvBottomNav")?.querySelectorAll("[data-mvnav]").forEach((b) => b.onclick = () => {
+    const dest = b.dataset.mvnav;
+    haptic();
+    if (dest === "tone3000") {
+      if (HAS_ANDROID && typeof ANDROID.openExternalUrl === "function") ANDROID.openExternalUrl("https://www.tone3000.com");
+      else window.open("https://www.tone3000.com", "_blank");
+      return;
+    }
+    if (dest === "community") {
+      if (HAS_ANDROID && typeof ANDROID.openExternalUrl === "function") ANDROID.openExternalUrl("https://community.m-vave.com");
+      else window.open("https://community.m-vave.com", "_blank");
+      return;
+    }
+    MVAVE.nav = dest;
+    renderMvaveUi();
+    animatePane($(`mvNavPane-${dest}`));
+  });
+  $("mvImportTabs")?.querySelectorAll("[data-mvimp]").forEach((b) => b.onclick = () => {
+    MVAVE.impTab = b.dataset.mvimp; haptic(); renderMvSubPanes();
+  });
+  $("mvImpLoadBtn")?.addEventListener("click", () => $("mvImpFileInput")?.click());
+  $("mvImpFileInput")?.addEventListener("change", (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    MVAVE.impFiles[MVAVE.impTab] = [f.name, ...(MVAVE.impFiles[MVAVE.impTab] || []).filter((x) => x !== f.name)];
+    renderMvSubPanes();
+    toast(`Archivo cargado: ${f.name}`);
+    e.target.value = "";
+  });
+  $("mvImpSaveBtn")?.addEventListener("click", () => {
+    toast(MVAVE.bleConnected ? "Conectado: elegí un archivo y tocá Audition / Save en el pedal" : "Conectá tu pedal M-VAVE por Bluetooth primero", !MVAVE.bleConnected);
+  });
+  $("mvGlobalEqSw")?.addEventListener("click", () => { MVAVE.globalEqOn = !MVAVE.globalEqOn; haptic(); renderMvSubPanes(); });
+  $("mvGlobalEqReset")?.addEventListener("click", () => { MVAVE.globalEq = [0, 0, 0, 0, 0]; haptic(); renderMvSubPanes(); toast("Global EQ en plano (0 dB)"); });
   $("mvPresetPrev")?.addEventListener("click", () => {
     haptic();
-    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
     const total = prof.banks * prof.perBank;
     mvSelectPreset((MVAVE.slot - 1 + total) % total, false);
   });
   $("mvPresetNext")?.addEventListener("click", () => {
     haptic();
-    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
     const total = prof.banks * prof.perBank;
     mvSelectPreset((MVAVE.slot + 1) % total, false);
   });
   $("mvModelSel").addEventListener("change", (e) => { prefs.mvaveModel = e.target.value; MVAVE.bank = 0; applyPrefs(); renderMvaveUi(); });
   $("mvChanSel").addEventListener("change", (e) => { prefs.mvaveChan = Number(e.target.value) || 0; applyPrefs(); });
-  $("mvBankPrev").addEventListener("click", () => { MVAVE.bank = Math.max(0, MVAVE.bank - 1); haptic(); renderMvaveUi(); });
-  $("mvBankNext").addEventListener("click", () => { MVAVE.bank++; haptic(); renderMvaveUi(); });
   $("mvBtnReadPedal").addEventListener("click", () => {
     haptic();
-    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
     if (prof.proto === "tankg") tgReadFullBank(false);
     else bbReadLiveRam(false);
   });
   $("mvBtnSaveFlash").addEventListener("click", () => {
     haptic();
-    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
     if (prof.proto === "tankg") tgSaveSlot(MVAVE.slot, false);
     else bbSaveFlash(MVAVE.slot);
   });
@@ -4830,6 +5310,7 @@
     else if (HAS_ANDROID && typeof ANDROID.mvaveSendPc === "function" && MVAVE.connected) ANDROID.mvaveSendPc(prefs.mvaveChan || 0, 1);
     toast("Footswitch: Siguiente canción (PC 1)");
   });
+  $("mvFootBanks")?.addEventListener("click", () => { haptic(); openMvPresetPickerModal(false); });
   $("swMvaveFootswitch").addEventListener("click", () => { prefs.mvaveFootswitch = !prefs.mvaveFootswitch; applyPrefs(); });
   $("swMvaveRig").addEventListener("click", () => {
     prefs.mvaveEnabled = !prefs.mvaveEnabled;
@@ -4876,17 +5357,27 @@
     } else if (st === "scan_stopped") {
       MVAVE.bleScanning = false;
       renderMvaveUi();
-    } else if (st === "connecting") {
-      $("mvConnStatus").textContent = detail || "Conectando por Bluetooth...";
+    } else if (st === "connecting" || st === "reconnecting") {
+      if (st === "reconnecting") {
+        MVAVE.bleConnected = false;
+        mvStopKeepalive();
+      }
+      if ($("mvConnStatus")) $("mvConnStatus").textContent = detail || "Reconectando por Bluetooth...";
+      if ($("mvHeaderVer")) $("mvHeaderVer").textContent = "SYNC";
     } else if (st === "ready") {
       MVAVE.bleConnected = true;
       MVAVE.bleMode = mode || "ae40";
       MVAVE.devName = devName || "M-VAVE BLE";
       MVAVE.bleBuf = [];
+      if (/kpt/i.test(MVAVE.devName) && prefs.mvaveModel !== "kptpro") {
+        prefs.mvaveModel = "kptpro";
+        applyPrefs();
+      }
       renderMvaveUi();
       toast(`✓ Conectado por Bluetooth: ${MVAVE.devName}`);
       if (MVAVE.bleMode === "ae40") {
-        const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
+        mvStartKeepalive();
+        const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
         setTimeout(() => {
           if (prof.proto === "tankg") tgReadFullBank(false);
           else bbReadLiveRam(false);
@@ -4895,12 +5386,14 @@
     } else if (st === "disconnected") {
       MVAVE.bleConnected = false;
       MVAVE.bleMode = "none";
+      mvStopKeepalive();
       if (!MVAVE.connected) MVAVE.devName = "";
       renderMvaveUi();
       toast("Pedal M-VAVE Bluetooth desconectado");
     } else if (st === "error" || st === "scan_error") {
       MVAVE.bleConnected = false;
       MVAVE.bleScanning = false;
+      mvStopKeepalive();
       renderMvaveUi();
       toast(detail || "Error Bluetooth BLE", true);
     }
@@ -5416,7 +5909,7 @@
       $("ovGp200Editor").classList.add("hidden");
       return true;
     }
-    for (const id of ["shModal", "shKey", "shPrefs", "shSync", "ovPads", "ovMvaveRig", "ovWebSearch", "ovAttachments", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail", "ovSongViewer"]) {
+    for (const id of ["shModal", "shKey", "shPrefs", "shSync", "ovSongPreview", "ovSongEditor", "ovPads", "ovMvaveRig", "ovWebSearch", "ovAttachments", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail", "ovSongViewer"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {
         if (id === "ovSongViewer") {

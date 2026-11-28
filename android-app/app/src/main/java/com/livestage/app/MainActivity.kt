@@ -78,7 +78,7 @@ class MainActivity : Activity() {
     private lateinit var usbMidi: Gp200UsbMidi
     private lateinit var mvaveMidi: MvaveUsbMidi
     private lateinit var mvaveBle: MvaveBleDriver
-    private lateinit var googleAuth: GoogleAuthLoopback
+    private lateinit var nativeGoogle: NativeGoogleSignIn
     private val ioPool = Executors.newCachedThreadPool()
 
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
@@ -123,10 +123,10 @@ class MainActivity : Activity() {
                 evalJs("window.__onBleDeviceFound && window.__onBleDeviceFound(${JSONObject.quote(devJson)});")
             }
         )
-        googleAuth = GoogleAuthLoopback(
-            context = this,
-            onToken = { idTok, accTok ->
-                evalJs("window.__onNativeGoogleAuth && window.__onNativeGoogleAuth(${JSONObject.quote(idTok)}, ${JSONObject.quote(accTok)});")
+        nativeGoogle = NativeGoogleSignIn(
+            activity = this,
+            onToken = { idTok ->
+                evalJs("window.__onNativeGoogleAuth && window.__onNativeGoogleAuth(${JSONObject.quote(idTok)}, '');")
             },
             onError = { err ->
                 evalJs("window.__onNativeGoogleAuthError && window.__onNativeGoogleAuthError(${JSONObject.quote(err)});")
@@ -776,7 +776,7 @@ class MainActivity : Activity() {
         try { usbMidi.disconnect() } catch (_: Exception) {}
         try { mvaveMidi.disconnect() } catch (_: Exception) {}
         try { mvaveBle.release() } catch (_: Exception) {}
-        try { googleAuth.release() } catch (_: Exception) {}
+        try { nativeGoogle.release() } catch (_: Exception) {}
         ioPool.shutdownNow()
         super.onDestroy()
     }
@@ -997,7 +997,7 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun startGoogleSignIn() {
-            googleAuth.start()
+            runOnUiThread { nativeGoogle.signIn() }
         }
 
         @JavascriptInterface

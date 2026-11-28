@@ -59,11 +59,12 @@ class MvaveBleDriver(
         fun detectModel(rawName: String?): String {
             val n = (rawName ?: "").lowercase()
             return when {
+                n.contains("kpt") -> "kptpro"
                 n.contains("blackbox") || n.contains("black_box") || n.contains("tank-mini") || n.contains("tankmini") -> "blackbox"
                 n.contains("tank-b") || n.contains("tankb") -> "tankb"
                 n.contains("tank-g") || n.contains("tankg") || n.contains("tank") -> "tankg"
                 n.contains("chocolate") || n.contains("footctrl") || n.contains("midi") || n.contains("sinco") -> "chocolate"
-                n.contains("cube") || n.contains("mk-300") || n.contains("mk300") || n.contains("mk-20") || n.contains("mk20") || n.contains("pocket") || n.contains("kpt") -> "blackbox"
+                n.contains("cube") || n.contains("mk-300") || n.contains("mk300") || n.contains("mk-20") || n.contains("mk20") || n.contains("pocket") -> "blackbox"
                 else -> "unknown"
             }
         }
@@ -88,6 +89,11 @@ class MvaveBleDriver(
     @Volatile private var txChar: BluetoothGattCharacteristic? = null
     @Volatile private var activeMode: String = "none" // "ae40" | "midi" | "none"
     @Volatile private var activeName: String = ""
+    @Volatile private var lastAddress: String = ""
+    @Volatile private var lastName: String = ""
+    @Volatile private var userDisconnected: Boolean = false
+    @Volatile private var reconnectAttempts: Int = 0
+    private var reconnectRunnable: Runnable? = null
     @Volatile private var mtu: Int = 23
     @Volatile private var ready: Boolean = false
 
@@ -124,7 +130,7 @@ class MvaveBleDriver(
                     put("bonded", true)
                     put("detectedModel", model)
                     put("isMvave", likely)
-                    put("hasAe40", model == "tankg" || model == "tankb" || model == "blackbox")
+                    put("hasAe40", model == "kptpro" || model == "tankg" || model == "tankb" || model == "blackbox")
                     put("hasMidi", model == "chocolate")
                 })
             }
@@ -154,7 +160,7 @@ class MvaveBleDriver(
                         put("bonded", true)
                         put("detectedModel", model)
                         put("isMvave", true)
-                        put("hasAe40", model == "tankg" || model == "tankb" || model == "blackbox")
+                        put("hasAe40", model == "kptpro" || model == "tankg" || model == "tankb" || model == "blackbox")
                         put("hasMidi", model == "chocolate")
                     }
                     onDeviceFound(obj.toString())
@@ -229,6 +235,11 @@ class MvaveBleDriver(
         scanCb = null
     }
 
+    private fun cancelReconnect() {
+        reconnectRunnable?.let { handler.removeCallbacks(it) }
+        reconnectRunnable = null
+    }
+
     fun connect(address: String, preferredName: String = "") {
         if (!hasPermissions()) {
             onState("error", "Faltan permisos de Bluetooth", "none", "")
@@ -240,14 +251,49 @@ class MvaveBleDriver(
             return
         }
         stopScan()
+        cancelReconnect()
+        userDisconnected = false
+        reconnectAttempts = 0
         val hadLink = gatt != null
         disconnectSilent()
         activeName = preferredName.ifBlank { address }
+        lastAddress = address
+        lastName = activeName
         onState("connecting", "Conectando con $activeName...", "none", activeName)
 
         // Android keeps a dying LE link ~1s after close(); short delay avoids ghost subscriptions
         val delay = if (hadLink) 1200L else 60L
         handler.postDelayed({ connectInternal(ad, address, preferredName) }, delay)
+    }
+
+    private fun scheduleAutoReconnect() {
+        if (userDisconnected || lastAddress.isEmpty()) return
+        val ad = adapter() ?: return
+        if (!ad.isEnabled) return
+        if (reconnectAttempts >= 5) {
+            onState("disconnected", "Se perdió la conexión con $activeName", "none", activeName)
+            return
+        }
+        reconnectAttempts++
+        val delays = longArrayOf(900L, 1800L, 3000L, 4500L, 6000L)
+        val waitMs = delays[minOf(reconnectAttempts - 1, delays.size - 1)]
+        onState("reconnecting", "Reconectando con $activeName ($reconnectAttempts/5)...", "none", activeName)
+        cancelReconnect()
+        val r = Runnable {
+            if (!userDisconnected && gatt == null) {
+                connectInternal(ad, lastAddress, lastName)
+            }
+        }
+        reconnectRunnable = r
+        handler.postDelayed(r, waitMs)
+    }
+
+    private fun markReady(g: BluetoothGatt) {
+        if (g !== gatt || ready) return
+        ready = true
+        reconnectAttempts = 0
+        try { g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH) } catch (_: Exception) {}
+        onState("ready", "MTU $mtu", activeMode, activeName)
     }
 
     private fun connectInternal(ad: BluetoothAdapter, address: String, preferredName: String) {
@@ -272,6 +318,7 @@ class MvaveBleDriver(
                     return
                 }
                 if (newState == BluetoothProfile.STATE_CONNECTED) {
+                    try { g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH) } catch (_: Exception) {}
                     if (!mtuAsked) {
                         mtuAsked = true
                         val ok = try { g.requestMtu(247) } catch (_: Exception) { false }
@@ -295,7 +342,11 @@ class MvaveBleDriver(
                     activeMode = "none"
                     try { g.close() } catch (_: Exception) {}
                     if (g === gatt) gatt = null
-                    onState(if (wasReady) "disconnected" else "error", "Desconectado (código $status)", "none", activeName)
+                    if (!userDisconnected && lastAddress.isNotEmpty() && (wasReady || reconnectAttempts > 0)) {
+                        scheduleAutoReconnect()
+                    } else {
+                        onState(if (wasReady) "disconnected" else "error", "Desconectado (código $status)", "none", activeName)
+                    }
                 }
             }
 
@@ -341,8 +392,7 @@ class MvaveBleDriver(
                 g.setCharacteristicNotification(rx, true)
                 val desc = rx.getDescriptor(UUID_CCCD)
                 if (desc == null) {
-                    ready = true
-                    onState("ready", "MTU $mtu", activeMode, activeName)
+                    markReady(g)
                     return
                 }
                 writeCccd(g, desc, 0)
@@ -366,8 +416,7 @@ class MvaveBleDriver(
                     // Bonded M-VAVE pedals sometimes omit descriptor write callback even though notifications work
                     handler.postDelayed({
                         if (g === gatt && !ready) {
-                            ready = true
-                            onState("ready", "MTU $mtu", activeMode, activeName)
+                            markReady(g)
                         }
                     }, 1500L)
                     return
@@ -382,8 +431,11 @@ class MvaveBleDriver(
             override fun onDescriptorWrite(g: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
                 if (g !== gatt) return
                 if (!ready) {
-                    ready = (status == BluetoothGatt.GATT_SUCCESS)
-                    onState(if (ready) "ready" else "error", if (ready) "MTU $mtu" else "CCCD status $status", activeMode, activeName)
+                    if (status == BluetoothGatt.GATT_SUCCESS) {
+                        markReady(g)
+                    } else {
+                        onState("error", "CCCD status $status", activeMode, activeName)
+                    }
                 }
             }
 
@@ -483,7 +535,9 @@ class MvaveBleDriver(
         val g = gatt ?: return false
         val tx = txChar ?: return false
         if (!ready) return false
-        val chunkSize = maxOf(20, mtu - 3)
+        val chunkSize = maxOf(20, minOf(180, mtu - 3))
+        val useNoResp = (tx.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0
+        val writeType = if (useNoResp) BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE else BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
         var offset = 0
         while (offset < data.size) {
             val end = minOf(data.size, offset + chunkSize)
@@ -492,10 +546,10 @@ class MvaveBleDriver(
             for (tries in 0 until 40) {
                 sent = try {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        g.writeCharacteristic(tx, slice, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE) == BluetoothGatt.GATT_SUCCESS
+                        g.writeCharacteristic(tx, slice, writeType) == BluetoothGatt.GATT_SUCCESS
                     } else {
                         @Suppress("DEPRECATION")
-                        tx.writeType = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+                        tx.writeType = writeType
                         @Suppress("DEPRECATION")
                         tx.value = slice
                         @Suppress("DEPRECATION")
@@ -505,14 +559,15 @@ class MvaveBleDriver(
                     false
                 }
                 if (sent) break
-                try { Thread.sleep(10) } catch (_: InterruptedException) { return false }
+                try { Thread.sleep(12) } catch (_: InterruptedException) { return false }
             }
             if (!sent) return false
             if (end < data.size) {
-                try { Thread.sleep(8) } catch (_: InterruptedException) {}
+                try { Thread.sleep(18) } catch (_: InterruptedException) {}
             }
             offset = end
         }
+        try { Thread.sleep(12) } catch (_: InterruptedException) {}
         return true
     }
 
@@ -529,14 +584,19 @@ class MvaveBleDriver(
     }
 
     fun disconnect() {
+        userDisconnected = true
+        cancelReconnect()
         stopScan()
-        val was = gatt != null
+        val was = gatt != null || lastAddress.isNotEmpty()
+        lastAddress = ""
         val prevName = activeName
         disconnectSilent()
         if (was) onState("disconnected", "Desconectado", "none", prevName)
     }
 
     fun release() {
+        userDisconnected = true
+        cancelReconnect()
         disconnectSilent()
         stopScan()
         try { writePool.shutdownNow() } catch (_: Exception) {}
