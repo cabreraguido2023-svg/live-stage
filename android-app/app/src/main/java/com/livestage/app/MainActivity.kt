@@ -72,6 +72,7 @@ class MainActivity : Activity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var lastAutoImportedUrl: String = ""
     private var autoImportEnabled: Boolean = true
+    private var showWebUrlEnabled: Boolean = false
     private var pendingExtractRunnable: Runnable? = null
     private lateinit var usbMidi: Gp200UsbMidi
     private val ioPool = Executors.newCachedThreadPool()
@@ -263,6 +264,13 @@ class MainActivity : Activity() {
         titleCol.addView(titleTv)
         titleCol.addView(subTv)
 
+        val reloadBtn = makeTopBtn("↻", "#1E2433", "#F3F4F6").apply {
+            setOnClickListener {
+                lastAutoImportedUrl = ""
+                browserSubView?.text = "Recargando página..."
+                browserWebView?.reload()
+            }
+        }
         val importBtn = makeTopBtn("⬇ Importar", "#16A34A", "#FFFFFF").apply {
             setOnClickListener { extractChordsFromBrowser(manual = true) }
         }
@@ -272,6 +280,9 @@ class MainActivity : Activity() {
         })
         topBar.addView(backBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         topBar.addView(titleCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        topBar.addView(reloadBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            rightMargin = dp(5)
+        })
         topBar.addView(importBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         val prog = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -311,10 +322,10 @@ class MainActivity : Activity() {
                     super.onPageFinished(view, url)
                     val curUrl = url ?: return
                     if (isSearchResultsUrl(curUrl)) {
-                        subTv.text = "Elegí una página de acordes (CifraClub, LaCuerda, UG...)"
+                        subTv.text = if (showWebUrlEnabled) curUrl else "Elegí una página de acordes (LaCuerda, CifraClub, UG...)"
                         return
                     }
-                    subTv.text = "Buscando acordes en esta página..."
+                    subTv.text = if (showWebUrlEnabled) curUrl else "Buscando acordes en esta página..."
                     if (autoImportEnabled && curUrl != lastAutoImportedUrl) {
                         scheduleAutoExtract(curUrl, 950L, allowRetry = true)
                     }
@@ -373,6 +384,23 @@ class MainActivity : Activity() {
             browserWebView?.onResume()
             browserWebView?.clearHistory()
             browserWebView?.loadUrl(url)
+        }
+    }
+
+    private fun hideSongWebBrowserPreserveSession() {
+        runOnUiThread {
+            pendingExtractRunnable?.let { mainHandler.removeCallbacks(it) }
+            browserPanel?.visibility = View.GONE
+            browserWebView?.onPause()
+        }
+    }
+
+    private fun reopenSongWebBrowserInternal() {
+        runOnUiThread {
+            val bv = browserWebView ?: return@runOnUiThread
+            browserPanel?.visibility = View.VISIBLE
+            bv.onResume()
+            if (bv.canGoBack()) bv.goBack()
         }
     }
 
@@ -474,7 +502,7 @@ class MainActivity : Activity() {
                     browserSubView?.text = "✓ Acordes importados: ${obj.optString("title")}"
                     val payload = JSONObject.quote(obj.toString())
                     evalJs("window.__onWebSongImported && window.__onWebSongImported(JSON.parse($payload));")
-                    closeSongWebBrowser()
+                    hideSongWebBrowserPreserveSession()
                     onDone?.invoke(true)
                 } else {
                     browserSubView?.text = if (manual) "No se encontraron acordes acá. Entrá a la página de la canción." else "Navegá hasta los acordes o tocá ⬇ Importar"
@@ -781,6 +809,16 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun openSongWebBrowser(query: String, autoImport: Boolean) {
             this@MainActivity.openSongWebBrowser(query, autoImport)
+        }
+
+        @JavascriptInterface
+        fun reopenSongWebBrowser() {
+            this@MainActivity.reopenSongWebBrowserInternal()
+        }
+
+        @JavascriptInterface
+        fun setSongWebShowUrl(show: Boolean) {
+            showWebUrlEnabled = show
         }
 
         @JavascriptInterface

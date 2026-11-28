@@ -125,12 +125,31 @@
           </button>
         </div>
 
+        <div class="os-songs-tools">
+          <button type="button" class="os-tool-chip" id="btnSongsWebSearch">🌐 Buscar en Internet</button>
+          <button type="button" class="os-tool-chip" id="btnSongsTocMode">☰ Tabla compacta</button>
+          <button type="button" class="os-tool-chip" id="btnSongsMultiSelect">☑ Seleccionar</button>
+          <button type="button" class="os-tool-chip" id="btnSongsQuickFav">♥ Favoritas</button>
+        </div>
+
         <div class="os-row hidden" id="songsActiveFilterRow" style="justify-content:space-between;">
           <span class="os-bento-pill" id="songsActiveFilterLbl" style="color:var(--accent);">Favoritas</span>
           <button type="button" class="os-btn os-btn-sm" id="btnClearSongFilter">Mostrar todas ✕</button>
         </div>
 
         <div class="os-song-list" id="osSongsList"></div>
+
+        <!-- Floating Batch Action Bar (Multi-Select Mode) -->
+        <div class="os-batch-bar hidden" id="songsBatchBar">
+          <span id="songsBatchCount" style="font-size:12px;font-weight:800;padding:0 6px;color:var(--accent);">0 sel.</span>
+          <div class="os-row" style="gap:5px;flex-wrap:nowrap;">
+            <button type="button" class="primary" id="batchAddEvent">＋ Evento</button>
+            <button type="button" id="batchFav">♥</button>
+            <button type="button" id="batchExport">↗</button>
+            <button type="button" class="danger" id="batchDelete">🗑</button>
+            <button type="button" id="batchCancel">✕</button>
+          </div>
+        </div>
       </section>
 
       <!-- ==================== TAB 3: EVENTOS (SETLISTS & SERVICIOS) ==================== -->
@@ -782,6 +801,52 @@
   <!-- ==================== FULLSCREEN EMBEDDED VALETON GP-200 EDITOR (UNIFIED LIVE STUDIO) ==================== -->
   <div class="os-overlay hidden" id="ovGp200Editor" style="z-index:110;max-width:100%;">
     <iframe id="gp200EditorFrame" class="os-iframe-full" allow="microphone; midi"></iframe>
+  </div>
+
+  <!-- ==================== OVERLAY: BÚSQUEDA DE CANCIONES EN INTERNET (SMARTCHORD STYLE) ==================== -->
+  <div class="os-overlay hidden" id="ovWebSearch" style="z-index:96;">
+    <div class="os-ov-head">
+      <div class="os-row" style="gap:8px;min-width:0;flex:1;">
+        <button type="button" class="os-circle-btn" id="wsBtnBack" style="background:transparent;">
+          <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <strong style="font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Búsqueda en Internet</strong>
+      </div>
+      <button type="button" class="os-circle-btn" id="wsBtnSettingsTop" title="Ajustes de búsqueda">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+
+    <div class="os-ov-body">
+      <!-- Active Filter Chips (tap any to configure!) -->
+      <div class="os-songs-tools" id="wsActiveChips"></div>
+
+      <!-- Concise How-It-Works Card -->
+      <div class="os-card" style="gap:10px;">
+        <strong style="font-size:15px;">Encontrá e importá cualquier canción</strong>
+        <div class="os-ws-step"><span class="os-ws-num">1</span><span>Escribí <strong>Artista - Canción</strong> abajo y tocá <strong>Buscar</strong>. Podés filtrar por tipo (Acordes, ChordPro o TAB), sitio preferido o motor de búsqueda.</span></div>
+        <div class="os-ws-step"><span class="os-ws-num">2</span><span>Tocá el enlace de la canción en el navegador. Live Stage extrae los acordes y la letra automáticamente (o tocá <strong>⬇ Importar</strong> / <strong>↻ Recargar</strong>).</span></div>
+        <div class="os-ws-step"><span class="os-ws-num">3</span><span>Revisá la <strong>vista previa</strong> y tocá <strong>Aceptar</strong> para sumarla al cancionero, o <strong>Volver</strong> para probar otro sitio.</span></div>
+      </div>
+
+      <!-- Quick Popular Sites Shortcuts -->
+      <div class="os-sec-lbl">Sitios rápidos de acordes</div>
+      <div class="os-songs-tools" id="wsQuickSites"></div>
+
+      <!-- Recent Searches -->
+      <div class="os-sec-lbl hidden" id="wsRecentLbl">Búsquedas recientes</div>
+      <div class="os-group hidden" id="wsRecentList"></div>
+    </div>
+
+    <!-- Bottom Search Input Dock -->
+    <div class="os-ws-bar">
+      <button type="button" class="os-circle-btn" id="wsBtnSettingsBot" title="Ajustes de búsqueda" style="width:40px;height:40px;">⚙</button>
+      <div class="os-search-wrap" style="flex:1;height:42px;padding:0 12px;">
+        <input type="text" id="wsQueryInput" placeholder="Ej: Marco Barrientos - Hosanna">
+        <button type="button" id="wsBtnClear" style="border:none;background:transparent;color:var(--muted);font-size:15px;cursor:pointer;padding:4px;">✕</button>
+      </div>
+      <button type="button" class="os-btn os-btn-primary" id="wsBtnRun" style="height:42px;padding:0 16px;border-radius:999px;">Buscar</button>
+    </div>
   </div>
 
   <!-- ==================== BOTTOM SHEET: CAMBIAR TONALIDAD (EXACT ONSTAGE) ==================== -->

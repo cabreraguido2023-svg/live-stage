@@ -57,6 +57,13 @@
     showDiags: false,
     activeTeamId: "",
     gp200Enabled: false,
+    tocCompact: false,
+    wsType: "chords",
+    wsSite: "",
+    wsExclude: "",
+    wsEngine: "google",
+    wsShowUrl: false,
+    wsRecent: [],
   }, loadJson(LS.PREFS, {}));
 
   const S = {
@@ -68,6 +75,8 @@
     songFilter: "__ALL__",
     songSort: "title",
     songLimit: 120,
+    multiSelect: false,
+    selectedIds: new Set(),
     activeSong: null,
     transpose: 0,
     capo: 0,
@@ -456,11 +465,19 @@
     if (hasFilter) {
       $("songsActiveFilterLbl").textContent = S.songFilter === "__FAV__" ? "★ Favoritas" : S.songFilter.slice(4);
     }
+    $("btnSongsTocMode")?.classList.toggle("active", !!prefs.tocCompact);
+    $("btnSongsMultiSelect")?.classList.toggle("active", !!S.multiSelect);
+    $("btnSongsQuickFav")?.classList.toggle("active", S.songFilter === "__FAV__");
+    $("songsBatchBar")?.classList.toggle("hidden", !S.multiSelect);
+    if ($("songsBatchCount")) $("songsBatchCount").textContent = `${S.selectedIds.size} sel.`;
 
     const listEl = $("osSongsList");
+    listEl.classList.toggle("toc-compact", !!prefs.tocCompact);
     listEl.innerHTML = "";
     if (!arr.length) {
-      listEl.innerHTML = `<div class="os-empty">${mascotSvg("files")}<strong>No encontramos canciones</strong><p>Probá otra búsqueda o tocá ＋ arriba para añadir o importar desde la web.</p></div>`;
+      const qVal = ($("osSongSearch").value || "").trim();
+      listEl.innerHTML = `<div class="os-empty">${mascotSvg("files")}<strong>No encontramos canciones</strong><p>Probá otra búsqueda o buscala directo en Internet para importarla.</p>${qVal ? `<button type="button" class="os-btn os-btn-primary" id="btnEmptyWebSearch" style="margin-top:8px;">🌐 Buscar "${esc(qVal)}" en Internet</button>` : ""}</div>`;
+      listEl.querySelector("#btnEmptyWebSearch")?.addEventListener("click", () => openWebImporter(qVal));
       return;
     }
 
@@ -468,28 +485,41 @@
     const limit = S.songLimit || 120;
     arr.slice(0, limit).forEach((s) => {
       const card = document.createElement("div");
-      card.className = "os-song-card";
+      const isSel = S.multiSelect && S.selectedIds.has(s.id);
+      card.className = "os-song-card" + (isSel ? " selected" : "");
       const kTxt = formatChordDisplay(s.key || "—");
+      const titleDisp = prefs.tocCompact && s.artist ? `${s.artist} - ${s.title || "Sin título"}` : (s.title || "Sin título");
       card.innerHTML = `
+        ${S.multiSelect ? `<span class="os-check-dot">${isSel ? "✓" : ""}</span>` : ""}
         <div style="min-width:0;flex:1;">
-          <div class="os-song-title">${esc(s.title || "Sin título")}</div>
+          <div class="os-song-title">${esc(titleDisp)}</div>
           <div class="os-song-sub">
             <span>${esc(s.artist || "Sin artista")}</span>
             <span class="os-key-chip">${esc(kTxt)}</span>
           </div>
         </div>
-        <button type="button" class="os-heart-btn ${s.fav ? "fav" : ""}" aria-label="Favorito">
+        ${prefs.tocCompact ? `<span class="os-key-chip" style="flex-shrink:0;">${esc(kTxt)}</span>` : ""}
+        ${S.multiSelect ? "" : `<button type="button" class="os-heart-btn ${s.fav ? "fav" : ""}" aria-label="Favorito">
           <svg class="os-ico" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-        </button>
+        </button>`}
       `;
-      card.querySelector(".os-heart-btn").addEventListener("click", (ev) => {
+      card.querySelector(".os-heart-btn")?.addEventListener("click", (ev) => {
         ev.stopPropagation();
         haptic();
         s.fav = !s.fav;
         persistSongs();
         renderSongsList();
       });
-      card.addEventListener("click", () => openSongViewer(s));
+      card.addEventListener("click", () => {
+        if (S.multiSelect) {
+          haptic();
+          if (S.selectedIds.has(s.id)) S.selectedIds.delete(s.id);
+          else S.selectedIds.add(s.id);
+          renderSongsList();
+          return;
+        }
+        openSongViewer(s);
+      });
       frag.appendChild(card);
     });
     listEl.appendChild(frag);
@@ -555,43 +585,316 @@
     await syncCloudLibrary(true);
   });
 
-  function openWebImporter() {
-    if (HAS_ANDROID && typeof ANDROID.openSongWebBrowser === "function") {
-      ANDROID.openSongWebBrowser("", true);
-      return;
-    }
+  $("btnSongsWebSearch").addEventListener("click", () => {
+    haptic();
+    openWebImporter(($("osSongSearch").value || "").trim());
+  });
+  $("btnSongsTocMode").addEventListener("click", () => {
+    haptic();
+    prefs.tocCompact = !prefs.tocCompact;
+    applyPrefs();
+    renderSongsList();
+  });
+  $("btnSongsMultiSelect").addEventListener("click", () => {
+    haptic();
+    S.multiSelect = !S.multiSelect;
+    if (!S.multiSelect) S.selectedIds.clear();
+    renderSongsList();
+  });
+  $("btnSongsQuickFav").addEventListener("click", () => {
+    haptic();
+    S.songFilter = S.songFilter === "__FAV__" ? "__ALL__" : "__FAV__";
+    S.songLimit = 120;
+    renderSongsList();
+  });
+  $("batchCancel").addEventListener("click", () => {
+    S.multiSelect = false; S.selectedIds.clear(); renderSongsList();
+  });
+  $("batchFav").addEventListener("click", () => {
+    const ids = [...S.selectedIds];
+    if (!ids.length) return toast("Seleccioná al menos una canción");
+    const sel = S.songs.filter((s) => ids.includes(s.id));
+    const target = !sel.every((s) => s.fav);
+    sel.forEach((s) => { s.fav = target; });
+    persistSongs();
+    toast(target ? `♥ ${sel.length} marcadas como favoritas` : `Quitadas de favoritas (${sel.length})`);
+    S.multiSelect = false; S.selectedIds.clear();
+    renderSongsList(); renderHome();
+  });
+  $("batchExport").addEventListener("click", () => {
+    const ids = [...S.selectedIds];
+    if (!ids.length) return toast("Seleccioná al menos una canción");
+    const sel = S.songs.filter((s) => ids.includes(s.id));
+    const raw = JSON.stringify({ app: "live-stage", songs: sel, exportedAt: new Date().toISOString() }, null, 2);
+    const fn = `live-stage-seleccion-${sel.length}.json`;
+    if (HAS_ANDROID && typeof ANDROID.shareTextFile === "function") ANDROID.shareTextFile(fn, "application/json", raw);
+    else downloadText(fn, raw);
+    toast(`↗ Exportadas ${sel.length} canciones`);
+  });
+  $("batchDelete").addEventListener("click", () => {
+    const ids = [...S.selectedIds];
+    if (!ids.length) return toast("Seleccioná al menos una canción");
+    if (!confirm(`¿Eliminar ${ids.length} canciones seleccionadas de tu biblioteca?`)) return;
+    S.songs = S.songs.filter((s) => !ids.includes(s.id));
+    persistSongs();
+    S.multiSelect = false; S.selectedIds.clear();
+    renderSongsList(); renderHome();
+    toast(`🗑 Eliminadas ${ids.length} canciones`);
+  });
+  $("batchAddEvent").addEventListener("click", () => {
+    const ids = [...S.selectedIds];
+    if (!ids.length) return toast("Seleccioná al menos una canción");
     openModal(`
-      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="wiCl">✕</button><strong>Importar canciones</strong><span></span></div>
-      <div class="os-muted">Buscá acordes en CifraClub, LaCuerda o WorshipTogether y pegá la letra con acordes en el editor.</div>
-      <input type="search" class="os-input" id="wiQuery" placeholder="Nombre de la canción...">
-      <button type="button" class="os-btn os-btn-primary" id="wiGo" style="width:100%;">Buscar en Google</button>
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="baCl">✕</button><strong>Añadir ${ids.length} a un Evento</strong><span></span></div>
+      <div class="os-group">
+        ${S.events.map((ev) => `<button type="button" class="os-row-item" data-baev="${esc(ev.id)}"><span>📅 ${esc(ev.name)}</span><span class="os-muted">${(ev.songIds || []).length} temas ›</span></button>`).join("")}
+        <button type="button" class="os-row-item" id="baNewEv"><span style="color:var(--accent);font-weight:800;">＋ Crear nuevo evento con estas ${ids.length} canciones</span></button>
+      </div>
     `, (box) => {
-      box.querySelector("#wiCl").onclick = closeModal;
-      box.querySelector("#wiGo").onclick = () => {
-        const q = box.querySelector("#wiQuery").value.trim();
-        const url = `https://www.google.com/search?q=${encodeURIComponent((q || "alabanza") + " acordes site:cifraclub.com OR site:lacuerda.net")}`;
-        window.open(url, "_blank");
+      box.querySelector("#baCl").onclick = closeModal;
+      box.querySelectorAll("[data-baev]").forEach((b) => b.onclick = () => {
+        const ev = S.events.find((x) => x.id === b.dataset.baev);
+        if (!ev) return;
+        ev.songIds = Array.from(new Set([...(ev.songIds || []), ...ids]));
+        persistEvents();
         closeModal();
+        S.multiSelect = false; S.selectedIds.clear();
+        renderSongsList(); renderEvents();
+        toast(`✓ Añadidas a "${ev.name}"`);
+      });
+      box.querySelector("#baNewEv").onclick = () => {
+        const name = prompt("Nombre del nuevo evento / setlist:", "Servicio Domingo");
+        if (!name || !name.trim()) return;
+        const ev = { id: "ev_" + Date.now(), name: name.trim(), date: new Date().toISOString().slice(0, 10), time: "19:00", songIds: ids };
+        S.events.unshift(ev);
+        persistEvents();
+        closeModal();
+        S.multiSelect = false; S.selectedIds.clear();
+        renderSongsList(); renderEvents(); renderHome();
+        toast(`✓ Evento "${ev.name}" creado con ${ids.length} temas`);
+      };
+    });
+  });
+
+  /* ==================== SMART INTERNET SONG SEARCH (SMARTCHORD INSPIRED) ==================== */
+  const WS_SITES = [
+    { id: "", label: "Todos los sitios (-)" },
+    { id: "lacuerda.net", label: "lacuerda.net (Español)" },
+    { id: "cifraclub.com", label: "www.cifraclub.com" },
+    { id: "acordesweb.com", label: "www.acordesweb.com" },
+    { id: "ultimate-guitar.com", label: "www.ultimate-guitar.com" },
+    { id: "cifras.com.br", label: "www.cifras.com.br" },
+    { id: "e-chords.com", label: "www.e-chords.com" },
+    { id: "chordie.com", label: "www.chordie.com" },
+    { id: "azchords.com", label: "www.azchords.com" },
+    { id: "tabs4acoustic.com", label: "www.tabs4acoustic.com" },
+    { id: "guitartabs.cc", label: "www.guitartabs.cc" },
+    { id: "guitaretab.com", label: "www.guitaretab.com" },
+    { id: "guitartabsexplorer.com", label: "www.guitartabsexplorer.com" },
+    { id: "chords-and-tabs.net", label: "www.chords-and-tabs.net" },
+    { id: "bigbasstabs.com", label: "www.bigbasstabs.com" },
+    { id: "mandotabs.com", label: "www.mandotabs.com" },
+    { id: "amdm.ru", label: "www.amdm.ru" },
+  ];
+  const WS_TYPES = [
+    { id: "chords", label: "Chords (Acordes)", kw: "acordes letra" },
+    { id: "chordpro", label: "ChordPro", kw: "chordpro chords" },
+    { id: "tab", label: "TAB (Tablatura)", kw: "tab guitar" },
+  ];
+  const WS_ENGINES = [
+    { id: "google", label: "Google", url: (q) => `https://www.google.com/search?q=${encodeURIComponent(q)}` },
+    { id: "duckduckgo", label: "DuckDuckGo", url: (q) => `https://duckduckgo.com/?q=${encodeURIComponent(q)}` },
+    { id: "bing", label: "Bing", url: (q) => `https://www.bing.com/search?q=${encodeURIComponent(q)}` },
+  ];
+
+  function buildWebSearchUrl(rawQuery, siteOverride = null) {
+    const q = String(rawQuery || "").trim();
+    if (/^https?:\/\//i.test(q)) return q;
+    const typeObj = WS_TYPES.find((t) => t.id === prefs.wsType) || WS_TYPES[0];
+    const site = siteOverride !== null ? siteOverride : (prefs.wsSite || "");
+    const excl = prefs.wsExclude || "";
+    const parts = [q || "alabanza adoración", typeObj.kw];
+    if (site) parts.push(`site:${site}`);
+    if (excl && excl !== site) parts.push(`-site:${excl}`);
+    const eng = WS_ENGINES.find((e) => e.id === prefs.wsEngine) || WS_ENGINES[0];
+    return eng.url(parts.join(" "));
+  }
+
+  function renderWebSearchUi() {
+    const typeLbl = (WS_TYPES.find((t) => t.id === prefs.wsType) || WS_TYPES[0]).label.split(" ")[0];
+    const engLbl = (WS_ENGINES.find((e) => e.id === prefs.wsEngine) || WS_ENGINES[0]).label;
+    const chips = $("wsActiveChips");
+    chips.innerHTML = `
+      <button type="button" class="os-tool-chip active" data-wsc="type">Tipo: ${esc(typeLbl)}</button>
+      <button type="button" class="os-tool-chip ${prefs.wsSite ? "active" : ""}" data-wsc="site">Sitio: ${esc(prefs.wsSite || "Todos")}</button>
+      ${prefs.wsExclude ? `<button type="button" class="os-tool-chip" data-wsc="excl">Excluir: ${esc(prefs.wsExclude)}</button>` : ""}
+      <button type="button" class="os-tool-chip" data-wsc="eng">Motor: ${esc(engLbl)}</button>
+    `;
+    chips.querySelectorAll("[data-wsc]").forEach((b) => b.onclick = () => openWebSearchSettingsModal(b.dataset.wsc));
+
+    const quick = $("wsQuickSites");
+    const popular = [
+      { id: "lacuerda.net", name: "LaCuerda" },
+      { id: "cifraclub.com", name: "CifraClub" },
+      { id: "acordesweb.com", name: "AcordesWeb" },
+      { id: "ultimate-guitar.com", name: "Ultimate Guitar" },
+      { id: "cifras.com.br", name: "Cifras.com.br" },
+    ];
+    quick.innerHTML = popular.map((p) => `<button type="button" class="os-tool-chip" data-wsq="${esc(p.id)}">🔎 ${esc(p.name)}</button>`).join("");
+    quick.querySelectorAll("[data-wsq]").forEach((b) => b.onclick = () => launchSmartWebSearch($("wsQueryInput").value, b.dataset.wsq));
+
+    const rec = Array.isArray(prefs.wsRecent) ? prefs.wsRecent.slice(0, 6) : [];
+    $("wsRecentLbl").classList.toggle("hidden", !rec.length);
+    $("wsRecentList").classList.toggle("hidden", !rec.length);
+    if (rec.length) {
+      $("wsRecentList").innerHTML = rec.map((r) => `<button type="button" class="os-row-item" data-wsr="${esc(r)}"><span>🕘 ${esc(r)}</span><span class="os-row-right">Buscar ›</span></button>`).join("");
+      $("wsRecentList").querySelectorAll("[data-wsr]").forEach((b) => b.onclick = () => {
+        $("wsQueryInput").value = b.dataset.wsr;
+        launchSmartWebSearch(b.dataset.wsr);
+      });
+    }
+  }
+
+  function openWebSearchSettingsModal(focusSection = "") {
+    const pickRadio = (title, sub, items, currentVal, onPick) => {
+      openModal(`
+        <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="wrCl">✕</button><strong>${esc(title)}</strong><span></span></div>
+        <div class="os-muted" style="font-size:12.5px;">${esc(sub)}</div>
+        <div class="os-group" style="max-height:54dvh;overflow-y:auto;">
+          ${items.map((it) => `<button type="button" class="os-row-item" data-wrv="${esc(it.id)}"><span>${esc(it.label)}</span><span style="color:var(--accent);font-weight:900;">${it.id === currentVal ? "●" : "○"}</span></button>`).join("")}
+        </div>
+      `, (box) => {
+        box.querySelector("#wrCl").onclick = () => openWebSearchSettingsModal();
+        box.querySelectorAll("[data-wrv]").forEach((b) => b.onclick = () => { onPick(b.dataset.wrv); applyPrefs(); renderWebSearchUi(); openWebSearchSettingsModal(); });
+      });
+    };
+
+    if (focusSection === "type") return pickRadio("Tipo de contenido", "Limitá tu búsqueda a un tipo de canción en particular", WS_TYPES, prefs.wsType, (v) => { prefs.wsType = v; });
+    if (focusSection === "site") return pickRadio("Página de acorde", "Limitá tu búsqueda a un sitio concreto de acordes", WS_SITES, prefs.wsSite, (v) => { prefs.wsSite = v; });
+    if (focusSection === "excl") return pickRadio("Exclusión de página", "Excluí un sitio web de los resultados de búsqueda", WS_SITES, prefs.wsExclude, (v) => { prefs.wsExclude = v; });
+    if (focusSection === "eng") return pickRadio("Buscador", "Elegí el motor de búsqueda para encontrar acordes", WS_ENGINES, prefs.wsEngine, (v) => { prefs.wsEngine = v; });
+
+    const typeLbl = (WS_TYPES.find((t) => t.id === prefs.wsType) || WS_TYPES[0]).label;
+    const engLbl = (WS_ENGINES.find((e) => e.id === prefs.wsEngine) || WS_ENGINES[0]).label;
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="wssCl">✕</button><strong>Ajustes de búsqueda</strong><span></span></div>
+      <div class="os-group">
+        <button type="button" class="os-row-item" id="wssType">
+          <div><div>Tipo de contenido</div><div class="os-muted" style="font-size:12px;">Acordes, ChordPro o TAB</div></div>
+          <span style="color:var(--accent);font-weight:800;">${esc(typeLbl.split(" ")[0])} ›</span>
+        </button>
+        <button type="button" class="os-row-item" id="wssSite">
+          <div><div>Página de acorde</div><div class="os-muted" style="font-size:12px;">Limitar a un sitio específico</div></div>
+          <span style="color:var(--accent);font-weight:800;">${esc(prefs.wsSite || "-")} ›</span>
+        </button>
+        <button type="button" class="os-row-item" id="wssExcl">
+          <div><div>Exclusión de página</div><div class="os-muted" style="font-size:12px;">Ocultar un sitio de los resultados</div></div>
+          <span style="color:var(--accent);font-weight:800;">${esc(prefs.wsExclude || "-")} ›</span>
+        </button>
+        <button type="button" class="os-row-item" id="wssEng">
+          <div><div>Buscador</div><div class="os-muted" style="font-size:12px;">Google, DuckDuckGo o Bing</div></div>
+          <span style="color:var(--accent);font-weight:800;">${esc(engLbl)} ›</span>
+        </button>
+        <div class="os-row-item" style="cursor:default;">
+          <div><div>Mostrar dirección de internet</div><div class="os-muted" style="font-size:12px;">Ver URL activa en el navegador</div></div>
+          <button type="button" class="os-switch ${prefs.wsShowUrl ? "on" : ""}" id="wssUrlSw"></button>
+        </div>
+      </div>
+      <button type="button" class="os-btn os-btn-primary" id="wssDone" style="width:100%;">Cerrar</button>
+    `, (box) => {
+      box.querySelector("#wssCl").onclick = closeModal;
+      box.querySelector("#wssDone").onclick = closeModal;
+      box.querySelector("#wssType").onclick = () => openWebSearchSettingsModal("type");
+      box.querySelector("#wssSite").onclick = () => openWebSearchSettingsModal("site");
+      box.querySelector("#wssExcl").onclick = () => openWebSearchSettingsModal("excl");
+      box.querySelector("#wssEng").onclick = () => openWebSearchSettingsModal("eng");
+      box.querySelector("#wssUrlSw").onclick = (e) => {
+        prefs.wsShowUrl = !prefs.wsShowUrl;
+        e.currentTarget.classList.toggle("on", prefs.wsShowUrl);
+        applyPrefs();
       };
     });
   }
 
+  function launchSmartWebSearch(rawQuery, siteOverride = null) {
+    const q = String(rawQuery || "").trim();
+    if (q) {
+      const rec = Array.isArray(prefs.wsRecent) ? prefs.wsRecent.filter((x) => x.toLowerCase() !== q.toLowerCase()) : [];
+      rec.unshift(q);
+      prefs.wsRecent = rec.slice(0, 8);
+      applyPrefs();
+      renderWebSearchUi();
+    }
+    const url = buildWebSearchUrl(q, siteOverride);
+    if (HAS_ANDROID && typeof ANDROID.openSongWebBrowser === "function") {
+      if (typeof ANDROID.setSongWebShowUrl === "function") ANDROID.setSongWebShowUrl(!!prefs.wsShowUrl);
+      ANDROID.openSongWebBrowser(url, true);
+    } else {
+      window.open(url, "_blank");
+    }
+  }
+
+  function openWebImporter(prefill = "") {
+    if (prefill) $("wsQueryInput").value = prefill;
+    renderWebSearchUi();
+    $("ovWebSearch").classList.remove("hidden");
+    setTimeout(() => $("wsQueryInput").focus(), 120);
+  }
+
+  $("wsBtnBack").addEventListener("click", () => $("ovWebSearch").classList.add("hidden"));
+  $("wsBtnSettingsTop").addEventListener("click", () => openWebSearchSettingsModal());
+  $("wsBtnSettingsBot").addEventListener("click", () => openWebSearchSettingsModal());
+  $("wsBtnClear").addEventListener("click", () => { $("wsQueryInput").value = ""; $("wsQueryInput").focus(); });
+  $("wsBtnRun").addEventListener("click", () => launchSmartWebSearch($("wsQueryInput").value));
+  $("wsQueryInput").addEventListener("keydown", (e) => { if (e.key === "Enter") launchSmartWebSearch($("wsQueryInput").value); });
+
   window.__onWebSongImported = (obj) => {
     if (!obj || !obj.body) return;
-    const song = {
-      id: "my_" + Date.now(),
-      title: String(obj.title || "Canción importada").trim(),
-      artist: String(obj.artist || "").trim(),
-      key: String(obj.key || "").trim() || (SE ? SE.detectKeyFromText(obj.body) : "G"),
-      bpm: 80, capo: 0, setlist: "Importadas", notes: "", fav: false,
-      body: SE ? SE.cleanAndAlignChords(obj.body) : obj.body,
-      updatedAt: Date.now(),
-    };
-    S.songs.unshift(song);
-    persistSongs();
-    renderSongsList();
-    openSongViewer(song);
-    toast(`✓ Importada: ${song.title}`);
+    const cleanBody = SE ? SE.cleanAndAlignChords(decodeHtmlEntities(obj.body)) : decodeHtmlEntities(obj.body);
+    const detKey = String(obj.key || "").trim() || (SE ? SE.detectKeyFromText(cleanBody) : "G");
+    const titleVal = decodeHtmlEntities(String(obj.title || "Canción importada").trim());
+    const artistVal = decodeHtmlEntities(String(obj.artist || "").trim());
+    const previewHtml = SE ? SE.renderSongHtml(cleanBody, { baseKey: detKey, viewMode: "both" }).html : `<pre>${esc(cleanBody)}</pre>`;
+
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="wpvBackTop">✕</button><strong>Canción extraída</strong><span></span></div>
+      <div class="os-row" style="gap:8px;">
+        <input type="text" class="os-input" id="wpvTitle" value="${esc(titleVal)}" placeholder="Título" style="flex:1;">
+        <input type="text" class="os-input" id="wpvKey" value="${esc(detKey)}" placeholder="Tono" style="width:72px;text-align:center;font-family:var(--mono);font-weight:800;">
+      </div>
+      <input type="text" class="os-input" id="wpvArtist" value="${esc(artistVal)}" placeholder="Artista">
+      <div class="os-ws-preview os-sheet-block">${previewHtml}</div>
+      <div class="os-row" style="width:100%;gap:8px;">
+        <button type="button" class="os-btn" id="wpvRetry" style="flex:1;height:44px;">← Volver</button>
+        <button type="button" class="os-btn os-btn-primary" id="wpvAccept" style="flex:1.4;height:44px;">✓ Aceptar y guardar</button>
+      </div>
+    `, (box) => {
+      const goBackToBrowser = () => {
+        closeModal();
+        if (HAS_ANDROID && typeof ANDROID.reopenSongWebBrowser === "function") ANDROID.reopenSongWebBrowser();
+      };
+      box.querySelector("#wpvBackTop").onclick = goBackToBrowser;
+      box.querySelector("#wpvRetry").onclick = goBackToBrowser;
+      box.querySelector("#wpvAccept").onclick = () => {
+        const song = {
+          id: "my_" + Date.now(),
+          title: box.querySelector("#wpvTitle").value.trim() || titleVal,
+          artist: box.querySelector("#wpvArtist").value.trim() || artistVal,
+          key: box.querySelector("#wpvKey").value.trim() || detKey,
+          bpm: 80, capo: 0, setlist: "Importadas", notes: "", fav: false,
+          body: cleanBody,
+          updatedAt: Date.now(),
+        };
+        S.songs.unshift(song);
+        persistSongs();
+        closeModal();
+        $("ovWebSearch").classList.add("hidden");
+        renderSongsList();
+        renderHome();
+        openSongViewer(song);
+        toast(`✓ Guardada en tu cancionero: ${song.title}`);
+      };
+    });
   };
 
   /* ==================== EXACT ONSTAGE SONG VIEWER ==================== */
@@ -2690,7 +2993,7 @@
       $("ovGp200Editor").classList.add("hidden");
       return true;
     }
-    for (const id of ["shModal", "shKey", "shPrefs", "shSync", "ovAttachments", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail", "ovSongViewer"]) {
+    for (const id of ["shModal", "shKey", "shPrefs", "shSync", "ovWebSearch", "ovAttachments", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail", "ovSongViewer"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {
         if (id === "ovSongViewer") stopViewerTimers();
