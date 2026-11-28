@@ -31,6 +31,14 @@
     { id: "atmosfera-violeta", label: "Atmósfera Violeta", dot: "#a855f7" },
     { id: "bruma-nordica", label: "Bruma Nórdica", dot: "#67b7d1" },
     { id: "pergamino-vintage", label: "Pergamino Vintage", dot: "#d97706" },
+    { id: "rosa-neon", label: "Rosa Neón", dot: "#ec4899" },
+    { id: "menta-electrica", label: "Menta Eléctrica", dot: "#2dd4bf" },
+    { id: "oro-estudio", label: "Oro Estudio", dot: "#eab308" },
+    { id: "lavanda-estelar", label: "Lavanda Estelar", dot: "#c084fc" },
+    { id: "lima-stage", label: "Lima Stage", dot: "#84cc16" },
+    { id: "coral-sunset", label: "Coral Sunset", dot: "#fb7185" },
+    { id: "turquesa-abismo", label: "Turquesa Abismo", dot: "#14b8a6" },
+    { id: "titanio-puro", label: "Titanio Puro", dot: "#94a3b8" },
   ];
 
   const INST_SHORT = { guitar: "Guitarra", piano: "Piano", bass: "Bajo", ukulele: "Ukelele", charango: "Charango" };
@@ -46,6 +54,7 @@
 
   const prefs = Object.assign({
     darkMode: true,
+    glassMode: false,
     accent: "onstage-blue",
     defInst: "guitar",
     notifs: true,
@@ -403,6 +412,7 @@
   /* ==================== THEME & PREFERENCES ==================== */
   function applyPrefs() {
     document.body.classList.toggle("light-mode", !prefs.darkMode);
+    document.body.classList.toggle("glass-mode", !!prefs.glassMode);
     document.body.dataset.accent = prefs.accent || "onstage-blue";
     document.body.classList.remove("ch-style-pill", "ch-style-solid", "ch-style-minimal");
     document.body.classList.add("ch-style-" + (prefs.chordStyle || "pill"));
@@ -411,6 +421,7 @@
     const effChordCol = (!prefs.darkMode && rawChordCol.toLowerCase() === "#f8fafc") ? "#1e293b" : rawChordCol;
     document.documentElement.style.setProperty("--chord-pill-color", effChordCol);
     $("swDarkMode")?.classList.toggle("on", !!prefs.darkMode);
+    $("swGlassMode")?.classList.toggle("on", !!prefs.glassMode);
     $("swNotifs")?.classList.toggle("on", !!prefs.notifs);
     $("swUiCompact")?.classList.toggle("on", !!prefs.uiCompact);
     $("swGp200Rig")?.classList.toggle("on", !!prefs.gp200Enabled);
@@ -517,6 +528,7 @@
     const hasRepoUpdate = !!catalogRemoteHash && catalogRemoteHash !== localVer;
     const shouldShow = !syncedOnce || hasRepoUpdate;
     btn.classList.toggle("hidden", !shouldShow);
+    btn.classList.toggle("needs-sync", shouldShow);
     const dot = $("songsSyncDot");
     if (dot) dot.classList.toggle("hidden", !shouldShow);
     btn.title = hasRepoUpdate ? "Nuevas canciones disponibles en el repositorio" : "Sincronizar biblioteca principal";
@@ -2607,9 +2619,15 @@
 
     // Friends & Incoming Requests
     $("osFriendReqsList").innerHTML = S.incomingReqs.length ? S.incomingReqs.map((r) => `
-      <div class="os-between">
-        <div><strong>${esc(r.fromName)}</strong><div class="os-muted">@${esc(r.fromUsername)}</div></div>
-        <div class="os-row">
+      <div class="os-between" style="padding:4px 0;gap:10px;">
+        <div class="os-row" style="min-width:0;flex:1;">
+          ${avatarHtml({ photoURL: r.fromPhoto || "" }, "os-avatar os-avatar-sm", r.fromName || r.fromUsername)}
+          <div style="min-width:0;">
+            <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(r.fromName)}</strong>
+            <div class="os-muted">@${esc(r.fromUsername)}</div>
+          </div>
+        </div>
+        <div class="os-row" style="gap:5px;flex-shrink:0;">
           <button type="button" class="os-btn os-btn-primary os-btn-sm" data-fok="${esc(r.id)}">Aceptar</button>
           <button type="button" class="os-btn os-btn-sm" data-fno="${esc(r.id)}">✕</button>
         </div>
@@ -3222,13 +3240,17 @@
           }
         }
         if (swiping) {
-          dx = Math.max(0, Math.min(72, mx * 0.65));
-          bubble.style.transform = `translateX(${dx.toFixed(1)}px)`;
+          // Smooth rubber-band drag resistance (feels elastic like native WhatsApp)
+          const raw = Math.max(0, mx);
+          dx = raw <= 48 ? raw * 0.85 : 40.8 + (1 - Math.exp(-(raw - 48) / 48)) * 34;
+          bubble.style.transform = `translate3d(${dx.toFixed(1)}px, 0, 0)`;
           if (swipeIco) {
-            const p = Math.min(1, dx / 48);
+            const p = Math.min(1, dx / 44);
+            const nowArmed = dx >= 42;
+            const sc = nowArmed ? 1.14 : (0.5 + p * 0.52);
+            const rot = nowArmed ? 0 : (-24 * (1 - p));
             swipeIco.style.opacity = String(p.toFixed(2));
-            swipeIco.style.transform = `translateY(-50%) scale(${(0.55 + p * 0.5).toFixed(2)})`;
-            const nowArmed = dx >= 46;
+            swipeIco.style.transform = `translate3d(${(dx * 0.22).toFixed(1)}px, -50%, 0) scale(${sc.toFixed(2)}) rotate(${rot.toFixed(1)}deg)`;
             if (nowArmed && !armed) haptic();
             armed = nowArmed;
             swipeIco.classList.toggle("armed", armed);
@@ -3243,10 +3265,14 @@
           bubble.style.transform = "";
           if (swipeIco) {
             swipeIco.style.opacity = "0";
-            swipeIco.style.transform = "translateY(-50%) scale(0.5)";
+            swipeIco.style.transform = "translate3d(0, -50%, 0) scale(0.45)";
             swipeIco.classList.remove("armed");
           }
-          if (armed && canWrite) setReplyDraft(msg);
+          if (armed && canWrite) {
+            bubble.classList.add("wa-reply-flash");
+            setTimeout(() => bubble.classList.remove("wa-reply-flash"), 420);
+            setReplyDraft(msg);
+          }
           swiping = false; armed = false; sx = 0; sy = 0;
           return;
         }
@@ -3467,94 +3493,102 @@
     const grpSongs = Array.isArray(g.songs) ? g.songs : [];
 
     openModal(`
-      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="giCl">✕</button><strong>${esc(g.name)}</strong>${roleBadgeHtml(myRole)}</div>
-      <div class="os-card" style="align-items:center;gap:4px;">
-        <span class="os-muted" style="font-size:12px;">Código de invitación del equipo</span>
-        <strong style="font-size:22px;font-family:var(--mono);color:var(--accent);">${esc(g.inviteCode)}</strong>
-        <span class="os-muted" style="font-size:11.5px;">Tu rol: <strong>${roleLabelEs(myRole)}</strong>${isGuest ? " (solo lectura)" : ""}</span>
-      </div>
-
-      ${isAdmin ? `
-        <div class="os-group">
-          <div class="os-row-item" style="cursor:default;">
-            <span style="min-width:0;flex:1;">
-              <strong style="display:block;font-size:13.5px;">Aprobar nuevos integrantes</strong>
-              <span class="os-muted" style="font-size:11.5px;">Si está activo, quien use el código necesita tu aprobación</span>
-            </span>
-            <button type="button" class="os-switch ${g.requireApproval ? "on" : ""}" id="giSwApprove"></button>
-          </div>
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="giCl">✕</button><strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.name)}</strong>${roleBadgeHtml(myRole)}</div>
+      <div class="gi-wrap">
+        <div class="gi-hero">
+          <span class="os-muted" style="font-size:12px;">Código de invitación del equipo</span>
+          <strong style="font-size:23px;font-family:var(--mono);color:var(--accent);letter-spacing:0.06em;">${esc(g.inviteCode)}</strong>
+          <span class="os-muted" style="font-size:12px;">Tu rol: <strong>${roleLabelEs(myRole)}</strong>${isGuest ? " · Solo lectura" : ""}</span>
         </div>
-        ${pendingReqs.length ? `
-          <div class="os-sec-lbl">Solicitudes pendientes (${pendingReqs.length})</div>
-          <div class="os-group">
-            ${pendingReqs.map((req) => `
-              <div class="os-row-item" style="cursor:default;flex-direction:column;align-items:stretch;gap:8px;">
-                <div class="os-between">
-                  <div><strong>${esc(req.displayName || req.username)}</strong> <span class="os-muted">@${esc(req.username || "musico")}</span></div>
-                  <span class="os-muted" style="font-size:11.5px;">${esc(req.instrument || "")}</span>
-                </div>
-                <div class="os-row" style="gap:6px;">
-                  <button type="button" class="os-btn os-btn-primary os-btn-sm" data-jrok="${esc(req.uid)}" data-jrrole="member" style="flex:1;">＋ Miembro</button>
-                  <button type="button" class="os-btn os-btn-sm" data-jrok="${esc(req.uid)}" data-jrrole="guest" style="flex:1;">＋ Invitado</button>
-                  <button type="button" class="os-btn os-btn-danger os-btn-sm" data-jrno="${esc(req.uid)}">✕</button>
-                </div>
-              </div>`).join("")}
-          </div>` : ""}
-      ` : ""}
 
-      <div class="os-sec-lbl">Integrantes (${memberUids.length})${isAdmin ? " · Tocá uno para cambiar rol" : ""}</div>
-      <div class="os-group">
-        ${memberUids.map((uid) => {
-          const info = g.memberInfo?.[uid] || { displayName: uid === myUid ? (CL.getUser()?.displayName || "Vos") : "Músico", username: "musico", instrument: "" };
-          const r = CL.getGroupRole(g, uid);
-          const isOwner = g.ownerUid === uid;
-          const canManage = isAdmin && !isOwner;
-          return `<button type="button" class="os-row-item" ${canManage ? `data-mgr="${esc(uid)}"` : `style="cursor:default;"`}>
-            <div class="os-row" style="gap:9px;min-width:0;flex:1;text-align:left;">
-              ${avatarHtml(info, "os-avatar os-avatar-sm", info.displayName || info.username)}
+        ${isAdmin ? `
+          <div class="gi-sec-lbl"><span>Acceso al grupo</span></div>
+          <div class="gi-box">
+            <div class="gi-row">
               <div style="min-width:0;flex:1;">
-                <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(info.displayName || info.username)}${uid === myUid ? " (vos)" : ""}</strong>
-                <span class="os-muted" style="font-size:11.5px;">@${esc(info.username || "musico")}${info.instrument ? ` · ${esc(info.instrument)}` : ""}${isOwner ? " · Creador" : ""}</span>
+                <strong style="display:block;font-size:13.5px;">Aprobar nuevos integrantes</strong>
+                <span class="os-muted" style="font-size:11.5px;display:block;margin-top:2px;">Quien use el código necesita aprobación de Admin</span>
               </div>
+              <button type="button" class="os-switch ${g.requireApproval ? "on" : ""}" id="giSwApprove"></button>
             </div>
-            <div class="os-row" style="gap:6px;">${roleBadgeHtml(r)}${canManage ? `<span class="os-muted">›</span>` : ""}</div>
-          </button>`;
-        }).join("")}
-      </div>
-
-      ${isAdmin ? `
-        <div class="os-sec-lbl">Añadir / Invitar persona nueva</div>
-        <div class="os-card" style="gap:8px;">
-          <div class="os-row" style="gap:6px;">
-            <input type="search" class="os-input" id="giInvQ" placeholder="Buscar por nombre o @usuario..." style="flex:1;">
-            <select class="os-select" id="giInvRole" style="width:112px;flex-shrink:0;">
-              <option value="member">Miembro</option>
-              <option value="guest">Invitado</option>
-              <option value="admin">Admin</option>
-            </select>
           </div>
-          <div id="giInvList" style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;">
-            <div class="os-muted" style="font-size:12px;">Cargando músicos...</div>
-          </div>
-        </div>` : ""}
+          ${pendingReqs.length ? `
+            <div class="gi-sec-lbl"><span>Solicitudes pendientes</span><span>${pendingReqs.length}</span></div>
+            <div class="gi-box">
+              ${pendingReqs.map((req) => `
+                <div class="gi-row" style="flex-direction:column;align-items:stretch;gap:9px;padding:12px 14px;">
+                  <div class="os-between">
+                    <div class="os-row" style="gap:9px;min-width:0;flex:1;">
+                      ${avatarHtml(req, "os-avatar os-avatar-sm", req.displayName || req.username)}
+                      <div style="min-width:0;">
+                        <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(req.displayName || req.username)}</strong>
+                        <span class="os-muted" style="font-size:11.5px;">@${esc(req.username || "musico")}${req.instrument ? ` · ${esc(req.instrument)}` : ""}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="os-row" style="gap:6px;">
+                    <button type="button" class="os-btn os-btn-primary os-btn-sm" data-jrok="${esc(req.uid)}" data-jrrole="member" style="flex:1;">＋ Miembro</button>
+                    <button type="button" class="os-btn os-btn-sm" data-jrok="${esc(req.uid)}" data-jrrole="guest" style="flex:1;">＋ Invitado</button>
+                    <button type="button" class="os-btn os-btn-danger os-btn-sm" data-jrno="${esc(req.uid)}">✕</button>
+                  </div>
+                </div>`).join("")}
+            </div>` : ""}
+        ` : ""}
 
-      ${grpSongs.length ? `
-        <div class="os-sec-lbl">Canciones compartidas del grupo (${grpSongs.length})</div>
-        <div class="os-group" style="max-height:200px;overflow-y:auto;">
-          ${grpSongs.slice(0, 30).map((s, idx) => {
-            const hasLocal = !!findLocalSongMatch(s);
-            return `<div class="os-row-item" style="cursor:default;">
-              <div style="min-width:0;flex:1;">
-                <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.title)}</strong>
-                <span class="os-muted" style="font-size:11.5px;">${esc(s.artist || "Adoración")} · ${esc(formatChordDisplay(s.key || "G"))}</span>
+        <div class="gi-sec-lbl"><span>Integrantes (${memberUids.length})</span>${isAdmin ? `<span style="font-weight:600;text-transform:none;letter-spacing:0;">Tocá para editar rol</span>` : ""}</div>
+        <div class="gi-box">
+          ${memberUids.map((uid) => {
+            const info = g.memberInfo?.[uid] || { displayName: uid === myUid ? (CL.getUser()?.displayName || "Vos") : "Músico", username: "musico", instrument: "" };
+            const r = CL.getGroupRole(g, uid);
+            const isOwner = g.ownerUid === uid;
+            const canManage = isAdmin && !isOwner;
+            return `<button type="button" class="gi-row" ${canManage ? `data-mgr="${esc(uid)}"` : `style="cursor:default;"`}>
+              <div class="os-row" style="gap:10px;min-width:0;flex:1;text-align:left;">
+                ${avatarHtml(info, "os-avatar os-avatar-sm", info.displayName || info.username)}
+                <div style="min-width:0;flex:1;">
+                  <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(info.displayName || info.username)}${uid === myUid ? " (vos)" : ""}</strong>
+                  <span class="os-muted" style="font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@${esc(info.username || "musico")}${info.instrument ? ` · ${esc(info.instrument)}` : ""}${isOwner ? " · Creador" : ""}</span>
+                </div>
               </div>
-              <div class="os-row" style="gap:5px;flex-shrink:0;">
-                <button type="button" class="os-btn os-btn-sm" data-gsopen="${idx}">Ver</button>
-                ${!isGuest && !hasLocal ? `<button type="button" class="os-btn os-btn-primary os-btn-sm" data-gsimp="${idx}">Importar</button>` : (hasLocal ? `<span style="color:var(--ok);font-size:11.5px;font-weight:700;">✓</span>` : "")}
-              </div>
-            </div>`;
+              <div class="os-row" style="gap:6px;flex-shrink:0;">${roleBadgeHtml(r)}${canManage ? `<span class="os-muted">›</span>` : ""}</div>
+            </button>`;
           }).join("")}
-        </div>` : ""}
+        </div>
+
+        ${isAdmin ? `
+          <div class="gi-sec-lbl"><span>Añadir o invitar persona</span></div>
+          <div class="gi-inv-box">
+            <div class="gi-inv-bar">
+              <input type="search" class="os-input" id="giInvQ" placeholder="Nombre o @usuario...">
+              <select class="os-select" id="giInvRole">
+                <option value="member">Miembro</option>
+                <option value="guest">Invitado</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div class="gi-inv-list" id="giInvList">
+              <div class="os-muted" style="font-size:12px;">Cargando músicos...</div>
+            </div>
+          </div>` : ""}
+
+        ${grpSongs.length ? `
+          <div class="gi-sec-lbl"><span>Canciones compartidas</span><span>${grpSongs.length}</span></div>
+          <div class="gi-box">
+            ${grpSongs.slice(0, 30).map((s, idx) => {
+              const hasLocal = !!findLocalSongMatch(s);
+              return `<div class="gi-row">
+                <div style="min-width:0;flex:1;">
+                  <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.title)}</strong>
+                  <span class="os-muted" style="font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.artist || "Adoración")} · ${esc(formatChordDisplay(s.key || "G"))}</span>
+                </div>
+                <div class="os-row" style="gap:5px;flex-shrink:0;">
+                  <button type="button" class="os-btn os-btn-sm" data-gsopen="${idx}">Ver</button>
+                  ${!isGuest && !hasLocal ? `<button type="button" class="os-btn os-btn-primary os-btn-sm" data-gsimp="${idx}">Importar</button>` : (hasLocal ? `<span style="color:var(--ok);font-size:12px;font-weight:800;padding:0 4px;">✓</span>` : "")}
+                </div>
+              </div>`;
+            }).join("")}
+          </div>` : ""}
+      </div>
     `, (box) => {
       box.querySelector("#giCl").onclick = closeModal;
 
@@ -3845,6 +3879,7 @@
 
     $("stDictCountHint").textContent = `${vs.length} ${dInst === "piano" ? (vs.length === 1 ? "inversión" : "inversiones") : (vs.length === 1 ? "digitación" : "digitaciones")}`;
     const svgWrap = $("stDictSvgWrap");
+    svgWrap.classList.remove("anim-swap", "is-strumming");
     svgWrap.innerHTML = isGuitar
       ? SE.renderChordSvg(fullSym, S.stDictVoicing, {
           voicing: curV,
@@ -3855,6 +3890,8 @@
           width: dInst === "piano" ? 360 : 154,
           height: dInst === "piano" ? 118 : 180,
         });
+    void svgWrap.offsetWidth;
+    svgWrap.classList.add("anim-swap");
     bindMidiNotes(svgWrap, dInst);
 
     $("stDictVoicingTag").textContent = curV ? (curV.tag || curV.label || `Posición ${S.stDictVoicing + 1}`) : "Sin digitación en este filtro — probá 'Todas'";
@@ -3915,7 +3952,7 @@
         lbl.style.transform = `rotate(${(-nextRot).toFixed(1)}deg)`;
       });
       clearTimeout(_cofAnimTimer);
-      _cofAnimTimer = setTimeout(() => renderStudioCof(), 230);
+      _cofAnimTimer = setTimeout(() => renderStudioCof(), 380);
     } else {
       renderStudioCof();
     }
@@ -4274,6 +4311,7 @@
   });
 
   $("swDarkMode").addEventListener("click", () => { prefs.darkMode = !prefs.darkMode; applyPrefs(); });
+  $("swGlassMode")?.addEventListener("click", () => { prefs.glassMode = !prefs.glassMode; haptic(); applyPrefs(); toast(prefs.glassMode ? "✨ Estilo Glass atmosférico activado" : "Estilo Glass desactivado"); });
   $("swNotifs").addEventListener("click", () => { prefs.notifs = !prefs.notifs; applyPrefs(); });
   $("swUiCompact").addEventListener("click", () => { prefs.uiCompact = !prefs.uiCompact; applyPrefs(); });
   $("rowChordStyle").addEventListener("click", () => {
@@ -4567,7 +4605,7 @@
   // Accent Themes & Instrument Picker
   $("rowAccentTheme").addEventListener("click", () => {
     openModal(`
-      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="atCl">✕</button><strong>Tema de color (12 estilos)</strong><span></span></div>
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="atCl">✕</button><strong>Tema de color (${ACCENTS.length} estilos)</strong><span></span></div>
       <div class="os-swatches">
         ${ACCENTS.map((a) => `<button type="button" class="os-swatch ${prefs.accent === a.id ? "active" : ""}" data-ac="${a.id}"><span class="os-swatch-dot" style="background:${a.dot};"></span><span>${esc(a.label)}</span></button>`).join("")}
       </div>
@@ -4838,18 +4876,21 @@
 
   /* ==================== OPTIONAL MODULE 3: M-VAVE / M-EFCS BLUETOOTH LE + USB-MIDI LIVE EDITOR ==================== */
   const MVAVE_PROFILES = {
-    kptpro:   { name: "KPT Pro", banks: 30, perBank: 4, proto: "kptpro" },
-    blackbox: { name: "Blackbox / Tank-Mini", banks: 20, perBank: 4, proto: "blackbox" },
-    tankg:    { name: "Tank-G", banks: 9, perBank: 4, proto: "tankg" },
-    tankb:    { name: "Tank-B (Bajo)", banks: 9, perBank: 4, proto: "tankg" },
-    chocolate:{ name: "Chocolate / Plus", banks: 8, perBank: 4, proto: "midi" },
-    cubebaby: { name: "MK-300 / Cube Baby", banks: 12, perBank: 3, proto: "blackbox" },
+    kptpro:   { name: "KPT Pro", banks: 30, perBank: 4, proto: "kptpro", movable: true, blkCount: 6 },
+    mk300:    { name: "MK-300", banks: 40, perBank: 4, proto: "mk300", movable: true, blkCount: 11 },
+    mk20:     { name: "MK-20", banks: 25, perBank: 4, proto: "mk20", movable: true, blkCount: 9 },
+    blackbox: { name: "Blackbox / Tank-Mini", banks: 20, perBank: 4, proto: "blackbox", movable: true, blkCount: 6 },
+    tankg:    { name: "Tank-G", banks: 9, perBank: 4, proto: "tankg", movable: false, blkCount: 6 },
+    tankb:    { name: "Tank-B (Bajo)", banks: 9, perBank: 4, proto: "tankg", movable: false, blkCount: 6 },
+    cubebaby: { name: "Cube Baby", banks: 12, perBank: 3, proto: "cubebaby", movable: false, blkCount: 5 },
+    hush:     { name: "Microbox / Hush", banks: 10, perBank: 3, proto: "hush", movable: false, blkCount: 4 },
+    chocolate:{ name: "Chocolate / Plus", banks: 8, perBank: 4, proto: "midi", movable: false, blkCount: 4 },
   };
   function mvIsBbFamily(prof) {
-    return prof && (prof.proto === "blackbox" || prof.proto === "kptpro");
+    return prof && (prof.proto === "blackbox" || prof.proto === "kptpro" || prof.proto === "mk300" || prof.proto === "mk20" || prof.proto === "cubebaby" || prof.proto === "hush");
   }
 
-  // Blackbox / Tank-Mini (92B preset, 6 blocks) vs KPT Pro (142B preset, 7-slot chain: verified from M-EFCS.apk kptPro_am4_preset.bin)
+  // Per-pedal hardware block architectures (exact KPT Pro 142B & Blackbox 92B preserved + MK-300 11-blk, MK-20 9-blk, Cube Baby 5-blk, Microbox 4-blk)
   const BB_BLOCKS = [
     { id: 0, key: "fx",  label: "FX",  stateAddr: 0x08, modelAddr: 0x0E, knobBase: 0x14 },
     { id: 1, key: "amp", label: "AMP", stateAddr: 0x09, modelAddr: 0x0F, knobBase: 0x20 },
@@ -4866,27 +4907,86 @@
     { id: 4, key: "rev", label: "REV", stateAddr: 0x0D, modelAddr: 0x14, knobBase: 0x48 },
     { id: 5, key: "cab", label: "CAB", stateAddr: 0x0E, modelAddr: 0x15, knobBase: 0x54 },
   ];
+  const MK300_BLOCKS = [
+    { id: 0,  key: "nr",   label: "NR",   stateAddr: 0x08, modelAddr: 0x14, knobBase: 0x20 },
+    { id: 1,  key: "wah",  label: "WAH",  stateAddr: 0x09, modelAddr: 0x15, knobBase: 0x2C },
+    { id: 2,  key: "fx",   label: "COMP", stateAddr: 0x0A, modelAddr: 0x16, knobBase: 0x38 },
+    { id: 3,  key: "ds",   label: "DS",   stateAddr: 0x0B, modelAddr: 0x17, knobBase: 0x44 },
+    { id: 4,  key: "amp",  label: "AMP",  stateAddr: 0x0C, modelAddr: 0x18, knobBase: 0x50 },
+    { id: 5,  key: "cab",  label: "CAB",  stateAddr: 0x0D, modelAddr: 0x19, knobBase: 0x5C },
+    { id: 6,  key: "eq",   label: "EQ",   stateAddr: 0x0E, modelAddr: 0x1A, knobBase: 0x68 },
+    { id: 7,  key: "mod",  label: "MOD",  stateAddr: 0x0F, modelAddr: 0x1B, knobBase: 0x74 },
+    { id: 8,  key: "dly",  label: "DLY",  stateAddr: 0x10, modelAddr: 0x1C, knobBase: 0x80 },
+    { id: 9,  key: "rev",  label: "REV",  stateAddr: 0x11, modelAddr: 0x1D, knobBase: 0x8C },
+    { id: 10, key: "vol",  label: "VOL",  stateAddr: 0x12, modelAddr: 0x1E, knobBase: 0x98 },
+  ];
+  const MK20_BLOCKS = [
+    { id: 0, key: "nr",  label: "NR",  stateAddr: 0x08, modelAddr: 0x12, knobBase: 0x1C },
+    { id: 1, key: "ds",  label: "FX",  stateAddr: 0x09, modelAddr: 0x13, knobBase: 0x28 },
+    { id: 2, key: "amp", label: "AMP", stateAddr: 0x0A, modelAddr: 0x14, knobBase: 0x34 },
+    { id: 3, key: "cab", label: "CAB", stateAddr: 0x0B, modelAddr: 0x15, knobBase: 0x40 },
+    { id: 4, key: "eq",  label: "EQ",  stateAddr: 0x0C, modelAddr: 0x16, knobBase: 0x4C },
+    { id: 5, key: "mod", label: "MOD", stateAddr: 0x0D, modelAddr: 0x17, knobBase: 0x58 },
+    { id: 6, key: "dly", label: "DLY", stateAddr: 0x0E, modelAddr: 0x18, knobBase: 0x64 },
+    { id: 7, key: "rev", label: "REV", stateAddr: 0x0F, modelAddr: 0x19, knobBase: 0x70 },
+    { id: 8, key: "vol", label: "VOL", stateAddr: 0x10, modelAddr: 0x1A, knobBase: 0x7C },
+  ];
+  const CUBEBABY_BLOCKS = [
+    { id: 0, key: "amp", label: "AMP", stateAddr: 0x09, modelAddr: 0x0F, knobBase: 0x20 },
+    { id: 1, key: "cab", label: "CAB", stateAddr: 0x0D, modelAddr: 0x13, knobBase: 0x50 },
+    { id: 2, key: "mod", label: "MOD", stateAddr: 0x0A, modelAddr: 0x10, knobBase: 0x2C },
+    { id: 3, key: "dly", label: "DLY", stateAddr: 0x0B, modelAddr: 0x11, knobBase: 0x38 },
+    { id: 4, key: "rev", label: "REV", stateAddr: 0x0C, modelAddr: 0x12, knobBase: 0x44 },
+  ];
+  const HUSH_BLOCKS = [
+    { id: 0, key: "amp", label: "AMP", stateAddr: 0x09, modelAddr: 0x0F, knobBase: 0x20 },
+    { id: 1, key: "cab", label: "CAB", stateAddr: 0x0D, modelAddr: 0x13, knobBase: 0x50 },
+    { id: 2, key: "mod", label: "MOD", stateAddr: 0x0A, modelAddr: 0x10, knobBase: 0x2C },
+    { id: 3, key: "rev", label: "REV", stateAddr: 0x0C, modelAddr: 0x12, knobBase: 0x44 },
+  ];
   function mvBbLayout(prof) {
     if (prof && prof.proto === "kptpro") {
-      return { size: 142, chainLen: 7, stateBase: 0x09, modelBase: 0x10, blocks: KPT_BLOCKS };
+      return { size: 142, chainLen: 7, stateBase: 0x09, modelBase: 0x10, blocks: KPT_BLOCKS, defaultChain: [0, 1, 5, 2, 4, 3] };
     }
-    return { size: 92, chainLen: 6, stateBase: 0x08, modelBase: 0x0E, blocks: BB_BLOCKS };
+    if (prof && prof.proto === "mk300") {
+      return { size: 180, chainLen: 11, stateBase: 0x08, modelBase: 0x14, blocks: MK300_BLOCKS, defaultChain: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] };
+    }
+    if (prof && prof.proto === "mk20") {
+      return { size: 156, chainLen: 9, stateBase: 0x08, modelBase: 0x12, blocks: MK20_BLOCKS, defaultChain: [0, 1, 2, 3, 4, 5, 6, 7, 8] };
+    }
+    if (prof && prof.proto === "cubebaby") {
+      return { size: 92, chainLen: 5, stateBase: 0x08, modelBase: 0x0E, blocks: CUBEBABY_BLOCKS, defaultChain: [0, 1, 2, 3, 4] };
+    }
+    if (prof && prof.proto === "hush") {
+      return { size: 92, chainLen: 4, stateBase: 0x08, modelBase: 0x0E, blocks: HUSH_BLOCKS, defaultChain: [0, 1, 2, 3] };
+    }
+    return { size: 92, chainLen: 6, stateBase: 0x08, modelBase: 0x0E, blocks: BB_BLOCKS, defaultChain: [0, 1, 5, 2, 4, 3] };
   }
   const BB_MODELS = {
-    fx:  ["NoiseGate++", "Boost", "Compress", "AIGate MS"],
+    nr:  ["NoiseGate++", "AIGate MS", "Smart Gate", "Studio Gate"],
+    wah: ["Cry Wah", "Vox V847", "Auto Wah", "Touch Filter"],
+    fx:  ["NoiseGate++", "Boost", "Compress", "AIGate MS", "Opto Comp", "Ross Comp"],
+    ds:  ["Tube Screamer", "Klon Centaur", "Timmy OD", "Blues Driver", "RAT Dist", "Big Muff Fuzz", "OCD Drive", "BB Preamp"],
     amp: ["1. Twin Clean", "2. Deluxe Clean", "3. AC30 Chime", "4. J120 Clean", "5. Plexi Crunch", "6. JCM800 Drive", "7. JCM900 Lead", "8. JVM HighGain", "9. Mesa LoneStar", "10. Dual Recto", "11. 5150 Lead", "12. Soldano SLO", "13. Engl Powerball", "14. Diezel VH4", "15. Friedman BE", "16. Orange Rocker", "17. Bogner Uberschall", "18. Bass SVT", "19. Bass B7K", "20. Acoustic Pre"],
+    eq:  ["5-Band Graphic", "Parametric EQ", "Acoustic EQ", "Bass Sculpt"],
     mod: ["Chorus", "Phaser", "Tremolo", "Flanger", "Vibrato", "Univibe", "AutoFilter"],
-    dly: ["Analog", "Duck", "Dtape", "Dual", "Lofi"],
-    rev: ["Room", "Hall", "Swell", "Spring", "Shimmer", "Cloud"],
+    dly: ["Analog", "Duck", "Dtape", "Dual", "Lofi", "Reverse", "Ambient"],
+    rev: ["Room", "Hall", "Swell", "Spring", "Shimmer", "Cloud", "Plate"],
     cab: ["1. AC-SeVin 2x10", "2. JVM 1960 4x12", "3. Mesa 4x12 V30", "4. Wangs 1x12", "5. Vox AC30 2x12", "6. HiFi 2x10", "7. Engl 4x12 V30", "8. V30 1x12 MD421", "9. Fender Twin 2x12", "10. Greenback 4x12", "11. Bogner 4x12", "12. Orange 4x12", "13. Recto 1x12", "14. Marshall 2x12", "15. EVH 4x12", "16. Matchless 2x12", "17. Ampeg 8x10", "18. Hartke 4x10", "19. Acoustic Dread", "20. User IR 20"],
+    vol: ["Volume Pedal", "Boost +6dB", "Linear Taper"],
   };
   const BB_KNOBS = {
-    fx:  [["Gate"], ["Gate", "Gain"], ["Gate", "Sustain", "Attack", "Level"], ["Gate", "Bias"]],
+    nr:  ["Thresh", "Decay", "Release"],
+    wah: ["Position", "Q-Factor", "Range", "Mix"],
+    fx:  [["Gate"], ["Gate", "Gain"], ["Gate", "Sustain", "Attack", "Level"], ["Gate", "Bias"], ["Sustain", "Level", "Tone"], ["Sens", "Level", "Attack"]],
+    ds:  ["Gain", "Tone", "Level", "Clip"],
     amp: ["Gain", "Level", "Bass", "Mid", "Treble"],
+    eq:  ["100Hz", "250Hz", "800Hz", "2kHz", "6kHz", "Level"],
     mod: [["Speed", "Depth", "Mix"], ["Speed", "Depth", "Mix", "Feedback"], ["Speed", "Depth", "Bias"], ["Speed", "Depth", "Res", "Mix"], ["Speed", "Depth"], ["Speed", "Depth", "Mix"], ["Sens", "Depth", "Peak", "Mix", "Feedback"]],
-    dly: [["Time", "Feedback", "Mix", "Phaser", "Pitch"], ["Time", "Feedback", "Mix", "Unpack", "Speed", "Depth"], ["Time", "Feedback", "Mix", "Grit", "Speed", "Depth"], ["Time", "Feedback", "Mix", "T-Mode", "Speed", "Depth"], ["Time", "Feedback", "Mix", "Grit", "Speed", "Depth"]],
-    rev: [["Decay", "Mix", "High Pass", "Low Pass", "Depth"], ["Decay", "Mix", "High Pass", "Low Pass", "Depth"], ["Decay", "Mix", "High Pass", "Low Pass", "Rise-T"], ["Decay", "Mix", "High Pass", "Low Pass", "Combs"], ["Decay", "Mix", "Tone", "Pitch", "Amount"], ["Decay", "Mix", "High Pass", "Low Pass", "Diffusion"]],
+    dly: [["Time", "Feedback", "Mix", "Phaser", "Pitch"], ["Time", "Feedback", "Mix", "Unpack", "Speed", "Depth"], ["Time", "Feedback", "Mix", "Grit", "Speed", "Depth"], ["Time", "Feedback", "Mix", "T-Mode", "Speed", "Depth"], ["Time", "Feedback", "Mix", "Grit", "Speed", "Depth"], ["Time", "Feedback", "Mix", "Tone"], ["Time", "Feedback", "Mix", "Shimmer", "Mod"]],
+    rev: [["Decay", "Mix", "High Pass", "Low Pass", "Depth"], ["Decay", "Mix", "High Pass", "Low Pass", "Depth"], ["Decay", "Mix", "High Pass", "Low Pass", "Rise-T"], ["Decay", "Mix", "High Pass", "Low Pass", "Combs"], ["Decay", "Mix", "Tone", "Pitch", "Amount"], ["Decay", "Mix", "High Pass", "Low Pass", "Diffusion"], ["Decay", "Mix", "Pre-Dly", "Tone"]],
     cab: ["Level", "Low Cut", "High Cut"],
+    vol: ["Volume", "Min", "Max"],
   };
 
   // Tank-G / Tank-B 21-byte preset architecture (verified from M-EFCS + tankg-control-center)
@@ -4980,12 +5080,15 @@
   function mvDetectModelFromName(rawName) {
     const n = String(rawName || "").toLowerCase();
     if (n.includes("kpt")) return "kptpro";
+    if (n.includes("mk-300") || n.includes("mk300") || n.includes("urm1000")) return "mk300";
+    if (n.includes("mk-20") || n.includes("mk20") || n.includes("urm500") || n.includes("moyubox_plus") || n.includes("moyuboxplus")) return "mk20";
     if (n.includes("tank-b") || n.includes("tankb") || n.includes("tank_b")) return "tankb";
     if (n.includes("tank-g") || n.includes("tankg") || n.includes("tank_g")) return "tankg";
     if (n.includes("tank-mini") || n.includes("tankmini") || n.includes("tank_mini")) return "blackbox";
     if (n.includes("tank")) return "tankg";
-    if (n.includes("blackbox") || n.includes("black_box") || n.includes("pocket") || n.includes("moyubox") || n.includes("ampsim") || n.includes("baio") || n.includes("hush") || n.includes("ke1")) return "blackbox";
-    if (n.includes("mk-300") || n.includes("mk300") || n.includes("mk-20") || n.includes("mk20") || n.includes("cube") || n.includes("urm500")) return "cubebaby";
+    if (n.includes("hush") || n.includes("microbox")) return "hush";
+    if (n.includes("cube")) return "cubebaby";
+    if (n.includes("blackbox") || n.includes("black_box") || n.includes("pocket") || n.includes("moyubox") || n.includes("ampsim") || n.includes("baio") || n.includes("ke1") || n.includes("sk17")) return "blackbox";
     if (n.includes("chocolate") || n.includes("footctrl") || n.includes("midi") || n.includes("sinco") || n.includes("sk-1")) return "chocolate";
     return "";
   }
@@ -5022,6 +5125,11 @@
       if (sig && sig[0] === 0xA5 && sig[1] === 0x5A) {
         detected = nameHint;
       }
+    }
+
+    // Step 1b: Pedals with dedicated block layouts are trusted by BLE name (MK-300 / MK-20 / Cube Baby / Microbox)
+    if (!detected && ["mk300", "mk20", "cubebaby", "hush"].includes(nameHint)) {
+      detected = nameHint;
     }
 
     // Step 2: Probe 142-byte RAM layout (distinguishes KPT Pro 7-slot vs Blackbox/Tank-Mini 6-slot mathematically!)
@@ -5072,28 +5180,66 @@
 
     if (prof.proto === "tankg") {
       await tgReadFullBank(true);
-    } else if (!decodedRam && mvIsBbFamily(prof)) {
+    } else if (!decodedRam && (prof.proto === "kptpro" || prof.proto === "blackbox")) {
       await bbReadLiveRam(true);
     }
   }
 
   const MV_BLK_COLORS = {
-    fx: "#d946ef", gate: "#d946ef",
-    amp: "#10b981",
+    nr: "#d946ef", fx: "#d946ef", gate: "#d946ef",
+    wah: "#f59e0b", ds: "#f97316",
+    amp: "#ef4444",
+    cab: "#3b82f6",
+    eq: "#10b981",
+    mod: "#818cf8",
     dly: "#eab308",
     rev: "#38bdf8",
-    mod: "#818cf8",
-    cab: "#3b82f6",
+    vol: "#94a3b8",
+  };
+  const MV_BLK_GP_FAM = {
+    nr: "NR", gate: "NR", fx: "PRE", wah: "WAH", ds: "DST",
+    amp: "AMP", cab: "CAB", eq: "EQ", mod: "MOD", dly: "DLY", rev: "RVB", vol: "VOL",
   };
   const MV_BLK_ICONS = {
+    nr:   '<svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" stroke-dasharray="3 2"/></svg>',
     fx:   '<svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" stroke-dasharray="3 2"/></svg>',
     gate: '<svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" stroke-dasharray="3 2"/></svg>',
+    wah:  '<svg class="os-ico" viewBox="0 0 24 24"><path d="M5 18l14-4v4H5z"/><path d="M7 14l10-3"/></svg>',
+    ds:   '<svg class="os-ico" viewBox="0 0 24 24"><polyline points="3 14 7 6 11 18 15 8 19 14 21 12"/></svg>',
     amp:  '<svg class="os-ico" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4" fill="currentColor"/><circle cx="10" cy="12" r="1.4" fill="currentColor"/><circle cx="14" cy="12" r="1.4" fill="currentColor"/><circle cx="18" cy="12" r="1.4" fill="currentColor"/></svg>',
+    eq:   '<svg class="os-ico" viewBox="0 0 24 24"><line x1="6" y1="5" x2="6" y2="19"/><line x1="12" y1="5" x2="12" y2="19"/><line x1="18" y1="5" x2="18" y2="19"/><circle cx="6" cy="9" r="2"/><circle cx="12" cy="15" r="2"/><circle cx="18" cy="11" r="2"/></svg>',
     dly:  '<svg class="os-ico" viewBox="0 0 24 24"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="3.5" stroke-dasharray="2 2"/></svg>',
     rev:  '<svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-dasharray="2 2"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
     mod:  '<svg class="os-ico" viewBox="0 0 24 24"><circle cx="9.5" cy="12" r="5.5"/><circle cx="14.5" cy="12" r="5.5"/></svg>',
     cab:  '<svg class="os-ico" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="3"/><circle cx="12" cy="8.5" r="2.2"/><circle cx="12" cy="15.5" r="2.5"/></svg>',
+    vol:  '<svg class="os-ico" viewBox="0 0 24 24"><polygon points="4 16 20 8 20 16 4 16"/></svg>',
   };
+  function mvPedalArtSvg(blkKey, modelName = "") {
+    if (window.PedalArt && typeof window.PedalArt.render === "function") {
+      try {
+        return window.PedalArt.render({
+          familyName: MV_BLK_GP_FAM[blkKey] || "DST",
+          name: String(modelName || blkKey || "").replace(/^\d+\.\s*/, ""),
+          isNone: false,
+        }, "gp200-hw");
+      } catch (_) {}
+    }
+    return MV_BLK_ICONS[blkKey] || "";
+  }
+  function mvEnsureBbForLayout(layout) {
+    const bb = MVAVE.bb;
+    const n = layout.blocks.length;
+    if (!Array.isArray(bb.chain) || bb.chain.length !== n || bb.chain.some((id) => id < 0 || id >= n)) {
+      bb.chain = layout.defaultChain ? [...layout.defaultChain] : layout.blocks.map((b) => b.id);
+    }
+    while (bb.states.length < n) bb.states.push(true);
+    while (bb.models.length < n) bb.models.push(0);
+    while (bb.knobs.length < n) bb.knobs.push([50, 50, 50, 50, 50, 50]);
+    if (bb.selectedBlk < 0 || bb.selectedBlk >= n) {
+      const ampIdx = layout.blocks.findIndex((b) => b.key === "amp");
+      bb.selectedBlk = ampIdx >= 0 ? ampIdx : 0;
+    }
+  }
 
   /* M-EFCS Official Ring Dial (Big Number Inside Colored Ring!) */
   function mvRotaryKnobSvg(val, max = 100, accent = "#d946ef") {
@@ -5501,7 +5647,7 @@
       </div>`;
       return;
     }
-    const modelLabel = (m) => ({ kptpro: "KPT PRO", blackbox: "BLACKBOX", tankg: "TANK-G", tankb: "TANK-B", chocolate: "BLE-MIDI", unknown: "BLE" }[m] || "BLE");
+    const modelLabel = (m) => ({ kptpro: "KPT PRO", mk300: "MK-300", mk20: "MK-20", blackbox: "BLACKBOX", tankg: "TANK-G", tankb: "TANK-B", cubebaby: "CUBE BABY", hush: "MICROBOX", chocolate: "BLE-MIDI", unknown: "BLE" }[m] || "BLE");
     wrap.innerHTML = list.map((d) => {
       const isConn = MVAVE.bleConnected && MVAVE.bleAddress === d.address;
       const badgeCls = d.detectedModel === "chocolate" || d.hasMidi ? "os-ble-badge midi" : "os-ble-badge";
@@ -5655,19 +5801,22 @@
     if (!wrap) return;
     const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
 
-    // MODE A: KPT PRO (142B) / BLACKBOX / TANK-MINI / MK-300 (92B) (OFFICIAL M-EFCS LAYOUT)
+    // MODE A: KPT PRO (6+1, 142B) / MK-300 (11) / MK-20 (9) / BLACKBOX (6, 92B) / CUBE BABY (5) / MICROBOX (4) — GP-200 HARDWARE STUDIO UI
     if (mvIsBbFamily(prof)) {
       const bb = MVAVE.bb;
       const layout = mvBbLayout(prof);
+      mvEnsureBbForLayout(layout);
       const blocks = layout.blocks;
-      const selBlk = blocks[bb.selectedBlk] || blocks[1];
-      const deckC = MV_BLK_COLORS[selBlk.key] || "#10b981";
-      const mList = BB_MODELS[selBlk.key] || [];
+      const nBlks = blocks.length;
+      const selBlk = blocks[bb.selectedBlk] || blocks[0];
+      const deckC = MV_BLK_COLORS[selBlk.key] || "#ef4444";
+      const mList = BB_MODELS[selBlk.key] || ["Default"];
       const curModel = Math.max(0, Math.min(mList.length - 1, bb.models[selBlk.id] || 0));
-      const knobSpec = BB_KNOBS[selBlk.key];
+      const curModelClean = (mList[curModel] || selBlk.label).replace(/^\d+\.\s*/, "");
+      const knobSpec = BB_KNOBS[selBlk.key] || ["Level"];
       const knobLabels = Array.isArray(knobSpec[0]) ? (knobSpec[curModel] || knobSpec[0]) : knobSpec;
-      const chainPos = bb.chain.indexOf(selBlk.id);
-      if (!Array.isArray(bb.knobs[selBlk.id])) bb.knobs[selBlk.id] = [50, 50, 50, 50, 50, 0];
+      if (!Array.isArray(bb.knobs[selBlk.id])) bb.knobs[selBlk.id] = [50, 50, 50, 50, 50, 50];
+      const isSelOn = !!bb.states[selBlk.id];
 
       if (volWrap) {
         volWrap.innerHTML =
@@ -5688,88 +5837,119 @@
           </div>`;
       }).join("");
 
+      const activeCount = bb.chain.filter((id) => !!bb.states[id]).length;
+
       wrap.innerHTML = `
-        <div class="mv-chain-wrap">
-          <div class="os-between">
-            <span class="os-muted" style="font-family:var(--mono);font-size:10.5px;font-weight:800;letter-spacing:0.06em;">SIGNAL CHAIN</span>
-            <div class="os-row" style="gap:4px;">
-              <button type="button" class="mv-act-btn" id="bbMoveLeft" style="height:26px;padding:0 8px;font-size:10.5px;" ${chainPos <= 0 ? "disabled style='opacity:0.35;height:26px;padding:0 8px;font-size:10.5px;'" : ""}>◀</button>
-              <button type="button" class="mv-act-btn" id="bbMoveRight" style="height:26px;padding:0 8px;font-size:10.5px;" ${chainPos >= 5 ? "disabled style='opacity:0.35;height:26px;padding:0 8px;font-size:10.5px;'" : ""}>▶</button>
-            </div>
+        <div class="mv-gp-chain-shell">
+          <div class="mv-gp-chain-meta">
+            <span class="mv-gp-chain-badge">
+              <span>SIGNAL CHAIN</span>
+              <span class="mv-gp-chain-count">${activeCount}/${nBlks} ON</span>
+            </span>
+            <span class="os-muted" style="font-family:var(--mono);font-size:10px;">${esc(prof.name)} · ${nBlks} bloques${prof.movable ? " · Movible" : " · Fija"}</span>
           </div>
-          <div class="mv-chain-grid">
-            ${bb.chain.map((blkId) => {
+          <div class="mv-gp-chain-scroll" id="mvGpChainScroll">
+            ${bb.chain.map((blkId, posIdx) => {
               const blk = blocks[blkId] || blocks[0];
               const isOn = !!bb.states[blk.id];
               const isSel = bb.selectedBlk === blk.id;
-              const bc = MV_BLK_COLORS[blk.key] || "#10b981";
+              const bc = MV_BLK_COLORS[blk.key] || "#ef4444";
+              const bList = BB_MODELS[blk.key] || [];
+              const bModel = (bList[bb.models[blk.id] || 0] || blk.label).replace(/^\d+\.\s*/, "");
               return `
-                <button type="button" class="mv-node ${isOn ? "on" : ""} ${isSel ? "selected" : ""}" data-bbblk="${blk.id}" style="--blk-c:${bc};">
-                  <span class="mv-node-box">${MV_BLK_ICONS[blk.key] || ""}</span>
-                  <span class="mv-node-lbl">${blk.label}</span>
-                </button>`;
+                <div class="mv-gp-tile ${isOn ? "on" : ""} ${isSel ? "selected" : ""}" data-bbblk="${blk.id}" style="--blk-c:${bc};">
+                  <div class="mv-gp-tile-top">
+                    <span class="mv-gp-fam">${blk.label}</span>
+                    <button type="button" class="mv-gp-led ${isOn ? "on" : ""}" data-bbled="${blk.id}" aria-label="Activar ${blk.label}" title="Encender / Apagar"></button>
+                  </div>
+                  <div class="mv-gp-art">${mvPedalArtSvg(blk.key, bModel)}</div>
+                  <div class="mv-gp-name">${esc(bModel)}</div>
+                  ${prof.movable ? `
+                    <div class="mv-gp-move">
+                      <button type="button" class="mv-gp-mvbtn" data-bbmv="${blk.id}" data-dir="-1" ${posIdx === 0 ? "disabled" : ""}>◀</button>
+                      <button type="button" class="mv-gp-mvbtn" data-bbmv="${blk.id}" data-dir="1" ${posIdx === nBlks - 1 ? "disabled" : ""}>▶</button>
+                    </div>` : ""}
+                </div>`;
             }).join("")}
           </div>
         </div>
 
-        <div class="mv-deck" style="--deck-c:${deckC};">
-          <div class="mv-deck-head">
-            <span class="mv-deck-ico">${MV_BLK_ICONS[selBlk.key] || ""}</span>
-            <span class="mv-deck-code">${selBlk.label}</span>
-            <select class="os-select" id="bbModelSel" style="flex:1;min-width:0;padding:8px 10px;background:#181e2c;border-color:rgba(255,255,255,0.1);font-weight:700;font-size:13px;">
+        <div class="mv-gp-inspector" style="--deck-c:${deckC};">
+          <div class="mv-gp-insp-head">
+            <span class="mv-gp-fam-pill" style="${isSelOn ? `background:${deckC};color:#090b0f;` : ""}">${selBlk.label}</span>
+            <select class="os-select" id="bbModelSel" style="flex:1;min-width:0;padding:8px 10px;background:#141821;border-color:rgba(255,255,255,0.1);font-weight:700;font-size:13px;">
               ${mList.map((nm, idx) => `<option value="${idx}" ${idx === curModel ? "selected" : ""}>${esc(nm.replace(/^\d+\.\s*/, ""))}</option>`).join("")}
             </select>
-            <button type="button" class="os-switch ${bb.states[selBlk.id] ? "on" : ""}" id="bbBlkToggle" style="${bb.states[selBlk.id] ? `background:${deckC};` : ""}" aria-label="Activar bloque"></button>
+            <button type="button" class="os-switch ${isSelOn ? "on" : ""}" id="bbBlkToggle" style="${isSelOn ? `background:${deckC};` : ""}" aria-label="Activar bloque"></button>
           </div>
-          <div class="mv-knobs-grid">${knobCards}</div>
+          <div class="mv-gp-insp-body">
+            <div class="mv-gp-showcase ${isSelOn ? "on" : ""}" id="bbPedalShowcase" title="Tocá para encender o apagar el pedal">
+              <div class="mv-gp-hero-svg">${mvPedalArtSvg(selBlk.key, curModelClean)}</div>
+              <span class="mv-gp-stomp-hint">
+                <span class="mv-gp-led ${isSelOn ? "on" : ""}" style="width:7px;height:7px;pointer-events:none;"></span>
+                <span>${isSelOn ? "ACTIVO" : "BYPASS"}</span>
+              </span>
+            </div>
+            <div class="mv-gp-knobs-rack">${knobCards}</div>
+          </div>
         </div>
       `;
 
-      wrap.querySelectorAll("[data-bbblk]").forEach((b) => b.onclick = () => {
+      const toggleBlk = (id) => {
         haptic();
-        const id = Number(b.dataset.bbblk);
-        if (bb.selectedBlk === id) {
-          bb.states[id] = !bb.states[id];
-          bbSendLiveParam(blocks[id].stateAddr, [bb.states[id] ? 1 : 0]);
-        } else {
-          bb.selectedBlk = id;
+        bb.states[id] = !bb.states[id];
+        const bObj = blocks[id];
+        if (bObj && (prof.proto === "kptpro" || prof.proto === "blackbox")) {
+          bbSendLiveParam(bObj.stateAddr, [bb.states[id] ? 1 : 0]);
+        } else if (bObj && MVAVE.bleConnected) {
+          bbSendLiveParam(bObj.stateAddr, [bb.states[id] ? 1 : 0]);
         }
         renderMvToneEditor();
+      };
+
+      wrap.querySelectorAll("[data-bbled]").forEach((led) => led.onclick = (e) => {
+        e.stopPropagation();
+        toggleBlk(Number(led.dataset.bbled));
       });
-      wrap.querySelector("#bbBlkToggle")?.addEventListener("click", () => {
+      wrap.querySelectorAll("[data-bbmv]").forEach((mv) => mv.onclick = (e) => {
+        e.stopPropagation();
+        const id = Number(mv.dataset.bbmv);
+        const delta = Number(mv.dataset.dir) || 0;
+        const i = bb.chain.indexOf(id);
+        const j = i + delta;
+        if (i < 0 || j < 0 || j >= nBlks) return;
+        const tmp = bb.chain[i]; bb.chain[i] = bb.chain[j]; bb.chain[j] = tmp;
+        const wireChain = layout.chainLen === 7 && nBlks === 6 ? [...bb.chain, 6] : bb.chain;
+        bbSendLiveParam(0x02, wireChain);
         haptic();
-        bb.states[selBlk.id] = !bb.states[selBlk.id];
-        bbSendLiveParam(selBlk.stateAddr, [bb.states[selBlk.id] ? 1 : 0]);
         renderMvToneEditor();
       });
+      wrap.querySelectorAll("[data-bbblk]").forEach((tile) => tile.onclick = (e) => {
+        if (e.target.closest("button")) return;
+        haptic();
+        const id = Number(tile.dataset.bbblk);
+        if (bb.selectedBlk === id) toggleBlk(id);
+        else { bb.selectedBlk = id; renderMvToneEditor(); }
+      });
+      wrap.querySelector("#bbBlkToggle")?.addEventListener("click", () => toggleBlk(selBlk.id));
+      wrap.querySelector("#bbPedalShowcase")?.addEventListener("click", () => toggleBlk(selBlk.id));
       wrap.querySelector("#bbModelSel")?.addEventListener("change", (e) => {
         const m = Number(e.target.value) || 0;
         bb.models[selBlk.id] = m;
         bbSendLiveParam(selBlk.modelAddr, [m & 0xFF]);
         renderMvToneEditor();
       });
-      const moveChain = (delta) => {
-        const i = bb.chain.indexOf(selBlk.id);
-        const j = i + delta;
-        if (i < 0 || j < 0 || j >= 6) return;
-        const tmp = bb.chain[i]; bb.chain[i] = bb.chain[j]; bb.chain[j] = tmp;
-        const wireChain = layout.chainLen === 7 ? [...bb.chain, 6] : bb.chain;
-        bbSendLiveParam(0x02, wireChain);
-        haptic();
-        renderMvToneEditor();
-      };
-      wrap.querySelector("#bbMoveLeft")?.addEventListener("click", () => moveChain(-1));
-      wrap.querySelector("#bbMoveRight")?.addEventListener("click", () => moveChain(1));
       bindMvRotaryKnobs(wrap, (kkey, val) => {
         const kIdx = Number(kkey);
         bb.knobs[selBlk.id][kIdx] = val;
         mvSendKnobThrottled(selBlk.knobBase + kIdx * 2, val);
         return String(val);
       });
+      wrap.querySelector(".mv-gp-tile.selected")?.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
       return;
     }
 
-    // MODE B: TANK-G / TANK-B (OFFICIAL M-EFCS LAYOUT + 21-BYTE ENGINE)
+    // MODE B: TANK-G / TANK-B (21-BYTE FLASH ENGINE + GP-200 HARDWARE STUDIO UI)
     if (prof.proto === "tankg") {
       const slot = Math.max(0, Math.min(35, MVAVE.slot));
       const rec = MVAVE.tgBank[slot] || new Uint8Array(21);
@@ -5785,15 +5965,15 @@
       }
 
       const tgChain = [
-        { id: "gate", label: "FX",  on: rec[4] > 0,  togIdx: -1 },
-        { id: "amp",  label: "AMP", on: !!rec[0],    togIdx: 0 },
-        { id: "dly",  label: "DLY", on: !!rec[2],    togIdx: 2 },
-        { id: "rev",  label: "REV", on: !!rec[3],    togIdx: 3 },
-        { id: "mod",  label: "MOD", on: !!rec[1],    togIdx: 1 },
-        { id: "cab",  label: "CAB", on: rec[17] > 0, togIdx: -1 },
+        { id: "gate", label: "NR",  name: "Noise Gate", on: rec[4] > 0,  togIdx: -1 },
+        { id: "amp",  label: "AMP", name: (ampNames[rec[5]] || "Amp").replace(/^\d+\.\s*/, ""), on: !!rec[0], togIdx: 0 },
+        { id: "mod",  label: "MOD", name: modType, on: !!rec[1], togIdx: 1 },
+        { id: "dly",  label: "DLY", name: dlyType, on: !!rec[2], togIdx: 2 },
+        { id: "rev",  label: "REV", name: rvbType, on: !!rec[3], togIdx: 3 },
+        { id: "cab",  label: "CAB", name: (TG_CABS[rec[17]] || "CAB").replace(/^\d+\.\s*/, ""), on: rec[17] > 0, togIdx: -1 },
       ];
       const sel = tgChain.find((b) => b.id === MVAVE.tgSelectedBlk) || tgChain[1];
-      const deckC = MV_BLK_COLORS[sel.id] || "#10b981";
+      const deckC = MV_BLK_COLORS[sel.id] || "#ef4444";
 
       const ringCard = (idx, lbl) => `
         <div class="mv-kcell" data-kkey="${idx}" data-kmax="127" data-kval="${rec[idx]}" style="--deck-c:${deckC};">
@@ -5801,22 +5981,17 @@
           <span class="mv-kcell-lbl">${esc(lbl)}</span>
         </div>`;
 
-      let headSelect = `<span style="flex:1;font-weight:700;font-size:13.5px;color:#e2e8f0;">${sel.id === "gate" ? "Noise Gate" : (sel.id === "mod" ? modType : (sel.id === "dly" ? dlyType : rvbType))}</span>`;
-      let bodyHtml = "";
+      let headSelect = `<span style="flex:1;font-weight:700;font-size:13.5px;color:#e2e8f0;">${esc(sel.name)}</span>`;
+      let knobsHtml = "";
+      let extraHtml = "";
       if (sel.id === "gate") {
-        bodyHtml = `<div class="mv-knobs-grid">${ringCard(4, "Gate")}</div>`;
+        knobsHtml = ringCard(4, "Gate");
       } else if (sel.id === "amp") {
-        headSelect = `<select class="os-select" id="tgAmpSel" style="flex:1;min-width:0;padding:8px 10px;background:#181e2c;border-color:rgba(255,255,255,0.1);font-weight:700;font-size:13px;">
+        headSelect = `<select class="os-select" id="tgAmpSel" style="flex:1;min-width:0;padding:8px 10px;background:#141821;border-color:rgba(255,255,255,0.1);font-weight:700;font-size:13px;">
           ${ampNames.map((n, i) => `<option value="${i}" ${rec[5] === i ? "selected" : ""}>${esc(n.replace(/^\d+\.\s*/, ""))}</option>`).join("")}
         </select>`;
-        bodyHtml = `
-          <div class="mv-knobs-grid">
-            ${ringCard(6, "Gain")}
-            ${ringCard(10, "Level")}
-            ${ringCard(9, "Bass")}
-            ${ringCard(8, "Mid")}
-            ${ringCard(7, "Treble")}
-          </div>
+        knobsHtml = ringCard(6, "Gain") + ringCard(10, "Level") + ringCard(9, "Bass") + ringCard(8, "Mid") + ringCard(7, "Treble");
+        extraHtml = `
           <div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:9px;">
             <div class="os-muted" style="font-size:11px;margin-bottom:6px;">LED Footswitch</div>
             <div class="os-mv-led-row">
@@ -5827,43 +6002,72 @@
             </div>
           </div>`;
       } else if (sel.id === "mod") {
-        bodyHtml = `<div class="mv-knobs-grid">${ringCard(11, modType)}${ringCard(12, "Speed")}</div>`;
+        knobsHtml = ringCard(11, modType) + ringCard(12, "Speed");
       } else if (sel.id === "dly") {
-        bodyHtml = `<div class="mv-knobs-grid">${ringCard(13, dlyType)}${ringCard(14, "Time")}</div>`;
+        knobsHtml = ringCard(13, dlyType) + ringCard(14, "Time");
       } else if (sel.id === "rev") {
-        bodyHtml = `<div class="mv-knobs-grid">${ringCard(15, rvbType)}${ringCard(16, "Mix")}</div>`;
+        knobsHtml = ringCard(15, rvbType) + ringCard(16, "Mix");
       } else if (sel.id === "cab") {
-        headSelect = `<select class="os-select" id="tgCabSel" style="flex:1;min-width:0;padding:8px 10px;background:#181e2c;border-color:rgba(255,255,255,0.1);font-weight:700;font-size:13px;">
+        headSelect = `<select class="os-select" id="tgCabSel" style="flex:1;min-width:0;padding:8px 10px;background:#141821;border-color:rgba(255,255,255,0.1);font-weight:700;font-size:13px;">
           ${TG_CABS.map((n, i) => `<option value="${i}" ${rec[17] === i ? "selected" : ""}>${esc(n.replace(/^\d+\.\s*/, ""))}</option>`).join("")}
         </select>`;
-        bodyHtml = `<div class="os-muted" style="font-size:12px;">Gabinete IR interno (${esc(TG_CABS[rec[17]] || "")}).</div>`;
+        knobsHtml = `<div class="os-muted" style="font-size:12px;grid-column:1/-1;padding:8px 4px;">Gabinete IR interno (${esc(sel.name)}).</div>`;
       }
 
+      const activeCnt = tgChain.filter((b) => b.on).length;
       wrap.innerHTML = `
-        <div class="mv-chain-wrap">
-          <div class="mv-chain-grid">
+        <div class="mv-gp-chain-shell">
+          <div class="mv-gp-chain-meta">
+            <span class="mv-gp-chain-badge">
+              <span>SIGNAL CHAIN</span>
+              <span class="mv-gp-chain-count">${activeCnt}/6 ON</span>
+            </span>
+            <span class="os-muted" style="font-family:var(--mono);font-size:10px;">${esc(prof.name)} · 6 bloques · Fija</span>
+          </div>
+          <div class="mv-gp-chain-scroll">
             ${tgChain.map((blk) => {
-              const bc = MV_BLK_COLORS[blk.id] || "#10b981";
+              const bc = MV_BLK_COLORS[blk.id] || "#ef4444";
               return `
-                <button type="button" class="mv-node ${blk.on ? "on" : ""} ${sel.id === blk.id ? "selected" : ""}" data-tgblk="${blk.id}" style="--blk-c:${bc};">
-                  <span class="mv-node-box">${MV_BLK_ICONS[blk.id] || ""}</span>
-                  <span class="mv-node-lbl">${blk.label}</span>
-                </button>`;
+                <div class="mv-gp-tile ${blk.on ? "on" : ""} ${sel.id === blk.id ? "selected" : ""}" data-tgblk="${blk.id}" style="--blk-c:${bc};">
+                  <div class="mv-gp-tile-top">
+                    <span class="mv-gp-fam">${blk.label}</span>
+                    <button type="button" class="mv-gp-led ${blk.on ? "on" : ""}" data-tgledbtn="${blk.id}" aria-label="Activar ${blk.label}"></button>
+                  </div>
+                  <div class="mv-gp-art">${mvPedalArtSvg(blk.id, blk.name)}</div>
+                  <div class="mv-gp-name">${esc(blk.name)}</div>
+                </div>`;
             }).join("")}
           </div>
         </div>
-        <div class="mv-deck" style="--deck-c:${deckC};">
-          <div class="mv-deck-head">
-            <span class="mv-deck-ico">${MV_BLK_ICONS[sel.id] || ""}</span>
-            <span class="mv-deck-code">${sel.label}</span>
+        <div class="mv-gp-inspector" style="--deck-c:${deckC};">
+          <div class="mv-gp-insp-head">
+            <span class="mv-gp-fam-pill" style="${sel.on ? `background:${deckC};color:#090b0f;` : ""}">${sel.label}</span>
             ${headSelect}
             ${sel.togIdx >= 0 ? `<button type="button" class="os-switch ${sel.on ? "on" : ""}" id="tgBlkToggle" style="${sel.on ? `background:${deckC};` : ""}"></button>` : ""}
           </div>
-          ${bodyHtml}
+          <div class="mv-gp-insp-body">
+            <div class="mv-gp-showcase ${sel.on ? "on" : ""}" id="tgPedalShowcase">
+              <div class="mv-gp-hero-svg">${mvPedalArtSvg(sel.id, sel.name)}</div>
+              <span class="mv-gp-stomp-hint">
+                <span class="mv-gp-led ${sel.on ? "on" : ""}" style="width:7px;height:7px;pointer-events:none;"></span>
+                <span>${sel.on ? "ACTIVO" : "BYPASS"}</span>
+              </span>
+            </div>
+            <div class="mv-gp-knobs-rack">${knobsHtml}</div>
+          </div>
+          ${extraHtml}
         </div>
       `;
 
-      wrap.querySelectorAll("[data-tgblk]").forEach((b) => b.onclick = () => {
+      wrap.querySelectorAll("[data-tgledbtn]").forEach((led) => led.onclick = (e) => {
+        e.stopPropagation();
+        const blk = tgChain.find((x) => x.id === led.dataset.tgledbtn);
+        if (blk && blk.togIdx >= 0) {
+          haptic(); rec[blk.togIdx] = rec[blk.togIdx] ? 0 : 1; MVAVE.tgDirty = true; renderMvaveUi();
+        }
+      });
+      wrap.querySelectorAll("[data-tgblk]").forEach((b) => b.onclick = (e) => {
+        if (e.target.closest("button")) return;
         haptic();
         const id = b.dataset.tgblk;
         const blk = tgChain.find((x) => x.id === id);
@@ -5873,6 +6077,10 @@
         renderMvaveUi();
       });
       wrap.querySelector("#tgBlkToggle")?.addEventListener("click", () => {
+        if (sel.togIdx < 0) return;
+        haptic(); rec[sel.togIdx] = rec[sel.togIdx] ? 0 : 1; MVAVE.tgDirty = true; renderMvaveUi();
+      });
+      wrap.querySelector("#tgPedalShowcase")?.addEventListener("click", () => {
         if (sel.togIdx < 0) return;
         haptic(); rec[sel.togIdx] = rec[sel.togIdx] ? 0 : 1; MVAVE.tgDirty = true; renderMvaveUi();
       });
@@ -5892,13 +6100,37 @@
       return;
     }
 
-    // MODE C: CHOCOLATE / BLE-MIDI
+    // MODE C: CHOCOLATE / BLE-MIDI (GP-200 HARDWARE FOOTSWITCH DECK)
     if (volWrap) volWrap.innerHTML = "";
+    const baseBank = Math.floor(MVAVE.slot / 4) * 4;
     wrap.innerHTML = `
-      <div class="mv-chain-wrap" style="text-align:center;padding:18px 14px;">
-        <strong style="font-size:15px;color:#f8fafc;">M-VAVE Chocolate / Footswitch BLE-MIDI</strong>
-        <p class="os-muted" style="margin:6px 0 0;font-size:12.5px;">Conectalo arriba tocando <strong>BLE</strong> y entrá a <strong>Settings</strong> para probar los footswitches y monitorear mensajes MIDI.</p>
+      <div class="mv-gp-chain-shell">
+        <div class="mv-gp-chain-meta">
+          <span class="mv-gp-chain-badge">
+            <span>MIDI FOOTSWITCH DECK</span>
+            <span class="mv-gp-chain-count">BANCO ${Math.floor(MVAVE.slot / 4) + 1}</span>
+          </span>
+          <span class="os-muted" style="font-family:var(--mono);font-size:10px;">Chocolate · 4 pulsadores</span>
+        </div>
+        <div class="mv-gp-fs-grid">
+          ${["A", "B", "C", "D"].map((ltr, i) => {
+            const pc = baseBank + i;
+            const act = MVAVE.slot === pc;
+            return `
+              <button type="button" class="mv-gp-fs-pad ${act ? "active" : ""}" data-chocpc="${pc}">
+                <span class="mv-gp-fs-led"></span>
+                <span class="mv-gp-fs-ring"></span>
+                <strong style="font-family:var(--mono);font-size:13px;">${ltr}</strong>
+                <span class="os-muted" style="font-family:var(--mono);font-size:10px;">PC #${pc}</span>
+              </button>`;
+          }).join("")}
+        </div>
       </div>`;
+    wrap.querySelectorAll("[data-chocpc]").forEach((b) => b.onclick = () => {
+      haptic();
+      mvaveSelectSlot(Number(b.dataset.chocpc), false);
+      renderMvaveUi();
+    });
   }
 
   function renderMvaveUi() {
@@ -5931,7 +6163,10 @@
     if ($("mvOledCode")) $("mvOledCode").textContent = slotCode;
     const presetName = prof.proto === "tankg"
       ? (TG_FACTORY_NAMES[MVAVE.slot] || `Preset ${slotCode}`)
-      : (mvIsBbFamily(prof) ? (BB_MODELS.amp[MVAVE.bb.models[1] || 0] || `Preset ${slotCode}`).replace(/^\d+\.\s*/, "") : `MIDI PC #${MVAVE.slot}`);
+      : (mvIsBbFamily(prof) ? (() => {
+          const ampIdx = Math.max(0, mvBbLayout(prof).blocks.findIndex((b) => b.key === "amp"));
+          return (BB_MODELS.amp[MVAVE.bb.models[ampIdx] || 0] || `Preset ${slotCode}`).replace(/^\d+\.\s*/, "");
+        })() : `MIDI PC #${MVAVE.slot}`);
     $("mvActivePresetLbl").textContent = presetName;
     $("mvBtnSaveFlash")?.classList.toggle("dirty", !!MVAVE.tgDirty);
 
@@ -6585,6 +6820,7 @@
       $("obSwGp200").classList.toggle("on", !!prefs.gp200Enabled);
     } else if (s === 3) {
       $("obSwDark").classList.toggle("on", !!prefs.darkMode);
+      $("obSwGlass")?.classList.toggle("on", !!prefs.glassMode);
       $("obAccentGrid").innerHTML = ACCENTS.map((t) => `
         <button type="button" class="os-swatch ${prefs.accent === t.id ? "active" : ""}" data-obacc="${t.id}">
           <span class="os-swatch-dot" style="background:${t.dot};"></span>
@@ -6715,6 +6951,7 @@
   $("obSwMvave")?.addEventListener("click", () => { prefs.mvaveEnabled = !prefs.mvaveEnabled; applyPrefs(); haptic(); renderOnboardingStep(false); });
   $("obSwGp200")?.addEventListener("click", () => { prefs.gp200Enabled = !prefs.gp200Enabled; applyPrefs(); haptic(); renderOnboardingStep(false); });
   $("obSwDark")?.addEventListener("click", () => { prefs.darkMode = !prefs.darkMode; applyPrefs(); haptic(); renderOnboardingStep(false); });
+  $("obSwGlass")?.addEventListener("click", () => { prefs.glassMode = !prefs.glassMode; applyPrefs(); haptic(); renderOnboardingStep(false); });
   $("obChordStyleSeg")?.querySelectorAll("[data-obcs]").forEach((b) => b.onclick = () => {
     prefs.chordStyle = b.dataset.obcs; applyPrefs(); haptic(); renderOnboardingStep(false);
   });
