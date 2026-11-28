@@ -884,6 +884,134 @@ body.light-mode .os-msg-quote { background: rgba(15, 23, 42, 0.06); }
 }
 .os-poll-opt > span { position: relative; z-index: 1; }
 
+/* ==================== 1-SECOND ONSTAGE SPLASH SCREEN & AUTH GATE ==================== */
+.os-splash {
+  position: fixed; inset: 0; z-index: 9999; background: #08090e;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 0.34s ease, visibility 0.34s ease;
+}
+.os-splash.done { opacity: 0; visibility: hidden; pointer-events: none; }
+.os-splash-lockup {
+  display: inline-flex; align-items: center; gap: 14px;
+  animation: osSplashIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.os-splash-lockup img {
+  width: 54px; height: 54px; border-radius: 15px;
+  box-shadow: 0 12px 32px rgba(53, 91, 255, 0.42);
+}
+.os-splash-title {
+  font-size: 28px; font-weight: 800; letter-spacing: -0.03em; color: #f8fafc;
+}
+@keyframes osSplashIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.os-auth-gate {
+  position: fixed; inset: 0; z-index: 9500; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 24px 20px; overflow-y: auto;
+}
+.os-auth-card {
+  width: min(400px, 100%); display: flex; flex-direction: column; gap: 13px;
+  background: var(--s1); border: 1px solid var(--border); border-radius: 22px;
+  padding: 22px 18px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+}
+.os-google-btn {
+  width: 100%; height: 48px; border-radius: 14px; border: 1px solid var(--border);
+  background: #ffffff; color: #111827; font-weight: 800; font-size: 14.5px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  cursor: pointer; transition: transform 0.12s;
+}
+.os-google-btn:active { transform: scale(0.98); }
+
+/* ==================== OPTIONAL MODULES: PADS AMBIENTALES & M-VAVE / M-EFCS ==================== */
+.os-rig-card.rig-pads {
+  background: linear-gradient(135deg, #121426 0%, #1d183b 55%, #111f2e 100%);
+  border-color: rgba(139, 92, 246, 0.36);
+}
+.os-rig-card.rig-pads .os-rig-icon {
+  background: rgba(139, 92, 246, 0.18); border-color: rgba(139, 92, 246, 0.4); color: #a78bfa;
+}
+.os-rig-card.rig-pads .os-rig-led { background: #a78bfa; box-shadow: 0 0 10px #a78bfa; }
+.os-rig-card.rig-mvave {
+  background: linear-gradient(135deg, #0f1b1a 0%, #102a29 55%, #101c28 100%);
+  border-color: rgba(16, 185, 129, 0.36);
+}
+.os-rig-card.rig-mvave .os-rig-icon {
+  background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.38); color: #34d399;
+}
+.os-rig-card.rig-mvave .os-rig-led { background: #10b981; box-shadow: 0 0 10px #10b981; }
+
+.os-pad-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(139, 92, 246, 0.42);
+  background: rgba(139, 92, 246, 0.16); color: #c4b5fd;
+  font-size: 11.5px; font-weight: 800; font-family: var(--mono); cursor: pointer;
+}
+.os-pad-pill.playing {
+  background: #7c3aed; color: #fff; border-color: #a78bfa;
+  box-shadow: 0 0 14px rgba(124, 58, 237, 0.55);
+}
+.os-mv-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(16, 185, 129, 0.42);
+  background: rgba(16, 185, 129, 0.14); color: #6ee7b7;
+  font-size: 11.5px; font-weight: 800; font-family: var(--mono); cursor: pointer;
+}
+
+.os-pad-hero {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 16px; border-radius: 18px;
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.18), rgba(59, 130, 246, 0.12));
+  border: 1px solid rgba(139, 92, 246, 0.35);
+}
+.os-pad-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px;
+}
+.os-pad-btn {
+  height: 62px; border-radius: 16px; border: 1.5px solid var(--border);
+  background: var(--s1); color: var(--fg); font-family: var(--mono);
+  font-size: 18px; font-weight: 900; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  transition: transform 0.12s, background 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.os-pad-btn:active { transform: scale(0.94); }
+.os-pad-btn.playing {
+  background: linear-gradient(135deg, #7c3aed, #3b82f6);
+  border-color: #c4b5fd; color: #fff;
+  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.45);
+}
+.os-slider-row {
+  display: flex; flex-direction: column; gap: 5px;
+}
+.os-slider {
+  width: 100%; accent-color: var(--accent); height: 6px; cursor: pointer;
+}
+.os-mv-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+}
+.os-mv-slot {
+  height: 52px; border-radius: 13px; border: 1.5px solid var(--border);
+  background: var(--s1); color: var(--fg); font-family: var(--mono);
+  font-size: 13px; font-weight: 800; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.os-mv-slot.active {
+  background: rgba(16, 185, 129, 0.22); border-color: #10b981; color: #34d399;
+}
+.os-mv-fx {
+  padding: 10px 6px; border-radius: 12px; border: 1.5px solid var(--border);
+  background: var(--s1); color: var(--muted); font-family: var(--mono);
+  font-size: 11px; font-weight: 900; cursor: pointer; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.os-mv-fx.on {
+  background: rgba(16, 185, 129, 0.16); border-color: #10b981; color: #ecfdf5;
+}
+.os-mv-fx-led { width: 7px; height: 7px; border-radius: 50%; background: var(--s3); }
+.os-mv-fx.on .os-mv-fx-led { background: #10b981; box-shadow: 0 0 8px #10b981; }
+
 /* FLOATING ANNOTATION / LIVE BAR AT BOTTOM OF SONG VIEWER */
 .os-annot-dock {
   position: fixed; left: 50%; transform: translateX(-50%);
@@ -1035,6 +1163,42 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 </style>
 </head>
 <body data-accent="onstage-blue">
+  <!-- ==================== 1-SECOND ONSTAGE-STYLE SPLASH SCREEN ==================== -->
+  <div class="os-splash" id="osSplash">
+    <div class="os-splash-lockup">
+      <img src="icon.svg" alt="Live Stage">
+      <span class="os-splash-title">Live Stage</span>
+    </div>
+  </div>
+
+  <!-- ==================== ACCOUNT SYNC GATE (GOOGLE / FIREBASE) ==================== -->
+  <div class="os-auth-gate hidden" id="ovAuthGate">
+    <div class="os-auth-card">
+      <div class="os-row" style="justify-content:center;gap:12px;margin-bottom:4px;">
+        <img src="icon.svg" alt="Live Stage" style="width:44px;height:44px;border-radius:13px;">
+        <div>
+          <strong style="font-size:21px;display:block;line-height:1.1;">Live Stage</strong>
+          <span class="os-muted" style="font-size:12px;">Tu banda y repertorio en la nube</span>
+        </div>
+      </div>
+      <div class="os-muted" style="text-align:center;font-size:13px;line-height:1.45;">
+        Iniciá sesión con tu cuenta para mantener sincronizadas tus canciones, setlists, grupos y perfil en todos tus dispositivos.
+      </div>
+      <button type="button" class="os-google-btn" id="agGoogleBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>
+        <span>Continuar con Google</span>
+      </button>
+      <div class="os-muted" style="text-align:center;font-size:11.5px;">o con tu correo de Google y contraseña</div>
+      <input type="email" class="os-input" id="agEmail" placeholder="Tu correo (ej: tu@gmail.com)">
+      <input type="password" class="os-input" id="agPass" placeholder="Contraseña (mín. 6 caracteres)">
+      <div class="os-row" style="gap:8px;">
+        <button type="button" class="os-btn os-btn-primary" id="agSignIn" style="flex:1;height:44px;">Entrar</button>
+        <button type="button" class="os-btn" id="agSignUp" style="flex:1;height:44px;">Crear cuenta</button>
+      </div>
+      <button type="button" id="agSkipBtn" style="background:transparent;border:none;color:var(--muted);font-size:12px;cursor:pointer;padding:4px;">Continuar sin cuenta por ahora (modo local)</button>
+    </div>
+  </div>
+
   <div class="os-app">
     <main class="os-main" id="osMainScroll">
 
@@ -1105,7 +1269,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
           </button>
         </div>
 
-        <!-- Optional Hardware Rig Card (Visible only when Valeton GP-200 is enabled in Ajustes -> Conexiones -> Pedales y Equipos) -->
+        <!-- Optional Hardware & Audio Modules (Visible only when enabled in Ajustes -> Conexiones -> Equipos y Módulos) -->
         <div class="os-rig-card hidden" id="homeGp200Card">
           <div class="os-row" style="gap:12px;min-width:0;">
             <div class="os-rig-icon">
@@ -1120,6 +1284,38 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
             </div>
           </div>
           <span style="padding:7px 12px;border-radius:999px;background:rgba(255,255,255,0.12);color:#fff;font-size:12px;font-weight:700;flex-shrink:0;">Abrir ›</span>
+        </div>
+
+        <div class="os-rig-card rig-mvave hidden" id="homeMvaveCard">
+          <div class="os-row" style="gap:12px;min-width:0;">
+            <div class="os-rig-icon">
+              <svg class="os-ico" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><circle cx="6.5" cy="12" r="1.4"/><circle cx="10.2" cy="12" r="1.4"/><circle cx="13.8" cy="12" r="1.4"/><circle cx="17.5" cy="12" r="1.4"/></svg>
+            </div>
+            <div style="min-width:0;">
+              <div class="os-row" style="gap:7px;">
+                <span class="os-rig-led"></span>
+                <strong style="font-size:15.5px;color:#fff;">M-VAVE / M-EFCS</strong>
+              </div>
+              <div id="homeMvaveSub" style="font-size:12px;color:#99b5ae;margin-top:2px;">Tank-G · Blackbox · Chocolate · USB-MIDI</div>
+            </div>
+          </div>
+          <span style="padding:7px 12px;border-radius:999px;background:rgba(255,255,255,0.12);color:#fff;font-size:12px;font-weight:700;flex-shrink:0;">Abrir ›</span>
+        </div>
+
+        <div class="os-rig-card rig-pads hidden" id="homePadsCard">
+          <div class="os-row" style="gap:12px;min-width:0;">
+            <div class="os-rig-icon">
+              <svg class="os-ico" viewBox="0 0 24 24"><path d="M2 12h3l2-6 3 12 3-9 2.5 5 2-2H22"/></svg>
+            </div>
+            <div style="min-width:0;">
+              <div class="os-row" style="gap:7px;">
+                <span class="os-rig-led"></span>
+                <strong style="font-size:15.5px;color:#fff;">Pads Ambientales</strong>
+              </div>
+              <div id="homePadsSub" style="font-size:12px;color:#b2acd4;margin-top:2px;">12 tonalidades · 6 atmósferas worship</div>
+            </div>
+          </div>
+          <span id="homePadsBadge" style="padding:7px 12px;border-radius:999px;background:rgba(255,255,255,0.12);color:#fff;font-size:12px;font-weight:700;flex-shrink:0;">Abrir ›</span>
         </div>
 
         <div class="os-sec-lbl">Próximos</div>
@@ -1451,9 +1647,11 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
             <svg class="os-ico" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
           </button>
         </div>
-        <div class="os-row hidden" id="svGpRow" style="margin-top:8px;">
-          <button type="button" class="os-gp-pill" id="svGpChip"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2.2"/></svg> <span>GP-200: Sin preset</span></button>
-          <button type="button" class="os-btn os-btn-sm" id="svGpOpenEd" style="padding:4px 10px;min-height:28px;font-size:11.5px;">Abrir Editor</button>
+        <div class="os-row hidden" id="svGpRow" style="margin-top:8px;flex-wrap:wrap;gap:6px;">
+          <button type="button" class="os-gp-pill hidden" id="svGpChip"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2.2"/></svg> <span>GP-200: Sin preset</span></button>
+          <button type="button" class="os-btn os-btn-sm hidden" id="svGpOpenEd" style="padding:4px 10px;min-height:28px;font-size:11.5px;">Editor GP-200</button>
+          <button type="button" class="os-mv-pill hidden" id="svMvaveChip"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="8" cy="12" r="1.4"/><circle cx="16" cy="12" r="1.4"/></svg> <span>M-VAVE</span></button>
+          <button type="button" class="os-pad-pill hidden" id="svPadChip"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M2 12h3l2-6 3 12 3-9 2.5 5 2-2H22"/></svg> <span id="svPadChipLbl">Pad: G</span></button>
         </div>
       </div>
 
@@ -1814,14 +2012,14 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       </div>
     </div>
     <div class="os-ov-body">
-      <div class="os-sec-lbl">Pedales y Equipos</div>
+      <div class="os-sec-lbl">Equipos y Módulos Opcionales</div>
       <div class="os-group">
         <div class="os-row-item" style="cursor:default;">
           <span class="os-row-left">
             <svg class="os-ico" style="color:#f87171;" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="7" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="17" cy="12" r="1.4"/></svg>
             <span>
               <span style="display:block;font-weight:700;">Valeton GP-200</span>
-              <span class="os-muted" style="font-size:12px;">Muestra el acceso al Editor GP-200 en Inicio y presets por canción</span>
+              <span class="os-muted" style="font-size:12px;">Muestra el Editor GP-200 en Inicio y presets por canción</span>
             </span>
           </span>
           <button type="button" class="os-switch" id="swGp200Rig" aria-label="Activar Valeton GP-200"></button>
@@ -1830,6 +2028,42 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
           <span class="os-row-left">
             <svg class="os-ico" style="color:var(--accent);" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2"/></svg>
             <span>Abrir Editor GP-200 ahora</span>
+          </span>
+          <span class="os-row-right">›</span>
+        </button>
+
+        <div class="os-row-item" style="cursor:default;">
+          <span class="os-row-left">
+            <svg class="os-ico" style="color:#34d399;" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><circle cx="6.5" cy="12" r="1.3"/><circle cx="10.2" cy="12" r="1.3"/><circle cx="13.8" cy="12" r="1.3"/><circle cx="17.5" cy="12" r="1.3"/></svg>
+            <span>
+              <span style="display:block;font-weight:700;">M-VAVE / M-EFCS</span>
+              <span class="os-muted" style="font-size:12px;">Tank-G, Blackbox, Chocolate, Cube Baby (USB-MIDI y control manos libres)</span>
+            </span>
+          </span>
+          <button type="button" class="os-switch" id="swMvaveRig" aria-label="Activar M-VAVE"></button>
+        </div>
+        <button type="button" class="os-row-item hidden" id="cnBtnOpenMvave">
+          <span class="os-row-left">
+            <svg class="os-ico" style="color:#34d399;" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="6" y1="12" x2="18" y2="12"/></svg>
+            <span>Abrir Control M-VAVE / M-EFCS</span>
+          </span>
+          <span class="os-row-right">›</span>
+        </button>
+
+        <div class="os-row-item" style="cursor:default;">
+          <span class="os-row-left">
+            <svg class="os-ico" style="color:#a78bfa;" viewBox="0 0 24 24"><path d="M2 12h3l2-6 3 12 3-9 2.5 5 2-2H22"/></svg>
+            <span>
+              <span style="display:block;font-weight:700;">Pads y Sonidos Ambientales</span>
+              <span class="os-muted" style="font-size:12px;">Sintetizador worship de 12 tonalidades con crossfade y control por canción</span>
+            </span>
+          </span>
+          <button type="button" class="os-switch" id="swPadsRig" aria-label="Activar Pads Ambientales"></button>
+        </div>
+        <button type="button" class="os-row-item hidden" id="cnBtnOpenPads">
+          <span class="os-row-left">
+            <svg class="os-ico" style="color:#a78bfa;" viewBox="0 0 24 24"><path d="M2 12h3l2-6 3 12 3-9 2.5 5 2-2H22"/></svg>
+            <span>Abrir Pads Ambientales ahora</span>
           </span>
           <span class="os-row-right">›</span>
         </button>
@@ -1885,6 +2119,130 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   <!-- ==================== FULLSCREEN EMBEDDED VALETON GP-200 EDITOR (UNIFIED LIVE STUDIO) ==================== -->
   <div class="os-overlay hidden" id="ovGp200Editor" style="z-index:110;max-width:100%;">
     <iframe id="gp200EditorFrame" class="os-iframe-full" allow="microphone; midi"></iframe>
+  </div>
+
+  <!-- ==================== FULLSCREEN OVERLAY: PADS & SONIDOS AMBIENTALES ==================== -->
+  <div class="os-overlay hidden" id="ovPads" style="z-index:97;">
+    <div class="os-ov-head">
+      <div class="os-row" style="gap:8px;">
+        <button type="button" class="os-circle-btn" id="padBtnBack" style="background:transparent;">
+          <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <strong style="font-size:17px;">Pads y Ambientes</strong>
+      </div>
+      <button type="button" class="os-btn os-btn-danger os-btn-sm hidden" id="padBtnStopTop">Detener</button>
+    </div>
+    <div class="os-ov-body">
+      <div class="os-pad-hero">
+        <div>
+          <span class="os-muted" style="font-family:var(--mono);font-size:10.5px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;">ATMÓSFERA ACTIVA</span>
+          <strong id="padStatusTitle" style="display:block;font-size:21px;margin-top:2px;">En silencio</strong>
+          <span id="padStatusSub" class="os-muted" style="font-size:12.5px;">Tocá una tonalidad para iniciar el pad con fade suave</span>
+        </div>
+        <button type="button" class="os-circle-btn" id="padPlayStopBtn" style="width:48px;height:48px;background:var(--accent);color:var(--accent-ink);">
+          <svg class="os-ico" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        </button>
+      </div>
+
+      <div class="os-sec-lbl">Textura ambiental</div>
+      <div class="sb-mode-row" id="padVoiceRow"></div>
+
+      <div class="os-sec-lbl">Tonalidades (Crossfade suave)</div>
+      <div class="os-pad-grid" id="padKeyGrid"></div>
+
+      <div class="os-card" style="gap:12px;">
+        <div class="os-slider-row">
+          <div class="os-between"><span style="font-size:13px;font-weight:700;">Volumen</span><span id="padVolVal" class="os-muted" style="font-family:var(--mono);font-size:12px;">75%</span></div>
+          <input type="range" class="os-slider" id="padVolSlider" min="5" max="100" value="75">
+        </div>
+        <div class="os-slider-row">
+          <div class="os-between"><span style="font-size:13px;font-weight:700;">Brillo (Filtro)</span><span id="padToneVal" class="os-muted" style="font-family:var(--mono);font-size:12px;">1200 Hz</span></div>
+          <input type="range" class="os-slider" id="padToneSlider" min="250" max="4200" value="1200">
+        </div>
+        <div class="os-slider-row">
+          <div class="os-between"><span style="font-size:13px;font-weight:700;">Shimmer / Aire</span><span id="padShimVal" class="os-muted" style="font-family:var(--mono);font-size:12px;">45%</span></div>
+          <input type="range" class="os-slider" id="padShimSlider" min="0" max="100" value="45">
+        </div>
+        <div class="os-slider-row">
+          <div class="os-between"><span style="font-size:13px;font-weight:700;">Transición (Crossfade)</span><span id="padFadeVal" class="os-muted" style="font-family:var(--mono);font-size:12px;">2.5 s</span></div>
+          <input type="range" class="os-slider" id="padFadeSlider" min="10" max="50" value="25">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN OVERLAY: M-VAVE / M-EFCS USB-MIDI STUDIO ==================== -->
+  <div class="os-overlay hidden" id="ovMvaveRig" style="z-index:97;">
+    <div class="os-ov-head">
+      <div class="os-row" style="gap:8px;min-width:0;">
+        <button type="button" class="os-circle-btn" id="mvBtnBack" style="background:transparent;">
+          <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div style="min-width:0;">
+          <strong style="font-size:16.5px;display:block;">M-VAVE / M-EFCS</strong>
+          <span id="mvConnStatus" class="os-muted" style="font-size:11.5px;">Desconectado · USB-C OTG</span>
+        </div>
+      </div>
+      <button type="button" class="os-btn os-btn-primary os-btn-sm" id="mvBtnConnect">Conectar USB</button>
+    </div>
+    <div class="os-ov-body">
+      <div class="os-card" style="gap:10px;">
+        <div class="os-row" style="gap:8px;">
+          <div style="flex:1.6;">
+            <label class="os-muted" style="font-size:11.5px;">Modelo M-VAVE</label>
+            <select class="os-select" id="mvModelSel" style="margin-top:4px;">
+              <option value="tankg">M-VAVE Tank-G (36 Presets · 9 Bancos)</option>
+              <option value="blackbox">M-VAVE Blackbox (80 Presets · 20 Bancos)</option>
+              <option value="chocolate">M-VAVE Chocolate / Plus (MIDI)</option>
+              <option value="cubebaby">M-VAVE Cube Baby / MK-300</option>
+              <option value="generic">Pedal USB-MIDI Genérico (128 PC)</option>
+            </select>
+          </div>
+          <div style="width:88px;">
+            <label class="os-muted" style="font-size:11.5px;">Canal MIDI</label>
+            <select class="os-select" id="mvChanSel" style="margin-top:4px;"></select>
+          </div>
+        </div>
+        <div class="os-between">
+          <span class="os-muted" id="mvActivePresetLbl" style="font-family:var(--mono);font-size:12.5px;font-weight:800;color:var(--fg);">Preset: 01-A (PC #0)</span>
+          <div class="os-row" style="gap:6px;">
+            <button type="button" class="os-btn os-btn-sm" id="mvBankPrev">‹ Banco</button>
+            <strong id="mvBankLbl" style="font-family:var(--mono);font-size:13px;min-width:34px;text-align:center;">B01</strong>
+            <button type="button" class="os-btn os-btn-sm" id="mvBankNext">Banco ›</button>
+          </div>
+        </div>
+        <div class="os-mv-grid" id="mvSlotGrid"></div>
+      </div>
+
+      <div class="os-sec-lbl">Cadena de efectos (MIDI CC)</div>
+      <div class="os-mv-grid" id="mvFxGrid" style="grid-template-columns:repeat(3,minmax(0,1fr));"></div>
+
+      <div class="os-card" style="gap:10px;">
+        <div class="os-slider-row">
+          <div class="os-between"><span style="font-size:13px;font-weight:700;">Volumen / Expresión (CC 7)</span><span id="mvVolVal" class="os-muted" style="font-family:var(--mono);font-size:12px;">100</span></div>
+          <input type="range" class="os-slider" id="mvVolSlider" min="0" max="127" value="100">
+        </div>
+        <div class="os-row" style="gap:8px;">
+          <button type="button" class="os-btn" id="mvBtnTap" style="flex:1;">Tap Tempo (CC 64)</button>
+          <button type="button" class="os-btn" id="mvBtnTunerCc" style="flex:1;">Afinador Pedal (CC 68)</button>
+        </div>
+      </div>
+
+      <div class="os-sec-lbl">Control de Live Stage desde pedalera (Chocolate)</div>
+      <div class="os-group">
+        <div class="os-row-item" style="cursor:default;">
+          <span>
+            <span style="display:block;font-weight:700;">Pasar canciones / Scroll por MIDI</span>
+            <span class="os-muted" style="font-size:12px;">PC 0: Ant. · PC 1: Sig. · PC 2: Scroll · PC 3: Pad ON/OFF</span>
+          </span>
+          <button type="button" class="os-switch on" id="swMvaveFootswitch"></button>
+        </div>
+        <div class="os-row-item" style="cursor:default;">
+          <span class="os-muted" style="font-size:12px;">Último mensaje MIDI recibido</span>
+          <span id="mvLastMidi" style="font-family:var(--mono);font-size:12px;font-weight:800;color:var(--accent);">—</span>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ==================== OVERLAY: BÚSQUEDA DE CANCIONES EN INTERNET (SMARTCHORD STYLE) ==================== -->
@@ -2138,7 +2496,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
   <div class="os-toast hidden" id="osToast"></div>
 
-  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="0676f9ebae21";</script>
+  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="778d84fda942";</script>
   <script src="songbook.js" onerror="void 0"></script>
   <script>if(!window.SongbookEngine)document.write('<scr'+'ipt src="songbook-engine.js"></scr'+'ipt>');</script>
   <script src="cloud-sync.js" onerror="void 0"></script>
@@ -2202,6 +2560,12 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     showDiags: false,
     activeTeamId: "",
     gp200Enabled: false,
+    mvaveEnabled: false,
+    padsEnabled: false,
+    mvaveModel: "tankg",
+    mvaveChan: 0,
+    mvaveFootswitch: true,
+    authSkipped: false,
     tocCompact: false,
     chordStyle: "pill",
     chordColor: "#e14b5a",
@@ -2511,6 +2875,13 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     $("swGp200Rig")?.classList.toggle("on", !!prefs.gp200Enabled);
     $("cnBtnOpenGp200")?.classList.toggle("hidden", !prefs.gp200Enabled);
     $("homeGp200Card")?.classList.toggle("hidden", !prefs.gp200Enabled);
+    $("swMvaveRig")?.classList.toggle("on", !!prefs.mvaveEnabled);
+    $("cnBtnOpenMvave")?.classList.toggle("hidden", !prefs.mvaveEnabled);
+    $("homeMvaveCard")?.classList.toggle("hidden", !prefs.mvaveEnabled);
+    $("swPadsRig")?.classList.toggle("on", !!prefs.padsEnabled);
+    $("cnBtnOpenPads")?.classList.toggle("hidden", !prefs.padsEnabled);
+    $("homePadsCard")?.classList.toggle("hidden", !prefs.padsEnabled);
+    $("swMvaveFootswitch")?.classList.toggle("on", !!prefs.mvaveFootswitch);
     const accObj = ACCENTS.find((a) => a.id === prefs.accent) || ACCENTS[0];
     if ($("setAccentName")) $("setAccentName").textContent = accObj.label;
     if ($("setDefInstLbl")) $("setDefInstLbl").textContent = INST_SHORT[prefs.defInst] || "Guitarra";
@@ -3253,10 +3624,16 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     const favBtn = $("svBtnFav");
     if (favBtn) favBtn.classList.toggle("fav", !!s.fav);
 
-    // Optional Valeton GP-200 Preset Chip
+    // Optional Hardware & Audio Modules in Song Viewer (GP-200, M-VAVE, Worship Pad)
     const gpRow = $("svGpRow");
     if (gpRow) {
-      gpRow.classList.toggle("hidden", !prefs.gp200Enabled);
+      const anyMod = !!prefs.gp200Enabled || !!prefs.mvaveEnabled || !!prefs.padsEnabled;
+      gpRow.classList.toggle("hidden", !anyMod);
+      $("svGpChip")?.classList.toggle("hidden", !prefs.gp200Enabled);
+      $("svGpOpenEd")?.classList.toggle("hidden", !prefs.gp200Enabled);
+      $("svMvaveChip")?.classList.toggle("hidden", !prefs.mvaveEnabled);
+      $("svPadChip")?.classList.toggle("hidden", !prefs.padsEnabled);
+
       if (prefs.gp200Enabled) {
         const slTxt = gpSlotLabel(s.gpSlot);
         $("svGpChip").innerHTML = `${ico("sliders")} <span>${slTxt ? `GP-200: ${slTxt}` : "Vincular preset GP-200"}</span>`;
@@ -3270,6 +3647,21 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
             }
           } catch {}
         }
+      }
+      if (prefs.mvaveEnabled) {
+        const mvSl = Number.isFinite(Number(s.mvSlot)) && Number(s.mvSlot) >= 0 ? Number(s.mvSlot) : -1;
+        const mvTxt = mvSl >= 0 ? mvaveSlotLabel(mvSl) : "";
+        $("svMvaveChip").innerHTML = `${ico("sliders")} <span>${mvTxt ? `M-VAVE: ${mvTxt}` : "Preset M-VAVE"}</span>`;
+        if (mvSl >= 0 && MVAVE.connected && HAS_ANDROID && typeof ANDROID.mvaveSendPc === "function") {
+          ANDROID.mvaveSendPc(prefs.mvaveChan || 0, mvSl);
+        }
+      }
+      if (prefs.padsEnabled) {
+        const padKey = effKey.replace(/m.*$/i, "").replace(/[^A-G#b]/g, "") || "G";
+        const isThisPad = PAD.activeKey === padKey && PAD.playing;
+        $("svPadChip").classList.toggle("playing", isThisPad);
+        $("svPadChip").dataset.padkey = padKey;
+        $("svPadChipLbl").textContent = isThisPad ? `Pad ${formatChordDisplay(padKey)} (ON)` : `Pad: ${formatChordDisplay(padKey)}`;
       }
     }
 
@@ -5660,7 +6052,409 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     prefs.gp200Enabled = !prefs.gp200Enabled;
     applyPrefs();
     renderHome();
-    toast(prefs.gp200Enabled ? "✓ Valeton GP-200 activada en Inicio" : "Valeton GP-200 oculta");
+    toast(prefs.gp200Enabled ? "Valeton GP-200 activada en Inicio" : "Valeton GP-200 oculta");
+  });
+
+  /* ==================== OPTIONAL MODULE 2: WORSHIP AMBIENT PADS ENGINE (WEB AUDIO) ==================== */
+  const PAD_KEYS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+  const PAD_SEMI = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 };
+  const PAD_VOICES = [
+    { id: "warm", name: "Warm Analog", type: "sawtooth", sub: "triangle", detune: 8, q: 1.2 },
+    { id: "shimmer", name: "Shimmer Cathedral", type: "sawtooth", sub: "sine", detune: 11, q: 2.0 },
+    { id: "choir", name: "Soft Choir", type: "triangle", sub: "sine", detune: 6, q: 3.2 },
+    { id: "drone", name: "Deep Sub Drone", type: "sine", sub: "triangle", detune: 4, q: 0.9 },
+    { id: "rhodes", name: "Crystalline Rhodes", type: "sine", sub: "triangle", detune: 7, q: 1.8 },
+    { id: "swell", name: "Atmospheric Swell", type: "sawtooth", sub: "sine", detune: 14, q: 2.6 },
+  ];
+  const PAD = {
+    ctx: null,
+    masterGain: null,
+    filter: null,
+    shimmerGain: null,
+    playing: false,
+    activeKey: "",
+    voiceId: "shimmer",
+    vol: 0.75,
+    toneHz: 1200,
+    shimmer: 0.45,
+    fadeSec: 2.5,
+    curLayer: null,
+  };
+
+  function ensurePadAudio() {
+    if (!PAD.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      PAD.ctx = new AC();
+      PAD.filter = PAD.ctx.createBiquadFilter();
+      PAD.filter.type = "lowpass";
+      PAD.filter.frequency.value = PAD.toneHz;
+      PAD.filter.Q.value = 1.6;
+
+      PAD.masterGain = PAD.ctx.createGain();
+      PAD.masterGain.gain.value = PAD.vol * 0.32;
+
+      PAD.filter.connect(PAD.masterGain);
+      PAD.masterGain.connect(PAD.ctx.destination);
+    }
+    if (PAD.ctx.state === "suspended") PAD.ctx.resume().catch(() => {});
+  }
+
+  function stopPadLayer(layer, fadeSec) {
+    if (!layer || !PAD.ctx) return;
+    const now = PAD.ctx.currentTime;
+    try {
+      layer.gain.gain.cancelScheduledValues(now);
+      layer.gain.gain.setValueAtTime(layer.gain.gain.value, now);
+      layer.gain.gain.linearRampToValueAtTime(0.0001, now + Math.max(0.2, fadeSec));
+      setTimeout(() => {
+        layer.oscs.forEach((o) => { try { o.stop(); o.disconnect(); } catch (_) {} });
+        try { layer.lfo?.stop(); layer.gain.disconnect(); layer.shimGain.disconnect(); } catch (_) {}
+      }, Math.round((fadeSec + 0.35) * 1000));
+    } catch (_) {}
+  }
+
+  function startWorshipPad(keyName) {
+    ensurePadAudio();
+    const k = PAD_SEMI[keyName] !== undefined ? keyName : "G";
+    const semi = PAD_SEMI[k];
+    const baseMidi = 48 + semi; // C3..B3 warm worship range
+    const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    const vDef = PAD_VOICES.find((v) => v.id === PAD.voiceId) || PAD_VOICES[1];
+    const now = PAD.ctx.currentTime;
+    const fade = PAD.fadeSec;
+
+    if (PAD.curLayer) stopPadLayer(PAD.curLayer, fade);
+
+    const layerGain = PAD.ctx.createGain();
+    layerGain.gain.setValueAtTime(0.0001, now);
+    layerGain.gain.linearRampToValueAtTime(1.0, now + fade);
+    layerGain.connect(PAD.filter);
+
+    const shimGain = PAD.ctx.createGain();
+    shimGain.gain.setValueAtTime(PAD.shimmer * 0.28, now);
+    shimGain.connect(layerGain);
+
+    PAD.filter.Q.setTargetAtTime(vDef.q, now, 0.15);
+
+    // Build lush worship harmonic stack: Sub (-12), Root (0), Fifth (+7), Octave (+12), Shimmer (+19, +24)
+    const tones = [
+      { m: baseMidi - 12, g: 0.42, det: 0, t: vDef.sub, dest: layerGain },
+      { m: baseMidi, g: 0.36, det: -vDef.detune, t: vDef.type, dest: layerGain },
+      { m: baseMidi, g: 0.36, det: vDef.detune, t: vDef.type, dest: layerGain },
+      { m: baseMidi + 7, g: 0.28, det: -vDef.detune * 0.7, t: vDef.type, dest: layerGain },
+      { m: baseMidi + 7, g: 0.28, det: vDef.detune * 0.7, t: vDef.sub, dest: layerGain },
+      { m: baseMidi + 12, g: 0.24, det: vDef.detune * 0.5, t: "sine", dest: layerGain },
+      { m: baseMidi + 19, g: 0.45, det: -6, t: "sine", dest: shimGain },
+      { m: baseMidi + 24, g: 0.55, det: 6, t: "triangle", dest: shimGain },
+    ];
+    const oscs = [];
+    tones.forEach((tn) => {
+      const o = PAD.ctx.createOscillator();
+      const g = PAD.ctx.createGain();
+      o.type = tn.t;
+      o.frequency.setValueAtTime(midiToHz(tn.m), now);
+      o.detune.setValueAtTime(tn.det, now);
+      g.gain.setValueAtTime(tn.g, now);
+      o.connect(g);
+      g.connect(tn.dest);
+      o.start(now);
+      oscs.push(o);
+    });
+
+    // Subtle breathing filter LFO
+    const lfo = PAD.ctx.createOscillator();
+    const lfoGain = PAD.ctx.createGain();
+    lfo.frequency.value = vDef.id === "swell" ? 0.16 : 0.09;
+    lfoGain.gain.value = vDef.id === "swell" ? 340 : 120;
+    lfo.connect(lfoGain);
+    lfoGain.connect(PAD.filter.frequency);
+    lfo.start(now);
+
+    PAD.curLayer = { gain: layerGain, shimGain, oscs, lfo };
+    PAD.playing = true;
+    PAD.activeKey = k;
+    renderPadsUi();
+    if (!$("ovSongViewer").classList.contains("hidden")) renderSongViewer();
+  }
+
+  function stopWorshipPad() {
+    if (PAD.curLayer) {
+      stopPadLayer(PAD.curLayer, Math.min(2.0, PAD.fadeSec));
+      PAD.curLayer = null;
+    }
+    PAD.playing = false;
+    renderPadsUi();
+    if (!$("ovSongViewer").classList.contains("hidden")) renderSongViewer();
+  }
+
+  function renderPadsUi() {
+    const vDef = PAD_VOICES.find((v) => v.id === PAD.voiceId) || PAD_VOICES[1];
+    $("padStatusTitle").textContent = PAD.playing ? `Pad en ${formatChordDisplay(PAD.activeKey)}` : "En silencio";
+    $("padStatusSub").textContent = PAD.playing ? `${vDef.name} · Sonando en segundo plano` : "Tocá una tonalidad para iniciar el pad con fade suave";
+    $("padBtnStopTop").classList.toggle("hidden", !PAD.playing);
+    $("padPlayStopBtn").innerHTML = PAD.playing ? ico("stop") : `<svg class="os-ico" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+    if ($("homePadsSub")) $("homePadsSub").textContent = PAD.playing ? `Sonando: ${formatChordDisplay(PAD.activeKey)} · ${vDef.name}` : "12 tonalidades · 6 atmósferas worship";
+    if ($("homePadsBadge")) $("homePadsBadge").textContent = PAD.playing ? `ON · ${formatChordDisplay(PAD.activeKey)}` : "Abrir ›";
+
+    const vRow = $("padVoiceRow");
+    vRow.innerHTML = PAD_VOICES.map((v) => `<button type="button" class="sb-mode-pill ${PAD.voiceId === v.id ? "active" : ""}" data-pvoice="${v.id}">${esc(v.name)}</button>`).join("");
+    vRow.querySelectorAll("[data-pvoice]").forEach((b) => b.onclick = () => {
+      PAD.voiceId = b.dataset.pvoice;
+      haptic();
+      if (PAD.playing && PAD.activeKey) startWorshipPad(PAD.activeKey);
+      else renderPadsUi();
+    });
+
+    const kGrid = $("padKeyGrid");
+    kGrid.innerHTML = PAD_KEYS.map((k) => `<button type="button" class="os-pad-btn ${PAD.playing && PAD.activeKey === k ? "playing" : ""}" data-pkey="${k}"><span>${esc(formatChordDisplay(k))}</span></button>`).join("");
+    kGrid.querySelectorAll("[data-pkey]").forEach((b) => b.onclick = () => {
+      haptic();
+      const k = b.dataset.pkey;
+      if (PAD.playing && PAD.activeKey === k) stopWorshipPad();
+      else startWorshipPad(k);
+    });
+  }
+
+  function openPadsOverlay() { renderPadsUi(); $("ovPads").classList.remove("hidden"); }
+  $("homePadsCard").addEventListener("click", openPadsOverlay);
+  $("cnBtnOpenPads").addEventListener("click", () => { $("ovConnections").classList.add("hidden"); openPadsOverlay(); });
+  $("padBtnBack").addEventListener("click", () => $("ovPads").classList.add("hidden"));
+  $("padBtnStopTop").addEventListener("click", stopWorshipPad);
+  $("padPlayStopBtn").addEventListener("click", () => {
+    haptic();
+    if (PAD.playing) stopWorshipPad();
+    else startWorshipPad(PAD.activeKey || "G");
+  });
+  $("padVolSlider").addEventListener("input", (e) => {
+    PAD.vol = Number(e.target.value) / 100;
+    $("padVolVal").textContent = `${e.target.value}%`;
+    if (PAD.masterGain && PAD.ctx) PAD.masterGain.gain.setTargetAtTime(PAD.vol * 0.32, PAD.ctx.currentTime, 0.08);
+  });
+  $("padToneSlider").addEventListener("input", (e) => {
+    PAD.toneHz = Number(e.target.value);
+    $("padToneVal").textContent = `${PAD.toneHz} Hz`;
+    if (PAD.filter && PAD.ctx) PAD.filter.frequency.setTargetAtTime(PAD.toneHz, PAD.ctx.currentTime, 0.08);
+  });
+  $("padShimSlider").addEventListener("input", (e) => {
+    PAD.shimmer = Number(e.target.value) / 100;
+    $("padShimVal").textContent = `${e.target.value}%`;
+    if (PAD.curLayer?.shimGain && PAD.ctx) PAD.curLayer.shimGain.gain.setTargetAtTime(PAD.shimmer * 0.28, PAD.ctx.currentTime, 0.08);
+  });
+  $("padFadeSlider").addEventListener("input", (e) => {
+    PAD.fadeSec = Number(e.target.value) / 10;
+    $("padFadeVal").textContent = `${PAD.fadeSec.toFixed(1)} s`;
+  });
+  $("swPadsRig").addEventListener("click", () => {
+    prefs.padsEnabled = !prefs.padsEnabled;
+    if (!prefs.padsEnabled && PAD.playing) stopWorshipPad();
+    applyPrefs();
+    renderHome();
+    toast(prefs.padsEnabled ? "Pads Ambientales activados en Inicio" : "Pads Ambientales ocultos");
+  });
+  $("svPadChip").addEventListener("click", () => {
+    haptic();
+    const k = $("svPadChip").dataset.padkey || "G";
+    if (PAD.playing && PAD.activeKey === k) stopWorshipPad();
+    else startWorshipPad(k);
+  });
+
+  /* ==================== OPTIONAL MODULE 3: M-VAVE / M-EFCS USB-MIDI STUDIO ==================== */
+  const MVAVE_PROFILES = {
+    tankg: { name: "M-VAVE Tank-G", banks: 9, perBank: 4 },
+    blackbox: { name: "M-VAVE Blackbox", banks: 20, perBank: 4 },
+    chocolate: { name: "M-VAVE Chocolate / Plus", banks: 8, perBank: 4 },
+    cubebaby: { name: "M-VAVE Cube Baby / MK-300", banks: 12, perBank: 3 },
+    generic: { name: "USB-MIDI Genérico", banks: 32, perBank: 4 },
+  };
+  const MVAVE_FX = [
+    { id: "nr", label: "NOISE GATE", cc: 20, on: true },
+    { id: "amp", label: "AMP / PRE", cc: 21, on: true },
+    { id: "mod", label: "MOD", cc: 22, on: false },
+    { id: "dly", label: "DELAY", cc: 23, on: true },
+    { id: "rvb", label: "REVERB", cc: 24, on: true },
+    { id: "ir", label: "IR CAB", cc: 25, on: true },
+  ];
+  const MVAVE = { connected: false, devName: "", bank: 0, slot: 0 };
+
+  function mvaveSlotLabel(pc) {
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.tankg;
+    const b = Math.floor(pc / prof.perBank) + 1;
+    const ch = ["A", "B", "C", "D"][pc % prof.perBank] || "A";
+    return `${String(b).padStart(2, "0")}-${ch}`;
+  }
+
+  function renderMvaveUi() {
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.tankg;
+    $("mvModelSel").value = prefs.mvaveModel || "tankg";
+    const cSel = $("mvChanSel");
+    if (!cSel.options.length) {
+      cSel.innerHTML = Array.from({ length: 16 }, (_, i) => `<option value="${i}">Ch ${i + 1}</option>`).join("");
+    }
+    cSel.value = String(prefs.mvaveChan || 0);
+    $("mvConnStatus").textContent = MVAVE.connected ? `Conectado: ${MVAVE.devName}` : "Desconectado · Conectá por USB-C OTG";
+    $("mvBtnConnect").textContent = MVAVE.connected ? "Desconectar" : "Conectar USB";
+    if ($("homeMvaveSub")) $("homeMvaveSub").textContent = MVAVE.connected ? `Conectado: ${MVAVE.devName} · ${mvaveSlotLabel(MVAVE.slot)}` : "Tank-G · Blackbox · Chocolate · USB-MIDI";
+
+    MVAVE.bank = Math.max(0, Math.min(prof.banks - 1, MVAVE.bank));
+    $("mvBankLbl").textContent = `B${String(MVAVE.bank + 1).padStart(2, "0")}`;
+    $("mvActivePresetLbl").textContent = `Preset: ${mvaveSlotLabel(MVAVE.slot)} (PC #${MVAVE.slot})`;
+
+    const sGrid = $("mvSlotGrid");
+    sGrid.style.gridTemplateColumns = `repeat(${prof.perBank}, minmax(0, 1fr))`;
+    sGrid.innerHTML = Array.from({ length: prof.perBank }, (_, i) => {
+      const pc = MVAVE.bank * prof.perBank + i;
+      const lbl = mvaveSlotLabel(pc);
+      return `<button type="button" class="os-mv-slot ${MVAVE.slot === pc ? "active" : ""}" data-mvpc="${pc}"><span>${lbl}</span><span class="os-muted" style="font-size:10px;">PC ${pc}</span></button>`;
+    }).join("");
+    sGrid.querySelectorAll("[data-mvpc]").forEach((b) => b.onclick = () => {
+      haptic();
+      const pc = Number(b.dataset.mvpc);
+      MVAVE.slot = pc;
+      if (HAS_ANDROID && typeof ANDROID.mvaveSendPc === "function" && MVAVE.connected) {
+        ANDROID.mvaveSendPc(prefs.mvaveChan || 0, pc);
+      }
+      renderMvaveUi();
+      toast(`M-VAVE → ${mvaveSlotLabel(pc)} (PC #${pc})`);
+    });
+
+    const fGrid = $("mvFxGrid");
+    fGrid.innerHTML = MVAVE_FX.map((fx, idx) => `
+      <button type="button" class="os-mv-fx ${fx.on ? "on" : ""}" data-mvfx="${idx}">
+        <span class="os-mv-fx-led"></span>
+        <span>${fx.label}</span>
+        <span class="os-muted" style="font-size:9.5px;">CC ${fx.cc}</span>
+      </button>
+    `).join("");
+    fGrid.querySelectorAll("[data-mvfx]").forEach((b) => b.onclick = () => {
+      haptic();
+      const fx = MVAVE_FX[Number(b.dataset.mvfx)];
+      fx.on = !fx.on;
+      if (HAS_ANDROID && typeof ANDROID.mvaveSendCc === "function" && MVAVE.connected) {
+        ANDROID.mvaveSendCc(prefs.mvaveChan || 0, fx.cc, fx.on ? 127 : 0);
+      }
+      renderMvaveUi();
+    });
+  }
+
+  function openMvaveOverlay() { renderMvaveUi(); $("ovMvaveRig").classList.remove("hidden"); }
+  $("homeMvaveCard").addEventListener("click", openMvaveOverlay);
+  $("cnBtnOpenMvave").addEventListener("click", () => { $("ovConnections").classList.add("hidden"); openMvaveOverlay(); });
+  $("mvBtnBack").addEventListener("click", () => $("ovMvaveRig").classList.add("hidden"));
+  $("mvModelSel").addEventListener("change", (e) => { prefs.mvaveModel = e.target.value; MVAVE.bank = 0; applyPrefs(); renderMvaveUi(); });
+  $("mvChanSel").addEventListener("change", (e) => { prefs.mvaveChan = Number(e.target.value) || 0; applyPrefs(); });
+  $("mvBankPrev").addEventListener("click", () => { MVAVE.bank = Math.max(0, MVAVE.bank - 1); haptic(); renderMvaveUi(); });
+  $("mvBankNext").addEventListener("click", () => { MVAVE.bank++; haptic(); renderMvaveUi(); });
+  $("mvVolSlider").addEventListener("input", (e) => {
+    const v = Number(e.target.value);
+    $("mvVolVal").textContent = String(v);
+    if (HAS_ANDROID && typeof ANDROID.mvaveSendCc === "function" && MVAVE.connected) ANDROID.mvaveSendCc(prefs.mvaveChan || 0, 7, v);
+  });
+  $("mvBtnTap").addEventListener("click", () => {
+    haptic();
+    if (HAS_ANDROID && typeof ANDROID.mvaveSendCc === "function" && MVAVE.connected) ANDROID.mvaveSendCc(prefs.mvaveChan || 0, 64, 127);
+    toast("Tap Tempo enviado (CC 64)");
+  });
+  $("mvBtnTunerCc").addEventListener("click", () => {
+    haptic();
+    if (HAS_ANDROID && typeof ANDROID.mvaveSendCc === "function" && MVAVE.connected) ANDROID.mvaveSendCc(prefs.mvaveChan || 0, 68, 127);
+    toast("Toggle afinador enviado (CC 68)");
+  });
+  $("swMvaveFootswitch").addEventListener("click", () => { prefs.mvaveFootswitch = !prefs.mvaveFootswitch; applyPrefs(); });
+  $("swMvaveRig").addEventListener("click", () => {
+    prefs.mvaveEnabled = !prefs.mvaveEnabled;
+    applyPrefs();
+    renderHome();
+    toast(prefs.mvaveEnabled ? "M-VAVE / M-EFCS activado en Inicio" : "M-VAVE / M-EFCS oculto");
+  });
+  $("mvBtnConnect").addEventListener("click", () => {
+    if (!HAS_ANDROID || typeof ANDROID.mvaveConnectAsync !== "function") {
+      return toast("Conectá tu pedal M-VAVE por USB-C OTG desde el APK de Android");
+    }
+    if (MVAVE.connected) {
+      ANDROID.mvaveDisconnect();
+      MVAVE.connected = false; MVAVE.devName = "";
+      renderMvaveUi();
+      toast("M-VAVE desconectado");
+      return;
+    }
+    toast("Buscando pedal M-VAVE por USB-MIDI...");
+    ANDROID.mvaveConnectAsync(-1);
+  });
+  window.__onMvaveConnectResult = (ok, msg) => {
+    MVAVE.connected = !!ok;
+    MVAVE.devName = ok ? String(msg || "M-VAVE USB-MIDI") : "";
+    renderMvaveUi();
+    toast(ok ? `Conectado a ${MVAVE.devName}` : String(msg || "No se pudo conectar"), !ok);
+  };
+  window.__onMidiMessage = (st, d1, d2) => {
+    const type = st & 0xF0;
+    const lbl = type === 0xC0 ? `PC #${d1}` : (type === 0xB0 ? `CC ${d1} = ${d2}` : `0x${st.toString(16)} ${d1}`);
+    if ($("mvLastMidi")) $("mvLastMidi").textContent = lbl;
+    if (!prefs.mvaveFootswitch) return;
+    if (type === 0xC0 || (type === 0xB0 && d2 > 63)) {
+      const code = type === 0xC0 ? d1 : (d1 >= 20 && d1 <= 23 ? d1 - 20 : -1);
+      if (code === 0 && !$("ovSongViewer").classList.contains("hidden")) $("svPrevInSet")?.click();
+      else if (code === 1 && !$("ovSongViewer").classList.contains("hidden")) $("svNextInSet")?.click();
+      else if (code === 2 && !$("ovSongViewer").classList.contains("hidden")) toggleViewerScroll();
+      else if (code === 3 && prefs.padsEnabled) $("svPadChip")?.click();
+    }
+  };
+  $("svMvaveChip").addEventListener("click", () => {
+    if (!S.activeSong) return;
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.tankg;
+    const total = prof.banks * prof.perBank;
+    let opts = `<button type="button" class="os-row-item" data-mvs="-1"><span>Sin preset M-VAVE vinculado</span><span>${(S.activeSong.mvSlot ?? -1) < 0 ? "✓" : ""}</span></button>`;
+    for (let i = 0; i < total; i++) {
+      opts += `<button type="button" class="os-row-item" data-mvs="${i}"><span style="font-family:var(--mono);font-weight:700;">${mvaveSlotLabel(i)} (PC #${i})</span><span>${S.activeSong.mvSlot === i ? "✓" : ""}</span></button>`;
+    }
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="mvCl">✕</button><strong>Preset M-VAVE</strong><span></span></div>
+      <div class="os-group" style="max-height:54dvh;overflow-y:auto;">${opts}</div>
+    `, (box) => {
+      box.querySelector("#mvCl").onclick = closeModal;
+      box.querySelectorAll("[data-mvs]").forEach((b) => b.onclick = () => {
+        S.activeSong.mvSlot = Number(b.dataset.mvs);
+        persistSongs();
+        closeModal();
+        renderSongViewer();
+        toast(S.activeSong.mvSlot >= 0 ? `Vinculada a M-VAVE ${mvaveSlotLabel(S.activeSong.mvSlot)}` : "Vínculo M-VAVE quitado");
+      });
+    });
+  });
+
+  /* ==================== ACCOUNT SYNC GATE (GOOGLE / FIREBASE) ==================== */
+  $("agGoogleBtn").addEventListener("click", async () => {
+    if (location.protocol === "file:") {
+      $("agEmail").focus();
+      toast("En Android ingresá tu correo de Google y contraseña abajo para sincronizar");
+      return;
+    }
+    try {
+      await CL.signInWithGoogle();
+      $("ovAuthGate").classList.add("hidden");
+      toast("Sesión iniciada con Google");
+    } catch (e) { toast(e.message, true); }
+  });
+  $("agSignIn").addEventListener("click", async () => {
+    try {
+      await CL.signInWithEmail($("agEmail").value, $("agPass").value);
+      $("ovAuthGate").classList.add("hidden");
+      toast("Sesión iniciada y sincronizada");
+    } catch (e) { toast(e.message, true); }
+  });
+  $("agSignUp").addEventListener("click", async () => {
+    try {
+      const em = $("agEmail").value.trim();
+      const base = em.split("@")[0] || "musico";
+      await CL.signUpWithEmail(em, $("agPass").value, base, base, INST_SHORT[prefs.defInst] || "Guitarra");
+      $("ovAuthGate").classList.add("hidden");
+      toast("Cuenta creada y conectada a la nube");
+    } catch (e) { toast(e.message, true); }
+  });
+  $("agSkipBtn").addEventListener("click", () => {
+    prefs.authSkipped = true;
+    applyPrefs();
+    $("ovAuthGate").classList.add("hidden");
   });
 
   $("rowConnections").addEventListener("click", () => $("ovConnections").classList.remove("hidden"));
@@ -5778,7 +6572,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       $("ovGp200Editor").classList.add("hidden");
       return true;
     }
-    for (const id of ["shModal", "shKey", "shPrefs", "shSync", "ovWebSearch", "ovAttachments", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail", "ovSongViewer"]) {
+    for (const id of ["shModal", "shKey", "shPrefs", "shSync", "ovPads", "ovMvaveRig", "ovWebSearch", "ovAttachments", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail", "ovSongViewer"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {
         if (id === "ovSongViewer") stopViewerTimers();
@@ -5800,11 +6594,13 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     CL.onEvent((ev) => {
       renderSettings();
       renderHome();
+      if (CL.isFirebaseActive()) $("ovAuthGate")?.classList.add("hidden");
       if (ev === "sync_ready") refreshSocialAndChats();
     });
   }
 
-  /* ==================== BOOT ==================== */
+  /* ==================== BOOT + 1-SECOND ONSTAGE SPLASH ==================== */
+  const _splashStart = Date.now();
   applyPrefs();
   (async () => {
     await loadInitialSongs();
@@ -5815,6 +6611,13 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       await CL.initFirebaseIfConfigured();
       await refreshSocialAndChats();
     }
+    const elapsed = Date.now() - _splashStart;
+    setTimeout(() => {
+      $("osSplash")?.classList.add("done");
+      if (CL && !CL.isFirebaseActive() && !prefs.authSkipped) {
+        $("ovAuthGate")?.classList.remove("hidden");
+      }
+    }, Math.max(0, 950 - elapsed));
     setTimeout(() => checkCloudOta(false), 3200);
   })();
 })();

@@ -57,6 +57,12 @@
     showDiags: false,
     activeTeamId: "",
     gp200Enabled: false,
+    mvaveEnabled: false,
+    padsEnabled: false,
+    mvaveModel: "tankg",
+    mvaveChan: 0,
+    mvaveFootswitch: true,
+    authSkipped: false,
     tocCompact: false,
     chordStyle: "pill",
     chordColor: "#e14b5a",
@@ -366,6 +372,13 @@
     $("swGp200Rig")?.classList.toggle("on", !!prefs.gp200Enabled);
     $("cnBtnOpenGp200")?.classList.toggle("hidden", !prefs.gp200Enabled);
     $("homeGp200Card")?.classList.toggle("hidden", !prefs.gp200Enabled);
+    $("swMvaveRig")?.classList.toggle("on", !!prefs.mvaveEnabled);
+    $("cnBtnOpenMvave")?.classList.toggle("hidden", !prefs.mvaveEnabled);
+    $("homeMvaveCard")?.classList.toggle("hidden", !prefs.mvaveEnabled);
+    $("swPadsRig")?.classList.toggle("on", !!prefs.padsEnabled);
+    $("cnBtnOpenPads")?.classList.toggle("hidden", !prefs.padsEnabled);
+    $("homePadsCard")?.classList.toggle("hidden", !prefs.padsEnabled);
+    $("swMvaveFootswitch")?.classList.toggle("on", !!prefs.mvaveFootswitch);
     const accObj = ACCENTS.find((a) => a.id === prefs.accent) || ACCENTS[0];
     if ($("setAccentName")) $("setAccentName").textContent = accObj.label;
     if ($("setDefInstLbl")) $("setDefInstLbl").textContent = INST_SHORT[prefs.defInst] || "Guitarra";
@@ -1108,10 +1121,16 @@
     const favBtn = $("svBtnFav");
     if (favBtn) favBtn.classList.toggle("fav", !!s.fav);
 
-    // Optional Valeton GP-200 Preset Chip
+    // Optional Hardware & Audio Modules in Song Viewer (GP-200, M-VAVE, Worship Pad)
     const gpRow = $("svGpRow");
     if (gpRow) {
-      gpRow.classList.toggle("hidden", !prefs.gp200Enabled);
+      const anyMod = !!prefs.gp200Enabled || !!prefs.mvaveEnabled || !!prefs.padsEnabled;
+      gpRow.classList.toggle("hidden", !anyMod);
+      $("svGpChip")?.classList.toggle("hidden", !prefs.gp200Enabled);
+      $("svGpOpenEd")?.classList.toggle("hidden", !prefs.gp200Enabled);
+      $("svMvaveChip")?.classList.toggle("hidden", !prefs.mvaveEnabled);
+      $("svPadChip")?.classList.toggle("hidden", !prefs.padsEnabled);
+
       if (prefs.gp200Enabled) {
         const slTxt = gpSlotLabel(s.gpSlot);
         $("svGpChip").innerHTML = `${ico("sliders")} <span>${slTxt ? `GP-200: ${slTxt}` : "Vincular preset GP-200"}</span>`;
@@ -1125,6 +1144,21 @@
             }
           } catch {}
         }
+      }
+      if (prefs.mvaveEnabled) {
+        const mvSl = Number.isFinite(Number(s.mvSlot)) && Number(s.mvSlot) >= 0 ? Number(s.mvSlot) : -1;
+        const mvTxt = mvSl >= 0 ? mvaveSlotLabel(mvSl) : "";
+        $("svMvaveChip").innerHTML = `${ico("sliders")} <span>${mvTxt ? `M-VAVE: ${mvTxt}` : "Preset M-VAVE"}</span>`;
+        if (mvSl >= 0 && MVAVE.connected && HAS_ANDROID && typeof ANDROID.mvaveSendPc === "function") {
+          ANDROID.mvaveSendPc(prefs.mvaveChan || 0, mvSl);
+        }
+      }
+      if (prefs.padsEnabled) {
+        const padKey = effKey.replace(/m.*$/i, "").replace(/[^A-G#b]/g, "") || "G";
+        const isThisPad = PAD.activeKey === padKey && PAD.playing;
+        $("svPadChip").classList.toggle("playing", isThisPad);
+        $("svPadChip").dataset.padkey = padKey;
+        $("svPadChipLbl").textContent = isThisPad ? `Pad ${formatChordDisplay(padKey)} (ON)` : `Pad: ${formatChordDisplay(padKey)}`;
       }
     }
 
@@ -3515,7 +3549,409 @@
     prefs.gp200Enabled = !prefs.gp200Enabled;
     applyPrefs();
     renderHome();
-    toast(prefs.gp200Enabled ? "✓ Valeton GP-200 activada en Inicio" : "Valeton GP-200 oculta");
+    toast(prefs.gp200Enabled ? "Valeton GP-200 activada en Inicio" : "Valeton GP-200 oculta");
+  });
+
+  /* ==================== OPTIONAL MODULE 2: WORSHIP AMBIENT PADS ENGINE (WEB AUDIO) ==================== */
+  const PAD_KEYS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+  const PAD_SEMI = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 };
+  const PAD_VOICES = [
+    { id: "warm", name: "Warm Analog", type: "sawtooth", sub: "triangle", detune: 8, q: 1.2 },
+    { id: "shimmer", name: "Shimmer Cathedral", type: "sawtooth", sub: "sine", detune: 11, q: 2.0 },
+    { id: "choir", name: "Soft Choir", type: "triangle", sub: "sine", detune: 6, q: 3.2 },
+    { id: "drone", name: "Deep Sub Drone", type: "sine", sub: "triangle", detune: 4, q: 0.9 },
+    { id: "rhodes", name: "Crystalline Rhodes", type: "sine", sub: "triangle", detune: 7, q: 1.8 },
+    { id: "swell", name: "Atmospheric Swell", type: "sawtooth", sub: "sine", detune: 14, q: 2.6 },
+  ];
+  const PAD = {
+    ctx: null,
+    masterGain: null,
+    filter: null,
+    shimmerGain: null,
+    playing: false,
+    activeKey: "",
+    voiceId: "shimmer",
+    vol: 0.75,
+    toneHz: 1200,
+    shimmer: 0.45,
+    fadeSec: 2.5,
+    curLayer: null,
+  };
+
+  function ensurePadAudio() {
+    if (!PAD.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      PAD.ctx = new AC();
+      PAD.filter = PAD.ctx.createBiquadFilter();
+      PAD.filter.type = "lowpass";
+      PAD.filter.frequency.value = PAD.toneHz;
+      PAD.filter.Q.value = 1.6;
+
+      PAD.masterGain = PAD.ctx.createGain();
+      PAD.masterGain.gain.value = PAD.vol * 0.32;
+
+      PAD.filter.connect(PAD.masterGain);
+      PAD.masterGain.connect(PAD.ctx.destination);
+    }
+    if (PAD.ctx.state === "suspended") PAD.ctx.resume().catch(() => {});
+  }
+
+  function stopPadLayer(layer, fadeSec) {
+    if (!layer || !PAD.ctx) return;
+    const now = PAD.ctx.currentTime;
+    try {
+      layer.gain.gain.cancelScheduledValues(now);
+      layer.gain.gain.setValueAtTime(layer.gain.gain.value, now);
+      layer.gain.gain.linearRampToValueAtTime(0.0001, now + Math.max(0.2, fadeSec));
+      setTimeout(() => {
+        layer.oscs.forEach((o) => { try { o.stop(); o.disconnect(); } catch (_) {} });
+        try { layer.lfo?.stop(); layer.gain.disconnect(); layer.shimGain.disconnect(); } catch (_) {}
+      }, Math.round((fadeSec + 0.35) * 1000));
+    } catch (_) {}
+  }
+
+  function startWorshipPad(keyName) {
+    ensurePadAudio();
+    const k = PAD_SEMI[keyName] !== undefined ? keyName : "G";
+    const semi = PAD_SEMI[k];
+    const baseMidi = 48 + semi; // C3..B3 warm worship range
+    const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    const vDef = PAD_VOICES.find((v) => v.id === PAD.voiceId) || PAD_VOICES[1];
+    const now = PAD.ctx.currentTime;
+    const fade = PAD.fadeSec;
+
+    if (PAD.curLayer) stopPadLayer(PAD.curLayer, fade);
+
+    const layerGain = PAD.ctx.createGain();
+    layerGain.gain.setValueAtTime(0.0001, now);
+    layerGain.gain.linearRampToValueAtTime(1.0, now + fade);
+    layerGain.connect(PAD.filter);
+
+    const shimGain = PAD.ctx.createGain();
+    shimGain.gain.setValueAtTime(PAD.shimmer * 0.28, now);
+    shimGain.connect(layerGain);
+
+    PAD.filter.Q.setTargetAtTime(vDef.q, now, 0.15);
+
+    // Build lush worship harmonic stack: Sub (-12), Root (0), Fifth (+7), Octave (+12), Shimmer (+19, +24)
+    const tones = [
+      { m: baseMidi - 12, g: 0.42, det: 0, t: vDef.sub, dest: layerGain },
+      { m: baseMidi, g: 0.36, det: -vDef.detune, t: vDef.type, dest: layerGain },
+      { m: baseMidi, g: 0.36, det: vDef.detune, t: vDef.type, dest: layerGain },
+      { m: baseMidi + 7, g: 0.28, det: -vDef.detune * 0.7, t: vDef.type, dest: layerGain },
+      { m: baseMidi + 7, g: 0.28, det: vDef.detune * 0.7, t: vDef.sub, dest: layerGain },
+      { m: baseMidi + 12, g: 0.24, det: vDef.detune * 0.5, t: "sine", dest: layerGain },
+      { m: baseMidi + 19, g: 0.45, det: -6, t: "sine", dest: shimGain },
+      { m: baseMidi + 24, g: 0.55, det: 6, t: "triangle", dest: shimGain },
+    ];
+    const oscs = [];
+    tones.forEach((tn) => {
+      const o = PAD.ctx.createOscillator();
+      const g = PAD.ctx.createGain();
+      o.type = tn.t;
+      o.frequency.setValueAtTime(midiToHz(tn.m), now);
+      o.detune.setValueAtTime(tn.det, now);
+      g.gain.setValueAtTime(tn.g, now);
+      o.connect(g);
+      g.connect(tn.dest);
+      o.start(now);
+      oscs.push(o);
+    });
+
+    // Subtle breathing filter LFO
+    const lfo = PAD.ctx.createOscillator();
+    const lfoGain = PAD.ctx.createGain();
+    lfo.frequency.value = vDef.id === "swell" ? 0.16 : 0.09;
+    lfoGain.gain.value = vDef.id === "swell" ? 340 : 120;
+    lfo.connect(lfoGain);
+    lfoGain.connect(PAD.filter.frequency);
+    lfo.start(now);
+
+    PAD.curLayer = { gain: layerGain, shimGain, oscs, lfo };
+    PAD.playing = true;
+    PAD.activeKey = k;
+    renderPadsUi();
+    if (!$("ovSongViewer").classList.contains("hidden")) renderSongViewer();
+  }
+
+  function stopWorshipPad() {
+    if (PAD.curLayer) {
+      stopPadLayer(PAD.curLayer, Math.min(2.0, PAD.fadeSec));
+      PAD.curLayer = null;
+    }
+    PAD.playing = false;
+    renderPadsUi();
+    if (!$("ovSongViewer").classList.contains("hidden")) renderSongViewer();
+  }
+
+  function renderPadsUi() {
+    const vDef = PAD_VOICES.find((v) => v.id === PAD.voiceId) || PAD_VOICES[1];
+    $("padStatusTitle").textContent = PAD.playing ? `Pad en ${formatChordDisplay(PAD.activeKey)}` : "En silencio";
+    $("padStatusSub").textContent = PAD.playing ? `${vDef.name} · Sonando en segundo plano` : "Tocá una tonalidad para iniciar el pad con fade suave";
+    $("padBtnStopTop").classList.toggle("hidden", !PAD.playing);
+    $("padPlayStopBtn").innerHTML = PAD.playing ? ico("stop") : `<svg class="os-ico" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+    if ($("homePadsSub")) $("homePadsSub").textContent = PAD.playing ? `Sonando: ${formatChordDisplay(PAD.activeKey)} · ${vDef.name}` : "12 tonalidades · 6 atmósferas worship";
+    if ($("homePadsBadge")) $("homePadsBadge").textContent = PAD.playing ? `ON · ${formatChordDisplay(PAD.activeKey)}` : "Abrir ›";
+
+    const vRow = $("padVoiceRow");
+    vRow.innerHTML = PAD_VOICES.map((v) => `<button type="button" class="sb-mode-pill ${PAD.voiceId === v.id ? "active" : ""}" data-pvoice="${v.id}">${esc(v.name)}</button>`).join("");
+    vRow.querySelectorAll("[data-pvoice]").forEach((b) => b.onclick = () => {
+      PAD.voiceId = b.dataset.pvoice;
+      haptic();
+      if (PAD.playing && PAD.activeKey) startWorshipPad(PAD.activeKey);
+      else renderPadsUi();
+    });
+
+    const kGrid = $("padKeyGrid");
+    kGrid.innerHTML = PAD_KEYS.map((k) => `<button type="button" class="os-pad-btn ${PAD.playing && PAD.activeKey === k ? "playing" : ""}" data-pkey="${k}"><span>${esc(formatChordDisplay(k))}</span></button>`).join("");
+    kGrid.querySelectorAll("[data-pkey]").forEach((b) => b.onclick = () => {
+      haptic();
+      const k = b.dataset.pkey;
+      if (PAD.playing && PAD.activeKey === k) stopWorshipPad();
+      else startWorshipPad(k);
+    });
+  }
+
+  function openPadsOverlay() { renderPadsUi(); $("ovPads").classList.remove("hidden"); }
+  $("homePadsCard").addEventListener("click", openPadsOverlay);
+  $("cnBtnOpenPads").addEventListener("click", () => { $("ovConnections").classList.add("hidden"); openPadsOverlay(); });
+  $("padBtnBack").addEventListener("click", () => $("ovPads").classList.add("hidden"));
+  $("padBtnStopTop").addEventListener("click", stopWorshipPad);
+  $("padPlayStopBtn").addEventListener("click", () => {
+    haptic();
+    if (PAD.playing) stopWorshipPad();
+    else startWorshipPad(PAD.activeKey || "G");
+  });
+  $("padVolSlider").addEventListener("input", (e) => {
+    PAD.vol = Number(e.target.value) / 100;
+    $("padVolVal").textContent = `${e.target.value}%`;
+    if (PAD.masterGain && PAD.ctx) PAD.masterGain.gain.setTargetAtTime(PAD.vol * 0.32, PAD.ctx.currentTime, 0.08);
+  });
+  $("padToneSlider").addEventListener("input", (e) => {
+    PAD.toneHz = Number(e.target.value);
+    $("padToneVal").textContent = `${PAD.toneHz} Hz`;
+    if (PAD.filter && PAD.ctx) PAD.filter.frequency.setTargetAtTime(PAD.toneHz, PAD.ctx.currentTime, 0.08);
+  });
+  $("padShimSlider").addEventListener("input", (e) => {
+    PAD.shimmer = Number(e.target.value) / 100;
+    $("padShimVal").textContent = `${e.target.value}%`;
+    if (PAD.curLayer?.shimGain && PAD.ctx) PAD.curLayer.shimGain.gain.setTargetAtTime(PAD.shimmer * 0.28, PAD.ctx.currentTime, 0.08);
+  });
+  $("padFadeSlider").addEventListener("input", (e) => {
+    PAD.fadeSec = Number(e.target.value) / 10;
+    $("padFadeVal").textContent = `${PAD.fadeSec.toFixed(1)} s`;
+  });
+  $("swPadsRig").addEventListener("click", () => {
+    prefs.padsEnabled = !prefs.padsEnabled;
+    if (!prefs.padsEnabled && PAD.playing) stopWorshipPad();
+    applyPrefs();
+    renderHome();
+    toast(prefs.padsEnabled ? "Pads Ambientales activados en Inicio" : "Pads Ambientales ocultos");
+  });
+  $("svPadChip").addEventListener("click", () => {
+    haptic();
+    const k = $("svPadChip").dataset.padkey || "G";
+    if (PAD.playing && PAD.activeKey === k) stopWorshipPad();
+    else startWorshipPad(k);
+  });
+
+  /* ==================== OPTIONAL MODULE 3: M-VAVE / M-EFCS USB-MIDI STUDIO ==================== */
+  const MVAVE_PROFILES = {
+    tankg: { name: "M-VAVE Tank-G", banks: 9, perBank: 4 },
+    blackbox: { name: "M-VAVE Blackbox", banks: 20, perBank: 4 },
+    chocolate: { name: "M-VAVE Chocolate / Plus", banks: 8, perBank: 4 },
+    cubebaby: { name: "M-VAVE Cube Baby / MK-300", banks: 12, perBank: 3 },
+    generic: { name: "USB-MIDI Genérico", banks: 32, perBank: 4 },
+  };
+  const MVAVE_FX = [
+    { id: "nr", label: "NOISE GATE", cc: 20, on: true },
+    { id: "amp", label: "AMP / PRE", cc: 21, on: true },
+    { id: "mod", label: "MOD", cc: 22, on: false },
+    { id: "dly", label: "DELAY", cc: 23, on: true },
+    { id: "rvb", label: "REVERB", cc: 24, on: true },
+    { id: "ir", label: "IR CAB", cc: 25, on: true },
+  ];
+  const MVAVE = { connected: false, devName: "", bank: 0, slot: 0 };
+
+  function mvaveSlotLabel(pc) {
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.tankg;
+    const b = Math.floor(pc / prof.perBank) + 1;
+    const ch = ["A", "B", "C", "D"][pc % prof.perBank] || "A";
+    return `${String(b).padStart(2, "0")}-${ch}`;
+  }
+
+  function renderMvaveUi() {
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.tankg;
+    $("mvModelSel").value = prefs.mvaveModel || "tankg";
+    const cSel = $("mvChanSel");
+    if (!cSel.options.length) {
+      cSel.innerHTML = Array.from({ length: 16 }, (_, i) => `<option value="${i}">Ch ${i + 1}</option>`).join("");
+    }
+    cSel.value = String(prefs.mvaveChan || 0);
+    $("mvConnStatus").textContent = MVAVE.connected ? `Conectado: ${MVAVE.devName}` : "Desconectado · Conectá por USB-C OTG";
+    $("mvBtnConnect").textContent = MVAVE.connected ? "Desconectar" : "Conectar USB";
+    if ($("homeMvaveSub")) $("homeMvaveSub").textContent = MVAVE.connected ? `Conectado: ${MVAVE.devName} · ${mvaveSlotLabel(MVAVE.slot)}` : "Tank-G · Blackbox · Chocolate · USB-MIDI";
+
+    MVAVE.bank = Math.max(0, Math.min(prof.banks - 1, MVAVE.bank));
+    $("mvBankLbl").textContent = `B${String(MVAVE.bank + 1).padStart(2, "0")}`;
+    $("mvActivePresetLbl").textContent = `Preset: ${mvaveSlotLabel(MVAVE.slot)} (PC #${MVAVE.slot})`;
+
+    const sGrid = $("mvSlotGrid");
+    sGrid.style.gridTemplateColumns = `repeat(${prof.perBank}, minmax(0, 1fr))`;
+    sGrid.innerHTML = Array.from({ length: prof.perBank }, (_, i) => {
+      const pc = MVAVE.bank * prof.perBank + i;
+      const lbl = mvaveSlotLabel(pc);
+      return `<button type="button" class="os-mv-slot ${MVAVE.slot === pc ? "active" : ""}" data-mvpc="${pc}"><span>${lbl}</span><span class="os-muted" style="font-size:10px;">PC ${pc}</span></button>`;
+    }).join("");
+    sGrid.querySelectorAll("[data-mvpc]").forEach((b) => b.onclick = () => {
+      haptic();
+      const pc = Number(b.dataset.mvpc);
+      MVAVE.slot = pc;
+      if (HAS_ANDROID && typeof ANDROID.mvaveSendPc === "function" && MVAVE.connected) {
+        ANDROID.mvaveSendPc(prefs.mvaveChan || 0, pc);
+      }
+      renderMvaveUi();
+      toast(`M-VAVE → ${mvaveSlotLabel(pc)} (PC #${pc})`);
+    });
+
+    const fGrid = $("mvFxGrid");
+    fGrid.innerHTML = MVAVE_FX.map((fx, idx) => `
+      <button type="button" class="os-mv-fx ${fx.on ? "on" : ""}" data-mvfx="${idx}">
+        <span class="os-mv-fx-led"></span>
+        <span>${fx.label}</span>
+        <span class="os-muted" style="font-size:9.5px;">CC ${fx.cc}</span>
+      </button>
+    `).join("");
+    fGrid.querySelectorAll("[data-mvfx]").forEach((b) => b.onclick = () => {
+      haptic();
+      const fx = MVAVE_FX[Number(b.dataset.mvfx)];
+      fx.on = !fx.on;
+      if (HAS_ANDROID && typeof ANDROID.mvaveSendCc === "function" && MVAVE.connected) {
+        ANDROID.mvaveSendCc(prefs.mvaveChan || 0, fx.cc, fx.on ? 127 : 0);
+      }
+      renderMvaveUi();
+    });
+  }
+
+  function openMvaveOverlay() { renderMvaveUi(); $("ovMvaveRig").classList.remove("hidden"); }
+  $("homeMvaveCard").addEventListener("click", openMvaveOverlay);
+  $("cnBtnOpenMvave").addEventListener("click", () => { $("ovConnections").classList.add("hidden"); openMvaveOverlay(); });
+  $("mvBtnBack").addEventListener("click", () => $("ovMvaveRig").classList.add("hidden"));
+  $("mvModelSel").addEventListener("change", (e) => { prefs.mvaveModel = e.target.value; MVAVE.bank = 0; applyPrefs(); renderMvaveUi(); });
+  $("mvChanSel").addEventListener("change", (e) => { prefs.mvaveChan = Number(e.target.value) || 0; applyPrefs(); });
+  $("mvBankPrev").addEventListener("click", () => { MVAVE.bank = Math.max(0, MVAVE.bank - 1); haptic(); renderMvaveUi(); });
+  $("mvBankNext").addEventListener("click", () => { MVAVE.bank++; haptic(); renderMvaveUi(); });
+  $("mvVolSlider").addEventListener("input", (e) => {
+    const v = Number(e.target.value);
+    $("mvVolVal").textContent = String(v);
+    if (HAS_ANDROID && typeof ANDROID.mvaveSendCc === "function" && MVAVE.connected) ANDROID.mvaveSendCc(prefs.mvaveChan || 0, 7, v);
+  });
+  $("mvBtnTap").addEventListener("click", () => {
+    haptic();
+    if (HAS_ANDROID && typeof ANDROID.mvaveSendCc === "function" && MVAVE.connected) ANDROID.mvaveSendCc(prefs.mvaveChan || 0, 64, 127);
+    toast("Tap Tempo enviado (CC 64)");
+  });
+  $("mvBtnTunerCc").addEventListener("click", () => {
+    haptic();
+    if (HAS_ANDROID && typeof ANDROID.mvaveSendCc === "function" && MVAVE.connected) ANDROID.mvaveSendCc(prefs.mvaveChan || 0, 68, 127);
+    toast("Toggle afinador enviado (CC 68)");
+  });
+  $("swMvaveFootswitch").addEventListener("click", () => { prefs.mvaveFootswitch = !prefs.mvaveFootswitch; applyPrefs(); });
+  $("swMvaveRig").addEventListener("click", () => {
+    prefs.mvaveEnabled = !prefs.mvaveEnabled;
+    applyPrefs();
+    renderHome();
+    toast(prefs.mvaveEnabled ? "M-VAVE / M-EFCS activado en Inicio" : "M-VAVE / M-EFCS oculto");
+  });
+  $("mvBtnConnect").addEventListener("click", () => {
+    if (!HAS_ANDROID || typeof ANDROID.mvaveConnectAsync !== "function") {
+      return toast("Conectá tu pedal M-VAVE por USB-C OTG desde el APK de Android");
+    }
+    if (MVAVE.connected) {
+      ANDROID.mvaveDisconnect();
+      MVAVE.connected = false; MVAVE.devName = "";
+      renderMvaveUi();
+      toast("M-VAVE desconectado");
+      return;
+    }
+    toast("Buscando pedal M-VAVE por USB-MIDI...");
+    ANDROID.mvaveConnectAsync(-1);
+  });
+  window.__onMvaveConnectResult = (ok, msg) => {
+    MVAVE.connected = !!ok;
+    MVAVE.devName = ok ? String(msg || "M-VAVE USB-MIDI") : "";
+    renderMvaveUi();
+    toast(ok ? `Conectado a ${MVAVE.devName}` : String(msg || "No se pudo conectar"), !ok);
+  };
+  window.__onMidiMessage = (st, d1, d2) => {
+    const type = st & 0xF0;
+    const lbl = type === 0xC0 ? `PC #${d1}` : (type === 0xB0 ? `CC ${d1} = ${d2}` : `0x${st.toString(16)} ${d1}`);
+    if ($("mvLastMidi")) $("mvLastMidi").textContent = lbl;
+    if (!prefs.mvaveFootswitch) return;
+    if (type === 0xC0 || (type === 0xB0 && d2 > 63)) {
+      const code = type === 0xC0 ? d1 : (d1 >= 20 && d1 <= 23 ? d1 - 20 : -1);
+      if (code === 0 && !$("ovSongViewer").classList.contains("hidden")) $("svPrevInSet")?.click();
+      else if (code === 1 && !$("ovSongViewer").classList.contains("hidden")) $("svNextInSet")?.click();
+      else if (code === 2 && !$("ovSongViewer").classList.contains("hidden")) toggleViewerScroll();
+      else if (code === 3 && prefs.padsEnabled) $("svPadChip")?.click();
+    }
+  };
+  $("svMvaveChip").addEventListener("click", () => {
+    if (!S.activeSong) return;
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.tankg;
+    const total = prof.banks * prof.perBank;
+    let opts = `<button type="button" class="os-row-item" data-mvs="-1"><span>Sin preset M-VAVE vinculado</span><span>${(S.activeSong.mvSlot ?? -1) < 0 ? "✓" : ""}</span></button>`;
+    for (let i = 0; i < total; i++) {
+      opts += `<button type="button" class="os-row-item" data-mvs="${i}"><span style="font-family:var(--mono);font-weight:700;">${mvaveSlotLabel(i)} (PC #${i})</span><span>${S.activeSong.mvSlot === i ? "✓" : ""}</span></button>`;
+    }
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="mvCl">✕</button><strong>Preset M-VAVE</strong><span></span></div>
+      <div class="os-group" style="max-height:54dvh;overflow-y:auto;">${opts}</div>
+    `, (box) => {
+      box.querySelector("#mvCl").onclick = closeModal;
+      box.querySelectorAll("[data-mvs]").forEach((b) => b.onclick = () => {
+        S.activeSong.mvSlot = Number(b.dataset.mvs);
+        persistSongs();
+        closeModal();
+        renderSongViewer();
+        toast(S.activeSong.mvSlot >= 0 ? `Vinculada a M-VAVE ${mvaveSlotLabel(S.activeSong.mvSlot)}` : "Vínculo M-VAVE quitado");
+      });
+    });
+  });
+
+  /* ==================== ACCOUNT SYNC GATE (GOOGLE / FIREBASE) ==================== */
+  $("agGoogleBtn").addEventListener("click", async () => {
+    if (location.protocol === "file:") {
+      $("agEmail").focus();
+      toast("En Android ingresá tu correo de Google y contraseña abajo para sincronizar");
+      return;
+    }
+    try {
+      await CL.signInWithGoogle();
+      $("ovAuthGate").classList.add("hidden");
+      toast("Sesión iniciada con Google");
+    } catch (e) { toast(e.message, true); }
+  });
+  $("agSignIn").addEventListener("click", async () => {
+    try {
+      await CL.signInWithEmail($("agEmail").value, $("agPass").value);
+      $("ovAuthGate").classList.add("hidden");
+      toast("Sesión iniciada y sincronizada");
+    } catch (e) { toast(e.message, true); }
+  });
+  $("agSignUp").addEventListener("click", async () => {
+    try {
+      const em = $("agEmail").value.trim();
+      const base = em.split("@")[0] || "musico";
+      await CL.signUpWithEmail(em, $("agPass").value, base, base, INST_SHORT[prefs.defInst] || "Guitarra");
+      $("ovAuthGate").classList.add("hidden");
+      toast("Cuenta creada y conectada a la nube");
+    } catch (e) { toast(e.message, true); }
+  });
+  $("agSkipBtn").addEventListener("click", () => {
+    prefs.authSkipped = true;
+    applyPrefs();
+    $("ovAuthGate").classList.add("hidden");
   });
 
   $("rowConnections").addEventListener("click", () => $("ovConnections").classList.remove("hidden"));
@@ -3633,7 +4069,7 @@
       $("ovGp200Editor").classList.add("hidden");
       return true;
     }
-    for (const id of ["shModal", "shKey", "shPrefs", "shSync", "ovWebSearch", "ovAttachments", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail", "ovSongViewer"]) {
+    for (const id of ["shModal", "shKey", "shPrefs", "shSync", "ovPads", "ovMvaveRig", "ovWebSearch", "ovAttachments", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail", "ovSongViewer"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {
         if (id === "ovSongViewer") stopViewerTimers();
@@ -3655,11 +4091,13 @@
     CL.onEvent((ev) => {
       renderSettings();
       renderHome();
+      if (CL.isFirebaseActive()) $("ovAuthGate")?.classList.add("hidden");
       if (ev === "sync_ready") refreshSocialAndChats();
     });
   }
 
-  /* ==================== BOOT ==================== */
+  /* ==================== BOOT + 1-SECOND ONSTAGE SPLASH ==================== */
+  const _splashStart = Date.now();
   applyPrefs();
   (async () => {
     await loadInitialSongs();
@@ -3670,6 +4108,13 @@
       await CL.initFirebaseIfConfigured();
       await refreshSocialAndChats();
     }
+    const elapsed = Date.now() - _splashStart;
+    setTimeout(() => {
+      $("osSplash")?.classList.add("done");
+      if (CL && !CL.isFirebaseActive() && !prefs.authSkipped) {
+        $("ovAuthGate")?.classList.remove("hidden");
+      }
+    }, Math.max(0, 950 - elapsed));
     setTimeout(() => checkCloudOta(false), 3200);
   })();
 })();

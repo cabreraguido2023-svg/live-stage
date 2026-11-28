@@ -76,6 +76,7 @@ class MainActivity : Activity() {
     private var showWebUrlEnabled: Boolean = false
     private var pendingExtractRunnable: Runnable? = null
     private lateinit var usbMidi: Gp200UsbMidi
+    private lateinit var mvaveMidi: MvaveUsbMidi
     private val ioPool = Executors.newCachedThreadPool()
 
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
@@ -99,6 +100,9 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         usbMidi = Gp200UsbMidi(this)
+        mvaveMidi = MvaveUsbMidi(this) { st, d1, d2 ->
+            evalJs("window.__onMidiMessage && window.__onMidiMessage($st, $d1, $d2);")
+        }
 
         webView = WebView(this)
         webView.setBackgroundColor(0xFF000000.toInt())
@@ -702,6 +706,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         stopNativeTunerInternal()
         try { usbMidi.disconnect() } catch (_: Exception) {}
+        try { mvaveMidi.disconnect() } catch (_: Exception) {}
         ioPool.shutdownNow()
         super.onDestroy()
     }
@@ -1108,6 +1113,32 @@ class MainActivity : Activity() {
                 gp200WebView?.evaluateJavascript("window.__selectGpSlot && window.__selectGpSlot($slot);", null)
             }
         }
+
+        /* ---------- OPTIONAL M-VAVE / M-EFCS USB-MIDI BRIDGE ---------- */
+        @JavascriptInterface
+        fun mvaveList(): String = mvaveMidi.listDevices().toString()
+
+        @JavascriptInterface
+        fun mvaveConnectAsync(devId: Int) {
+            ioPool.execute {
+                val (ok, msg) = mvaveMidi.connect(devId)
+                evalJs("window.__onMvaveConnectResult && window.__onMvaveConnectResult($ok, ${JSONObject.quote(msg)});")
+            }
+        }
+
+        @JavascriptInterface
+        fun mvaveDisconnect() {
+            mvaveMidi.disconnect()
+        }
+
+        @JavascriptInterface
+        fun mvaveSendPc(channel: Int, program: Int): Boolean = mvaveMidi.sendProgramChange(channel, program)
+
+        @JavascriptInterface
+        fun mvaveSendCc(channel: Int, cc: Int, value: Int): Boolean = mvaveMidi.sendControlChange(channel, cc, value)
+
+        @JavascriptInterface
+        fun mvaveSendSysex(hexStr: String): Boolean = mvaveMidi.sendSysexHex(hexStr)
 
         @JavascriptInterface
         fun discoverPc() {

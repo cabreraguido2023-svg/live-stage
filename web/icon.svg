@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="lsbg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#141620"/>
-      <stop offset="100%" stop-color="#090a0f"/>
+    <linearGradient id="osIconBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4B7BFF"/>
+      <stop offset="55%" stop-color="#355BFF"/>
+      <stop offset="100%" stop-color="#223FD4"/>
     </linearGradient>
-    <linearGradient id="lsacc" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#f59e0b"/>
-      <stop offset="100%" stop-color="#ef4444"/>
+    <linearGradient id="osIconShine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
   </defs>
-  <rect width="128" height="128" rx="28" fill="url(#lsbg)"/>
-  <rect x="4" y="4" width="120" height="120" rx="24" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
-  <!-- Stage spotlight beam -->
-  <path d="M64 20 L26 98 H102 Z" fill="url(#lsacc)" opacity="0.14"/>
-  <!-- Stylized musical pick / stage crest -->
-  <path d="M64 24 C86 24 98 40 94 64 C90 84 74 102 64 106 C54 102 38 84 34 64 C30 40 42 24 64 24 Z" fill="none" stroke="url(#lsacc)" stroke-width="5.5" stroke-linejoin="round"/>
-  <!-- Soundwave inside pick -->
-  <path d="M44 64 Q51 48 58 64 T72 64 T84 64" fill="none" stroke="#f8fafc" stroke-width="4.5" stroke-linecap="round"/>
-  <circle cx="64" cy="39" r="4" fill="#f59e0b"/>
+  <rect width="128" height="128" rx="30" fill="url(#osIconBg)"/>
+  <rect x="2" y="2" width="124" height="62" rx="28" fill="url(#osIconShine)"/>
+  <!-- Clean OnStage-inspired geometric Stage + Music emblem -->
+  <rect x="26" y="47" width="10" height="34" rx="5" fill="#FFFFFF" opacity="0.82"/>
+  <rect x="44" y="31" width="11" height="66" rx="5.5" fill="#FFFFFF"/>
+  <rect x="63" y="39" width="11" height="50" rx="5.5" fill="#FFFFFF"/>
+  <path d="M84 36 C84 32.7 86.7 30 90 30 L94 30 C97.3 30 100 32.7 100 36 L100 76 C100 84.8 92.8 92 84 92 L84 92 C79.6 92 76 88.4 76 84 C76 79.6 79.6 76 84 76 L89 76 L89 36 Z" fill="#FFFFFF"/>
+  <circle cx="88" cy="84" r="9.5" fill="#FFFFFF"/>
 </svg>
