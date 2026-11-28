@@ -745,6 +745,9 @@ class MainActivity : Activity() {
     inner class LiveStageBridge {
 
         @JavascriptInterface
+        fun haptic() { vibrate(14) }
+
+        @JavascriptInterface
         fun vibrate(ms: Int) {
             try {
                 val dur = ms.coerceIn(5, 80).toLong()
