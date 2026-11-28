@@ -70,6 +70,14 @@ class MainActivity : Activity() {
     private var browserTitleView: TextView? = null
     private var browserSubView: TextView? = null
     private var browserProgress: ProgressBar? = null
+    private var mvHubPanel: LinearLayout? = null
+    private var mvHubContent: FrameLayout? = null
+    private var mvHubTitleView: TextView? = null
+    private var mvHubSubView: TextView? = null
+    private var mvHubProgress: ProgressBar? = null
+    private val mvHubWebViews = HashMap<String, WebView>()
+    private var mvHubActiveKey: String = ""
+    private var mvHubBottomBarDp: Int = 62
     private val mainHandler = Handler(Looper.getMainLooper())
     private var lastAutoImportedUrl: String = ""
     private var autoImportEnabled: Boolean = true
@@ -666,6 +674,269 @@ class MainActivity : Activity() {
         }
     }
 
+    /* ---------- NATIVE EMBEDDED TONE3000 & M-VAVE COMMUNITY WEBVIEW PANEL ---------- */
+    private fun ensureMvHubPanel() {
+        if (mvHubPanel != null) return
+
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#0B0E16"))
+            visibility = View.GONE
+            isClickable = true
+            isFocusable = true
+        }
+
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(Color.parseColor("#0F1420"))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+        }
+        panel.setOnApplyWindowInsetsListener { v, insets ->
+            val (topInset, botInset) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val sb = insets.getInsets(android.view.WindowInsets.Type.statusBars())
+                val nb = insets.getInsets(android.view.WindowInsets.Type.navigationBars())
+                sb.top to nb.bottom
+            } else {
+                @Suppress("DEPRECATION") (insets.systemWindowInsetTop to insets.systemWindowInsetBottom)
+            }
+            topBar.setPadding(dp(8), topInset + dp(8), dp(8), dp(8))
+            val lp = v.layoutParams as? FrameLayout.LayoutParams
+            if (lp != null) {
+                lp.bottomMargin = dp(mvHubBottomBarDp) + botInset
+                v.layoutParams = lp
+            }
+            insets
+        }
+
+        fun makeHubBtn(label: String): Button = Button(this).apply {
+            text = label
+            isAllCaps = false
+            setTextColor(Color.parseColor("#E2E8F0"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setPadding(dp(10), dp(2), dp(10), dp(2))
+            minWidth = dp(36)
+            minimumWidth = dp(36)
+            minHeight = dp(34)
+            minimumHeight = dp(34)
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#182032"))
+                cornerRadius = dp(17).toFloat()
+            }
+        }
+
+        val backBtn = makeHubBtn("◀").apply {
+            setOnClickListener {
+                val cur = mvHubWebViews[mvHubActiveKey]
+                if (cur != null && cur.canGoBack()) cur.goBack()
+                else closeMvaveWebTabInternal(notifyJs = true)
+            }
+        }
+        val titleCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), 0, dp(8), 0)
+        }
+        val titleTv = TextView(this).apply {
+            text = "TONE3000"
+            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        val subTv = TextView(this).apply {
+            text = "Cargando..."
+            setTextColor(Color.parseColor("#94A3B8"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        titleCol.addView(titleTv)
+        titleCol.addView(subTv)
+
+        val reloadBtn = makeHubBtn("↻").apply {
+            setOnClickListener { mvHubWebViews[mvHubActiveKey]?.reload() }
+        }
+        val closeBtn = makeHubBtn("✕").apply {
+            setOnClickListener { closeMvaveWebTabInternal(notifyJs = true) }
+        }
+
+        topBar.addView(backBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        topBar.addView(titleCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        topBar.addView(reloadBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = dp(6) })
+        topBar.addView(closeBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        val prog = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            visibility = View.GONE
+            progressDrawable.setColorFilter(Color.parseColor("#3898FF"), android.graphics.PorterDuff.Mode.SRC_IN)
+        }
+        val contentFrame = FrameLayout(this).apply {
+            setBackgroundColor(Color.parseColor("#0B0E16"))
+        }
+
+        panel.addView(topBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        panel.addView(prog, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2)))
+        panel.addView(contentFrame, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+
+        val lp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
+            bottomMargin = dp(mvHubBottomBarDp)
+        }
+        rootContainer.addView(panel, lp)
+        mvHubPanel = panel
+        mvHubContent = contentFrame
+        mvHubTitleView = titleTv
+        mvHubSubView = subTv
+        mvHubProgress = prog
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun getOrCreateMvHubWebView(tabKey: String, initialUrl: String): WebView {
+        mvHubWebViews[tabKey]?.let { return it }
+        val wv = WebView(this).apply {
+            setBackgroundColor(Color.parseColor("#0B0E16"))
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.databaseEnabled = true
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+            settings.setSupportZoom(true)
+            settings.builtInZoomControls = true
+            settings.displayZoomControls = false
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            // Clean Chrome UA so TONE3000 / Google OAuth works natively inside WebView
+            val baseUa = settings.userAgentString ?: ""
+            settings.userAgentString = baseUa.replace("; wv)", ")").replace("Version/4.0 ", "")
+            CookieManager.getInstance().setAcceptCookie(true)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+
+            webChromeClient = object : WebChromeClient() {
+                override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                    if (mvHubActiveKey != tabKey) return
+                    mvHubProgress?.progress = newProgress
+                    mvHubProgress?.visibility = if (newProgress in 1..99) View.VISIBLE else View.GONE
+                }
+                override fun onReceivedTitle(view: WebView?, title: String?) {
+                    if (mvHubActiveKey == tabKey && !title.isNullOrBlank()) {
+                        mvHubTitleView?.text = title
+                    }
+                }
+                override fun onShowFileChooser(
+                    webView: WebView?,
+                    filePathCallback: ValueCallback<Array<Uri>>?,
+                    fileChooserParams: FileChooserParams?
+                ): Boolean {
+                    fileChooserCallback?.onReceiveValue(null)
+                    fileChooserCallback = filePathCallback
+                    return try {
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "*/*"
+                        }
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(Intent.createChooser(intent, "Elegir archivo"), FILE_CHOOSER_REQ)
+                        true
+                    } catch (_: Exception) {
+                        fileChooserCallback = null
+                        false
+                    }
+                }
+            }
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                    val u = request?.url?.toString() ?: return false
+                    if (u.startsWith("http://") || u.startsWith("https://")) return false
+                    return true
+                }
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    if (mvHubActiveKey == tabKey && !url.isNullOrBlank()) {
+                        mvHubSubView?.text = url.removePrefix("https://").removePrefix("http://")
+                    }
+                }
+            }
+            setDownloadListener { dlUrl, userAgent, contentDisposition, mimetype, _ ->
+                downloadMvaveHubFile(dlUrl, userAgent, contentDisposition, mimetype)
+            }
+        }
+        mvHubContent?.addView(
+            wv,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        )
+        mvHubWebViews[tabKey] = wv
+        wv.loadUrl(initialUrl)
+        return wv
+    }
+
+    private fun downloadMvaveHubFile(dlUrl: String, userAgent: String?, contentDisposition: String?, mime: String?) {
+        ioPool.execute {
+            try {
+                val guess = android.webkit.URLUtil.guessFileName(dlUrl, contentDisposition, mime)
+                    .replace(Regex("[^A-Za-z0-9._\\- ]"), "_")
+                    .trim()
+                    .ifEmpty { "tone_${System.currentTimeMillis()}.nam" }
+                val dir = File(filesDir, "mvave_imports")
+                if (!dir.exists()) dir.mkdirs()
+                val outFile = File(dir, guess)
+                val cookie = CookieManager.getInstance().getCookie(dlUrl) ?: ""
+                val conn = (URL(dlUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 12000
+                    readTimeout = 25000
+                    instanceFollowRedirects = true
+                    if (!userAgent.isNullOrBlank()) setRequestProperty("User-Agent", userAgent)
+                    if (cookie.isNotBlank()) setRequestProperty("Cookie", cookie)
+                }
+                conn.inputStream.use { inp ->
+                    FileOutputStream(outFile).use { out -> inp.copyTo(out) }
+                }
+                val lower = guess.lowercase(Locale.ROOT)
+                val cat = if (lower.endsWith(".wav") || lower.contains("ir")) "cab" else "amp"
+                val size = outFile.length()
+                evalJs("window.__onMvaveFileDownloaded && window.__onMvaveFileDownloaded(${JSONObject.quote(guess)}, $size, ${JSONObject.quote(cat)});")
+            } catch (e: Exception) {
+                evalJs("window.__onMvaveFileDownloadError && window.__onMvaveFileDownloadError(${JSONObject.quote(e.message ?: "Error descargando archivo")});")
+            }
+        }
+    }
+
+    private fun openMvaveWebTabInternal(tabKey: String, url: String, title: String, bottomBarDp: Int) {
+        runOnUiThread {
+            mvHubBottomBarDp = if (bottomBarDp in 40..120) bottomBarDp else 62
+            ensureMvHubPanel()
+            mvHubActiveKey = tabKey
+            mvHubTitleView?.text = title
+            mvHubSubView?.text = url.removePrefix("https://").removePrefix("http://")
+            val activeWv = getOrCreateMvHubWebView(tabKey, url)
+            for ((k, wv) in mvHubWebViews) {
+                if (k == tabKey) {
+                    wv.visibility = View.VISIBLE
+                    wv.onResume()
+                } else {
+                    wv.visibility = View.GONE
+                    wv.onPause()
+                }
+            }
+            mvHubPanel?.visibility = View.VISIBLE
+            mvHubPanel?.bringToFront()
+            mvHubPanel?.requestApplyInsets()
+            activeWv.requestFocus()
+        }
+    }
+
+    private fun closeMvaveWebTabInternal(notifyJs: Boolean) {
+        runOnUiThread {
+            mvHubPanel?.visibility = View.GONE
+            mvHubWebViews[mvHubActiveKey]?.onPause()
+            mvHubActiveKey = ""
+            webView.requestFocus()
+            if (notifyJs) {
+                evalJs("window.__onMvHubClosed && window.__onMvHubClosed();")
+            }
+        }
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode == FILE_CHOOSER_REQ) {
@@ -683,6 +954,13 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        val mhp = mvHubPanel
+        if (mhp != null && mhp.visibility == View.VISIBLE) {
+            val cur = mvHubWebViews[mvHubActiveKey]
+            if (cur != null && cur.canGoBack()) cur.goBack()
+            else closeMvaveWebTabInternal(notifyJs = true)
+            return
+        }
         val panel = browserPanel
         val bv = browserWebView
         if (panel != null && panel.visibility == View.VISIBLE) {
@@ -777,6 +1055,10 @@ class MainActivity : Activity() {
         try { mvaveMidi.disconnect() } catch (_: Exception) {}
         try { mvaveBle.release() } catch (_: Exception) {}
         try { nativeGoogle.release() } catch (_: Exception) {}
+        try {
+            mvHubWebViews.values.forEach { it.destroy() }
+            mvHubWebViews.clear()
+        } catch (_: Exception) {}
         ioPool.shutdownNow()
         super.onDestroy()
     }
@@ -1268,6 +1550,35 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun bleSendMidi(status: Int, d1: Int, d2: Int): Boolean = mvaveBle.sendBleMidi(status, d1, d2)
+
+        /* ---------- NATIVE EMBEDDED TONE3000 & COMMUNITY TABS ---------- */
+        @JavascriptInterface
+        fun openMvaveWebTab(tabKey: String, url: String, title: String, bottomBarDp: Int) {
+            this@MainActivity.openMvaveWebTabInternal(tabKey, url, title, bottomBarDp)
+        }
+
+        @JavascriptInterface
+        fun closeMvaveWebTab() {
+            this@MainActivity.closeMvaveWebTabInternal(notifyJs = false)
+        }
+
+        @JavascriptInterface
+        fun listMvaveImports(): String {
+            val out = JSONArray()
+            try {
+                val dir = File(filesDir, "mvave_imports")
+                dir.listFiles()?.sortedByDescending { it.lastModified() }?.forEach { f ->
+                    val lower = f.name.lowercase(Locale.ROOT)
+                    val cat = if (lower.endsWith(".wav") || lower.contains("ir")) "cab" else "amp"
+                    out.put(JSONObject().apply {
+                        put("name", f.name)
+                        put("size", f.length())
+                        put("cat", cat)
+                    })
+                }
+            } catch (_: Exception) {}
+            return out.toString()
+        }
 
         @JavascriptInterface
         fun discoverPc() {

@@ -7536,7 +7536,116 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     knobTimers: {},
     lastTxAt: 0,
     keepaliveTimer: 0,
+    autoConnectArmed: false,
+    autoDetectedModel: "",
   };
+  const LS_MV_LAST_BLE = "os_mvave_last_ble_v1";
+  function mvLoadLastBle() {
+    try { return JSON.parse(localStorage.getItem(LS_MV_LAST_BLE) || "null"); } catch { return null; }
+  }
+  function mvSaveLastBle(address, name, model) {
+    if (!address) return;
+    try { localStorage.setItem(LS_MV_LAST_BLE, JSON.stringify({ address, name: name || "", model: model || "" })); } catch {}
+  }
+  function mvDetectModelFromName(rawName) {
+    const n = String(rawName || "").toLowerCase();
+    if (n.includes("kpt")) return "kptpro";
+    if (n.includes("tank-b") || n.includes("tankb") || n.includes("tank_b")) return "tankb";
+    if (n.includes("tank-g") || n.includes("tankg") || n.includes("tank_g")) return "tankg";
+    if (n.includes("tank-mini") || n.includes("tankmini") || n.includes("tank_mini")) return "blackbox";
+    if (n.includes("tank")) return "tankg";
+    if (n.includes("blackbox") || n.includes("black_box") || n.includes("pocket") || n.includes("moyubox") || n.includes("ampsim") || n.includes("baio") || n.includes("hush") || n.includes("ke1")) return "blackbox";
+    if (n.includes("mk-300") || n.includes("mk300") || n.includes("mk-20") || n.includes("mk20") || n.includes("cube") || n.includes("urm500")) return "cubebaby";
+    if (n.includes("chocolate") || n.includes("footctrl") || n.includes("midi") || n.includes("sinco") || n.includes("sk-1")) return "chocolate";
+    return "";
+  }
+  function mvIsValidPerm(arr, n) {
+    if (!arr || arr.length < n) return false;
+    const seen = new Set();
+    for (let i = 0; i < n; i++) {
+      const v = arr[i];
+      if (v < 0 || v >= n || seen.has(v)) return false;
+      seen.add(v);
+    }
+    return seen.size === n;
+  }
+  async function mvAutoIdentifyAndSync() {
+    if (!MVAVE.bleConnected) return;
+    if (MVAVE.bleMode === "midi") {
+      prefs.mvaveModel = "chocolate";
+      MVAVE.autoDetectedModel = "chocolate";
+      applyPrefs();
+      mvSaveLastBle(MVAVE.bleAddress, MVAVE.devName, "chocolate");
+      renderMvaveUi();
+      toast("✓ Pedal reconocido automáticamente: Chocolate / BLE-MIDI");
+      return;
+    }
+    if (MVAVE.bleMode !== "ae40") return;
+
+    const nameHint = mvDetectModelFromName(MVAVE.devName);
+    let detected = "";
+    let decodedRam = false;
+
+    // Step 1: If name strongly suggests Tank-G / Tank-B, verify Flash signature 0xA5 0x5A first
+    if (nameHint === "tankg" || nameHint === "tankb") {
+      const sig = await mvBleRead(0x00, 0x00, 2, 2, 4);
+      if (sig && sig[0] === 0xA5 && sig[1] === 0x5A) {
+        detected = nameHint;
+      }
+    }
+
+    // Step 2: Probe 142-byte RAM layout (distinguishes KPT Pro 7-slot vs Blackbox/Tank-Mini 6-slot mathematically!)
+    if (!detected) {
+      const d142 = await mvBleRead(0x01, 0x00, 142, 2, 4);
+      if (d142 && d142.length >= 142) {
+        if (mvIsValidPerm(d142.slice(2, 9), 7)) {
+          detected = "kptpro";
+          prefs.mvaveModel = detected;
+          bbDecodeDump(d142, MVAVE_PROFILES.kptpro);
+          decodedRam = true;
+        } else if (mvIsValidPerm(d142.slice(2, 8), 6)) {
+          detected = nameHint === "cubebaby" ? "cubebaby" : "blackbox";
+          prefs.mvaveModel = detected;
+          bbDecodeDump(d142, MVAVE_PROFILES[detected]);
+          decodedRam = true;
+        }
+      }
+    }
+
+    // Step 3: Fallback 92-byte Blackbox RAM read (older firmware rejects reads > 92B)
+    if (!detected) {
+      const d92 = await mvBleRead(0x01, 0x00, 92, 2, 4);
+      if (d92 && d92.length >= 92 && mvIsValidPerm(d92.slice(2, 8), 6)) {
+        detected = nameHint === "cubebaby" ? "cubebaby" : "blackbox";
+        prefs.mvaveModel = detected;
+        bbDecodeDump(d92, MVAVE_PROFILES[detected]);
+        decodedRam = true;
+      }
+    }
+
+    // Step 4: Fallback Tank-G / Tank-B Flash signature probe (even for generic BLE names!)
+    if (!detected) {
+      const sig = await mvBleRead(0x00, 0x00, 2, 2, 4);
+      if (sig && sig[0] === 0xA5 && sig[1] === 0x5A) {
+        detected = /bass|tank-?b/i.test(MVAVE.devName) ? "tankb" : "tankg";
+      }
+    }
+
+    if (!detected) detected = nameHint || prefs.mvaveModel || "kptpro";
+    prefs.mvaveModel = detected;
+    MVAVE.autoDetectedModel = detected;
+    applyPrefs();
+    mvSaveLastBle(MVAVE.bleAddress, MVAVE.devName, detected);
+    const prof = MVAVE_PROFILES[detected] || MVAVE_PROFILES.kptpro;
+    renderMvaveUi();
+    toast(`✓ Pedal reconocido automáticamente: ${prof.name}`);
+
+    if (prof.proto === "tankg") {
+      await tgReadFullBank(true);
+    } else if (!decodedRam && mvIsBbFamily(prof)) {
+      await bbReadLiveRam(true);
+    }
+  }
 
   const MV_BLK_COLORS = {
     fx: "#d946ef", gate: "#d946ef",
@@ -8366,7 +8475,9 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
     if ($("mvModelSel")) $("mvModelSel").value = prefs.mvaveModel || "kptpro";
     if ($("mvHeaderTitle")) $("mvHeaderTitle").textContent = prof.name;
-    if ($("mvHeaderVer")) $("mvHeaderVer").textContent = MVAVE.bleConnected ? "BLE ON" : (MVAVE.connected ? "USB" : "BLE");
+    if ($("mvHeaderVer")) $("mvHeaderVer").textContent = MVAVE.bleConnected
+      ? (MVAVE.autoDetectedModel ? "AUTO · BLE" : "BLE ON")
+      : (MVAVE.connected ? "USB" : (MVAVE.bleScanning ? "BUSCANDO..." : "BLE"));
 
     const cSel = $("mvChanSel");
     if (cSel && !cSel.options.length) {
@@ -8394,7 +8505,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     $("mvActivePresetLbl").textContent = presetName;
     $("mvBtnSaveFlash")?.classList.toggle("dirty", !!MVAVE.tgDirty);
 
-    // Bottom nav panes (param | import)
+    // Bottom nav panes (param | tone3000 | community | import)
     $("mvBottomNav")?.querySelectorAll("[data-mvnav]").forEach((b) => b.classList.toggle("active", b.dataset.mvnav === MVAVE.nav));
     $("mvNavPane-param")?.classList.toggle("hidden", MVAVE.nav !== "param");
     $("mvNavPane-import")?.classList.toggle("hidden", MVAVE.nav !== "import");
@@ -8433,22 +8544,57 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     if (res === "REQUESTING_PERM") toast("Aceptá el permiso de Bluetooth para escanear pedales M-VAVE");
   }
 
+  function mvRefreshNativeImports() {
+    if (!HAS_ANDROID || typeof ANDROID.listMvaveImports !== "function") return;
+    try {
+      const list = JSON.parse(ANDROID.listMvaveImports() || "[]");
+      list.forEach((it) => {
+        if (!it?.name) return;
+        const cat = it.cat === "cab" ? "cab" : "amp";
+        if (!MVAVE.impFiles[cat].includes(it.name)) {
+          MVAVE.impFiles[cat] = [it.name, ...MVAVE.impFiles[cat]];
+        }
+      });
+    } catch {}
+  }
+
   function openMvaveOverlay() {
     MVAVE.nav = "param";
     MVAVE.subTab = "preset";
+    mvRefreshNativeImports();
     renderMvaveUi();
     openElAnim($("ovMvaveRig"));
-    if (HAS_ANDROID && typeof ANDROID.bleHasPermissions === "function" && ANDROID.bleHasPermissions() && !MVAVE.bleDevices.size) {
+    if (HAS_ANDROID && typeof ANDROID.bleHasPermissions === "function" && ANDROID.bleHasPermissions()) {
+      const last = mvLoadLastBle();
       try {
         const bonded = JSON.parse(ANDROID.bleBondedList() || "[]");
         bonded.forEach((d) => { if (d?.address && d.isMvave) MVAVE.bleDevices.set(d.address, d); });
         renderMvBleDevices();
       } catch {}
+      // Auto-discover & auto-connect known/nearby M-VAVE pedal when opening M-EFCS!
+      if (!MVAVE.bleConnected && typeof ANDROID.bleIsEnabled === "function" && ANDROID.bleIsEnabled()) {
+        if (last?.address && MVAVE.bleDevices.has(last.address)) {
+          MVAVE.bleAddress = last.address;
+          MVAVE.autoConnectArmed = false;
+          ANDROID.bleConnect(last.address, last.name || "M-VAVE");
+        } else if (!MVAVE.bleScanning && typeof ANDROID.bleStartScan === "function") {
+          MVAVE.autoConnectArmed = true;
+          const res = ANDROID.bleStartScan();
+          if (res === "OK") {
+            MVAVE.bleScanning = true;
+            renderMvaveUi();
+          } else {
+            MVAVE.autoConnectArmed = false;
+          }
+        }
+      }
     }
   }
   $("homeMvaveCard").addEventListener("click", openMvaveOverlay);
   $("cnBtnOpenMvave").addEventListener("click", () => { $("ovConnections").classList.add("hidden"); openMvaveOverlay(); });
   $("mvBtnBack").addEventListener("click", () => {
+    MVAVE.autoConnectArmed = false;
+    if (HAS_ANDROID && typeof ANDROID.closeMvaveWebTab === "function") ANDROID.closeMvaveWebTab();
     if (MVAVE.bleScanning && HAS_ANDROID && typeof ANDROID.bleStopScan === "function") ANDROID.bleStopScan();
     closeElAnim($("ovMvaveRig"));
   });
@@ -8489,17 +8635,22 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   $("mvBottomNav")?.querySelectorAll("[data-mvnav]").forEach((b) => b.onclick = () => {
     const dest = b.dataset.mvnav;
     haptic();
-    if (dest === "tone3000") {
-      if (HAS_ANDROID && typeof ANDROID.openExternalUrl === "function") ANDROID.openExternalUrl("https://www.tone3000.com");
-      else window.open("https://www.tone3000.com", "_blank");
+    if (dest === "tone3000" || dest === "community") {
+      MVAVE.nav = dest;
+      const url = dest === "tone3000" ? "https://www.tone3000.com/" : "https://community.m-vave.com/#/?from=app";
+      const title = dest === "tone3000" ? "TONE3000" : "M-VAVE Community";
+      renderMvaveUi();
+      if (HAS_ANDROID && typeof ANDROID.openMvaveWebTab === "function") {
+        const navH = Math.round($("mvBottomNav")?.getBoundingClientRect().height || 62);
+        ANDROID.openMvaveWebTab(dest, url, title, navH);
+      } else {
+        window.open(url, "_blank");
+      }
       return;
     }
-    if (dest === "community") {
-      if (HAS_ANDROID && typeof ANDROID.openExternalUrl === "function") ANDROID.openExternalUrl("https://community.m-vave.com");
-      else window.open("https://community.m-vave.com", "_blank");
-      return;
-    }
+    if (HAS_ANDROID && typeof ANDROID.closeMvaveWebTab === "function") ANDROID.closeMvaveWebTab();
     MVAVE.nav = dest;
+    if (dest === "import") mvRefreshNativeImports();
     renderMvaveUi();
     animatePane($(`mvNavPane-${dest}`));
   });
@@ -8593,6 +8744,24 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     ANDROID.mvaveConnectAsync(-1);
   });
 
+  // Native Embedded Web Hub Callbacks (TONE3000 & M-VAVE Community)
+  window.__onMvHubClosed = () => {
+    if (MVAVE.nav === "tone3000" || MVAVE.nav === "community") {
+      MVAVE.nav = "param";
+      renderMvaveUi();
+    }
+  };
+  window.__onMvaveFileDownloaded = (fileName, sizeBytes, category) => {
+    const cat = category === "cab" ? "cab" : "amp";
+    MVAVE.impFiles[cat] = [fileName, ...(MVAVE.impFiles[cat] || []).filter((x) => x !== fileName)];
+    renderMvSubPanes();
+    const kb = Math.max(1, Math.round((Number(sizeBytes) || 0) / 1024));
+    toast(`✓ Descargado en Import (${cat.toUpperCase()}): ${fileName} (${kb} KB)`);
+  };
+  window.__onMvaveFileDownloadError = (err) => {
+    toast(String(err || "No se pudo descargar el archivo"), true);
+  };
+
   // Native BLE Callbacks from MvaveBleDriver.kt
   window.__onBleDeviceFound = (jsonStr) => {
     try {
@@ -8600,11 +8769,26 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       if (!d?.address) return;
       MVAVE.bleDevices.set(d.address, d);
       renderMvBleDevices();
+      if (MVAVE.autoConnectArmed && !MVAVE.bleConnected && HAS_ANDROID && typeof ANDROID.bleConnect === "function") {
+        const last = mvLoadLastBle();
+        const isSaved = last?.address && d.address === last.address;
+        const isKnownMvave = d.isMvave && (d.hasAe40 || d.hasMidi || (d.detectedModel && d.detectedModel !== "unknown"));
+        if (isSaved || isKnownMvave) {
+          MVAVE.autoConnectArmed = false;
+          MVAVE.bleAddress = d.address;
+          if (d.detectedModel && MVAVE_PROFILES[d.detectedModel]) {
+            prefs.mvaveModel = d.detectedModel;
+            applyPrefs();
+          }
+          ANDROID.bleConnect(d.address, d.name || "M-VAVE");
+        }
+      }
     } catch {}
   };
   window.__onBlePermResult = (ok) => {
     if (!ok) {
       MVAVE.bleScanning = false;
+      MVAVE.autoConnectArmed = false;
       renderMvaveUi();
       toast("Permiso de Bluetooth denegado", true);
     }
@@ -8615,6 +8799,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       renderMvaveUi();
     } else if (st === "scan_stopped") {
       MVAVE.bleScanning = false;
+      MVAVE.autoConnectArmed = false;
       renderMvaveUi();
     } else if (st === "connecting" || st === "reconnecting") {
       if (st === "reconnecting") {
@@ -8625,26 +8810,19 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       if ($("mvHeaderVer")) $("mvHeaderVer").textContent = "SYNC";
     } else if (st === "ready") {
       MVAVE.bleConnected = true;
+      MVAVE.autoConnectArmed = false;
       MVAVE.bleMode = mode || "ae40";
       MVAVE.devName = devName || "M-VAVE BLE";
       MVAVE.bleBuf = [];
-      if (/kpt/i.test(MVAVE.devName) && prefs.mvaveModel !== "kptpro") {
-        prefs.mvaveModel = "kptpro";
-        applyPrefs();
-      }
       renderMvaveUi();
-      toast(`✓ Conectado por Bluetooth: ${MVAVE.devName}`);
       if (MVAVE.bleMode === "ae40") {
         mvStartKeepalive();
-        const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
-        setTimeout(() => {
-          if (prof.proto === "tankg") tgReadFullBank(false);
-          else bbReadLiveRam(false);
-        }, 320);
       }
+      setTimeout(() => mvAutoIdentifyAndSync(), 260);
     } else if (st === "disconnected") {
       MVAVE.bleConnected = false;
       MVAVE.bleMode = "none";
+      MVAVE.autoDetectedModel = "";
       mvStopKeepalive();
       if (!MVAVE.connected) MVAVE.devName = "";
       renderMvaveUi();
@@ -8652,6 +8830,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     } else if (st === "error" || st === "scan_error") {
       MVAVE.bleConnected = false;
       MVAVE.bleScanning = false;
+      MVAVE.autoConnectArmed = false;
       mvStopKeepalive();
       renderMvaveUi();
       toast(detail || "Error Bluetooth BLE", true);

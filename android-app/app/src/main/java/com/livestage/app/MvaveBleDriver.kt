@@ -60,11 +60,13 @@ class MvaveBleDriver(
             val n = (rawName ?: "").lowercase()
             return when {
                 n.contains("kpt") -> "kptpro"
-                n.contains("blackbox") || n.contains("black_box") || n.contains("tank-mini") || n.contains("tankmini") -> "blackbox"
-                n.contains("tank-b") || n.contains("tankb") -> "tankb"
-                n.contains("tank-g") || n.contains("tankg") || n.contains("tank") -> "tankg"
-                n.contains("chocolate") || n.contains("footctrl") || n.contains("midi") || n.contains("sinco") -> "chocolate"
-                n.contains("cube") || n.contains("mk-300") || n.contains("mk300") || n.contains("mk-20") || n.contains("mk20") || n.contains("pocket") -> "blackbox"
+                n.contains("tank-b") || n.contains("tankb") || n.contains("tank_b") -> "tankb"
+                n.contains("tank-g") || n.contains("tankg") || n.contains("tank_g") -> "tankg"
+                n.contains("tank-mini") || n.contains("tankmini") || n.contains("tank_mini") -> "blackbox"
+                n.contains("tank") -> "tankg"
+                n.contains("blackbox") || n.contains("black_box") || n.contains("pocket") || n.contains("moyubox") || n.contains("ampsim") || n.contains("baio") || n.contains("hush") || n.contains("ke1") -> "blackbox"
+                n.contains("mk-300") || n.contains("mk300") || n.contains("mk-20") || n.contains("mk20") || n.contains("cube") || n.contains("urm500") -> "cubebaby"
+                n.contains("chocolate") || n.contains("footctrl") || n.contains("midi") || n.contains("sinco") || n.contains("sk-1") -> "chocolate"
                 else -> "unknown"
             }
         }
@@ -72,7 +74,7 @@ class MvaveBleDriver(
         fun isLikelyMvave(rawName: String?, hasAe40: Boolean, hasMidi: Boolean): Boolean {
             if (hasAe40 || hasMidi) return true
             val n = (rawName ?: "").lowercase()
-            val hints = listOf("tank", "blackbox", "m-vave", "mvave", "chocolate", "footctrl", "cuvave", "sinco", "jieli", "cube", "mk-300", "mk300", "mk-20", "pocket", "kpt", "midi")
+            val hints = listOf("tank", "blackbox", "black_box", "m-vave", "mvave", "chocolate", "footctrl", "cuvave", "sinco", "jieli", "cube", "mk-300", "mk300", "mk-20", "mk20", "pocket", "kpt", "moyubox", "ampsim", "baio", "hush", "urm500", "midi")
             return hints.any { n.contains(it) }
         }
     }
@@ -130,7 +132,7 @@ class MvaveBleDriver(
                     put("bonded", true)
                     put("detectedModel", model)
                     put("isMvave", likely)
-                    put("hasAe40", model == "kptpro" || model == "tankg" || model == "tankb" || model == "blackbox")
+                    put("hasAe40", model == "kptpro" || model == "tankg" || model == "tankb" || model == "blackbox" || model == "cubebaby")
                     put("hasMidi", model == "chocolate")
                 })
             }
@@ -160,7 +162,7 @@ class MvaveBleDriver(
                         put("bonded", true)
                         put("detectedModel", model)
                         put("isMvave", true)
-                        put("hasAe40", model == "kptpro" || model == "tankg" || model == "tankb" || model == "blackbox")
+                        put("hasAe40", model == "kptpro" || model == "tankg" || model == "tankb" || model == "blackbox" || model == "cubebaby")
                         put("hasMidi", model == "chocolate")
                     }
                     onDeviceFound(obj.toString())
