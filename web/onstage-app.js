@@ -1,0 +1,2218 @@
+/* Live Stage — OnStage-Inspired Application Controller (v2.0) */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const SE = window.SongbookEngine;
+  const CL = window.LiveStageCloud;
+  const ANDROID = (typeof window.GP200Android === "object" && window.GP200Android !== null)
+    ? window.GP200Android
+    : ((typeof window.LiveStageAndroid === "object" && window.LiveStageAndroid !== null) ? window.LiveStageAndroid : null);
+  const HAS_ANDROID = ANDROID !== null;
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const LS = {
+    SONGS: "ls_os_songs_v2",
+    EVENTS: "ls_os_events_v2",
+    PREFS: "ls_os_prefs_v2",
+    ATTACH: "ls_os_attach_v2",
+    ANNOT: "ls_os_annot_v2",
+    WP_VER: "ls_os_wp_ver_v2",
+  };
+
+  const ACCENTS = [
+    { id: "onstage-blue", label: "Azul Escenario", dot: "#1a8cff" },
+    { id: "fuego-altar", label: "Fuego de Altar", dot: "#f59e0b" },
+    { id: "obsidiana-carmesi", label: "Obsidiana Carmesí", dot: "#e11d48" },
+    { id: "cobalto-nocturno", label: "Cobalto Nocturno", dot: "#3b82f6" },
+    { id: "escenario-polar", label: "Escenario Polar", dot: "#38bdf8" },
+    { id: "brasas-vivo", label: "Brasas del Vivo", dot: "#f97316" },
+    { id: "consola-esmeralda", label: "Consola Esmeralda", dot: "#10b981" },
+    { id: "horizonte-neon", label: "Horizonte Neón", dot: "#06b6d4" },
+    { id: "acustica-indigo", label: "Acústica Índigo", dot: "#6366f1" },
+    { id: "atmosfera-violeta", label: "Atmósfera Violeta", dot: "#a855f7" },
+    { id: "bruma-nordica", label: "Bruma Nórdica", dot: "#67b7d1" },
+    { id: "pergamino-vintage", label: "Pergamino Vintage", dot: "#d97706" },
+  ];
+
+  const INST_SHORT = { guitar: "Guitarra", piano: "Piano", bass: "Bajo", ukulele: "Ukelele", charango: "Charango" };
+  const KEYS_NAT = ["C", "D", "E", "F", "G", "A", "B"];
+  const LATIN_NOTES = { C: "Do", D: "Re", E: "Mi", F: "Fa", G: "Sol", A: "La", B: "Si" };
+
+  function loadJson(key, fallback) {
+    try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v ?? fallback; } catch (_) { return fallback; }
+  }
+  function saveJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+  }
+
+  const prefs = Object.assign({
+    darkMode: true,
+    accent: "onstage-blue",
+    defInst: "guitar",
+    notifs: true,
+    viewMode: "both",
+    notation: "american",
+    fontSize: 15,
+    showDetails: true,
+    compact: false,
+    showDiags: false,
+    activeTeamId: "",
+  }, loadJson(LS.PREFS, {}));
+
+  const S = {
+    page: "home",
+    songs: [],
+    events: [],
+    attachMap: loadJson(LS.ATTACH, {}),
+    annotMap: loadJson(LS.ANNOT, {}),
+    songFilter: "__ALL__",
+    songSort: "title",
+    songLimit: 120,
+    activeSong: null,
+    transpose: 0,
+    capo: 0,
+    keyDraftNote: "G",
+    keyDraftAcc: "",
+    keyDraftCapo: 0,
+    setQueue: [],
+    setName: "",
+    scrolling: false,
+    scrollTimer: 0,
+    metroTimer: 0,
+    annotOpen: false,
+    groups: [],
+    groupInvites: [],
+    friends: [],
+    incomingReqs: [],
+    outgoingReqs: [],
+    directShares: [],
+    submissions: [],
+    activeGroupId: null,
+    activeEventId: null,
+    roleIdx: 0,
+    // Studio
+    stInst: prefs.defInst || "guitar",
+    stDictRoot: "C",
+    stDictQual: "",
+    stScaleRoot: "C",
+    stScaleId: "pent_maj",
+    stScaleBox: 0,
+    stScaleIntervals: false,
+    cofIdx: 0,
+    cofMinor: false,
+    tunerRunning: false,
+    tunerStrobe: false,
+    tunerCtx: null,
+    tunerStream: null,
+    tunerRaf: 0,
+    strobePhase: 0,
+  };
+
+  function haptic() {
+    try {
+      if (HAS_ANDROID && typeof ANDROID.haptic === "function") ANDROID.haptic();
+      else if (HAS_ANDROID && typeof ANDROID.vibrate === "function") ANDROID.vibrate(14);
+      else if (navigator.vibrate) navigator.vibrate(12);
+    } catch (_) {}
+  }
+
+  let toastTid = 0;
+  function toast(msg, err = false) {
+    const el = $("osToast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.toggle("err", !!err);
+    el.classList.remove("hidden");
+    clearTimeout(toastTid);
+    toastTid = setTimeout(() => el.classList.add("hidden"), 3000);
+  }
+
+  function initials(name) {
+    const parts = String(name || "GC").trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return (parts[0] || "GC").slice(0, 2).toUpperCase();
+  }
+
+  /* ==================== CUTE ONSTAGE MASCOT SVGS ==================== */
+  function mascotSvg(kind) {
+    if (kind === "notifs") {
+      return `<svg width="96" height="74" viewBox="0 0 96 74" fill="none">
+        <rect x="14" y="16" width="52" height="40" rx="18" fill="#A9D3F5"/>
+        <circle cx="28" cy="56" r="5" fill="#A9D3F5"/><circle cx="52" cy="56" r="5" fill="#A9D3F5"/>
+        <path d="M27 33c2 3 6 3 8 0M45 33c2 3 6 3 8 0" stroke="#182235" stroke-width="3" stroke-linecap="round"/>
+        <path d="M37 42c2 2.5 5 2.5 7 0" stroke="#182235" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M74 26c-6 0-10 5-10 11v7l-3 4h26l-3-4v-7c0-6-4-11-10-11z" fill="#D2E8FA"/>
+        <circle cx="74" cy="51" r="3" fill="#D2E8FA"/>
+      </svg>`;
+    }
+    if (kind === "chat") {
+      return `<svg width="96" height="82" viewBox="0 0 96 82" fill="none">
+        <rect x="44" y="8" width="38" height="24" rx="8" fill="#F29E8E"/>
+        <path d="M52 32l-4 7 10-7z" fill="#F29E8E"/>
+        <line x1="52" y1="17" x2="72" y2="17" stroke="#182235" stroke-width="2.8" stroke-linecap="round"/>
+        <line x1="52" y1="24" x2="65" y2="24" stroke="#182235" stroke-width="2.8" stroke-linecap="round"/>
+        <rect x="16" y="34" width="46" height="36" rx="15" fill="#A9D3F5"/>
+        <circle cx="28" cy="70" r="4.5" fill="#A9D3F5"/><circle cx="50" cy="70" r="4.5" fill="#A9D3F5"/>
+        <ellipse cx="30" cy="48" rx="3.2" ry="4.5" fill="#182235"/><ellipse cx="48" cy="48" rx="3.2" ry="4.5" fill="#182235"/>
+        <circle cx="39" cy="58" r="3" stroke="#182235" stroke-width="2.5"/>
+      </svg>`;
+    }
+    if (kind === "files") {
+      return `<svg width="96" height="76" viewBox="0 0 96 76" fill="none">
+        <rect x="52" y="14" width="28" height="38" rx="5" fill="#F29E8E" transform="rotate(6 52 14)"/>
+        <rect x="54" y="16" width="28" height="38" rx="5" fill="#D2E8FA"/>
+        <line x1="60" y1="26" x2="76" y2="26" stroke="#182235" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="60" y1="33" x2="76" y2="33" stroke="#182235" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="60" y1="40" x2="70" y2="40" stroke="#182235" stroke-width="2.6" stroke-linecap="round"/>
+        <rect x="14" y="20" width="46" height="36" rx="15" fill="#A9D3F5"/>
+        <circle cx="26" cy="56" r="4.5" fill="#A9D3F5"/><circle cx="48" cy="56" r="4.5" fill="#A9D3F5"/>
+        <ellipse cx="28" cy="36" rx="3.2" ry="4.4" fill="#182235"/><ellipse cx="45" cy="36" rx="3.2" ry="4.4" fill="#182235"/>
+        <path d="M33 45c2 2.5 5 2.5 7 0" stroke="#182235" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>`;
+    }
+    return `<svg width="102" height="74" viewBox="0 0 102 74" fill="none">
+      <rect x="10" y="22" width="44" height="36" rx="14" fill="#A9D3F5"/>
+      <circle cx="22" cy="58" r="4.5" fill="#A9D3F5"/><circle cx="42" cy="58" r="4.5" fill="#A9D3F5"/>
+      <ellipse cx="24" cy="38" rx="3" ry="4.2" fill="#182235"/><ellipse cx="40" cy="38" rx="3" ry="4.2" fill="#182235"/>
+      <line x1="29" y1="47" x2="35" y2="47" stroke="#182235" stroke-width="2.6" stroke-linecap="round"/>
+      <rect x="60" y="14" width="9" height="9" rx="2" fill="#D2E8FA"/><rect x="72" y="14" width="9" height="9" rx="2" fill="#D2E8FA"/><rect x="84" y="14" width="9" height="9" rx="2" fill="#D2E8FA"/>
+      <rect x="60" y="26" width="9" height="9" rx="2" fill="#D2E8FA"/><rect x="72" y="26" width="9" height="9" rx="2" fill="#D2E8FA"/><rect x="84" y="26" width="9" height="9" rx="2" fill="#D2E8FA"/>
+      <rect x="60" y="38" width="9" height="9" rx="2" fill="#D2E8FA"/><rect x="72" y="38" width="9" height="9" rx="2" fill="#D2E8FA"/><rect x="84" y="38" width="9" height="9" rx="2" fill="#D2E8FA"/>
+    </svg>`;
+  }
+
+  /* ==================== MODALS & FLOATING CONTEXT MENU ==================== */
+  function openModal(html, onBind) {
+    const box = $("shModalBox");
+    box.innerHTML = html;
+    $("shModal").classList.remove("hidden");
+    if (onBind) onBind(box, closeModal);
+  }
+  function closeModal() { $("shModal").classList.add("hidden"); }
+  $("shModal").addEventListener("click", (e) => { if (e.target === $("shModal")) closeModal(); });
+
+  function confirmSheet(title, msg, okLabel = "Confirmar", danger = false) {
+    return new Promise((resolve) => {
+      openModal(`
+        <div class="os-sheet-head">
+          <button type="button" class="os-circle-btn" id="cfX">✕</button>
+          <strong>${esc(title)}</strong>
+          <span></span>
+        </div>
+        <div class="os-muted" style="font-size:14px;color:var(--fg-soft);text-align:center;">${esc(msg)}</div>
+        <div class="os-row" style="margin-top:4px;">
+          <button type="button" class="os-btn" id="cfNo" style="flex:1;">Cancelar</button>
+          <button type="button" class="os-btn ${danger ? "os-btn-danger" : "os-btn-primary"}" id="cfYes" style="flex:1;">${esc(okLabel)}</button>
+        </div>
+      `, (box) => {
+        const fin = (v) => { closeModal(); resolve(v); };
+        box.querySelector("#cfX").onclick = () => fin(false);
+        box.querySelector("#cfNo").onclick = () => fin(false);
+        box.querySelector("#cfYes").onclick = () => fin(true);
+      });
+    });
+  }
+
+  function showPopMenu(anchorEl, items) {
+    const menu = $("popMenu");
+    menu.innerHTML = items.map((it, i) => `<button type="button" data-pi="${i}">${it.ico || ""}<span>${esc(it.label)}</span></button>`).join("");
+    menu.classList.remove("hidden");
+    const r = anchorEl.getBoundingClientRect();
+    const mw = 225;
+    let left = Math.min(window.innerWidth - mw - 12, Math.max(12, r.right - mw));
+    let top = r.bottom + 8;
+    if (top + items.length * 48 > window.innerHeight - 20) {
+      top = Math.max(12, r.top - items.length * 48 - 10);
+    }
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+    menu.querySelectorAll("[data-pi]").forEach((b) => b.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      hidePopMenu();
+      items[Number(b.dataset.pi)]?.onClick?.();
+    }));
+  }
+  function hidePopMenu() { $("popMenu").classList.add("hidden"); }
+  document.addEventListener("click", (e) => {
+    if (!$("popMenu").classList.contains("hidden") && !e.target.closest("#popMenu") && !e.target.closest("#btnSongsAddMenu") && !e.target.closest("#attBtnNew") && !e.target.closest("#tcBtnAttach") && !e.target.closest("#btnChatsAddMenu")) {
+      hidePopMenu();
+    }
+  });
+
+  /* ==================== THEME & PREFERENCES ==================== */
+  function applyPrefs() {
+    document.body.classList.toggle("light-mode", !prefs.darkMode);
+    document.body.dataset.accent = prefs.accent || "onstage-blue";
+    $("swDarkMode")?.classList.toggle("on", !!prefs.darkMode);
+    $("swNotifs")?.classList.toggle("on", !!prefs.notifs);
+    const accObj = ACCENTS.find((a) => a.id === prefs.accent) || ACCENTS[0];
+    if ($("setAccentName")) $("setAccentName").textContent = accObj.label;
+    if ($("setDefInstLbl")) $("setDefInstLbl").textContent = INST_SHORT[prefs.defInst] || "Guitarra";
+    if ($("stInstChip")) $("stInstChip").textContent = INST_SHORT[S.stInst] || "Guitarra";
+    saveJson(LS.PREFS, prefs);
+  }
+
+  /* ==================== NAVIGATION (5 ONSTAGE TABS) ==================== */
+  function switchPage(pg) {
+    S.page = pg;
+    document.querySelectorAll(".os-page").forEach((el) => el.classList.toggle("active", el.id === `pg-${pg}`));
+    document.querySelectorAll("#osBnav button").forEach((b) => b.classList.toggle("active", b.dataset.pg === pg));
+    $("osMainScroll").scrollTop = 0;
+    if (pg === "home") renderHome();
+    if (pg === "songs") renderSongsList();
+    if (pg === "events") renderEvents();
+    if (pg === "chats") refreshSocialAndChats();
+    if (pg === "settings") renderSettings();
+  }
+  document.querySelectorAll("#osBnav button").forEach((b) => b.addEventListener("click", () => { haptic(); switchPage(b.dataset.pg); }));
+
+  /* ==================== SONGS & EVENTS PERSISTENCE ==================== */
+  function persistSongs() { saveJson(LS.SONGS, S.songs); }
+  function persistEvents() { saveJson(LS.EVENTS, S.events); }
+
+  async function loadInitialSongs() {
+    let saved = loadJson(LS.SONGS, null);
+    // Also migrate any songs already saved in previous Live Stage / Live Studio storage!
+    if (!Array.isArray(saved) || saved.length < 20) {
+      const legacy = loadJson("gp200_m_songbook_v1", []) || [];
+      saved = Array.isArray(saved) ? saved : [];
+      if (Array.isArray(legacy) && legacy.length) {
+        const seen = new Set(saved.map((x) => x.id));
+        legacy.forEach((s) => { if (s && s.id && !seen.has(s.id)) saved.push(s); });
+      }
+    }
+    S.songs = Array.isArray(saved) ? saved : [];
+
+    // Load bundled 507 verified worship pack immediately if needed
+    if (S.songs.length < 50) {
+      for (const path of ["worship-pack.json", "worship-catalog.json"]) {
+        try {
+          const resp = await fetch(path, { cache: "no-store" });
+          if (resp.ok) {
+            const pack = await resp.json();
+            if (Array.isArray(pack.songs) && pack.songs.length) {
+              mergeSongs(pack.songs);
+              break;
+            }
+          }
+        } catch (_) {}
+      }
+    }
+    S.events = loadJson(LS.EVENTS, []);
+    if (!Array.isArray(S.events) || !S.events.length) {
+      // Also check legacy setlists
+      const legSl = loadJson("gp200_m_setlists_v1", []);
+      if (Array.isArray(legSl) && legSl.length) {
+        S.events = legSl.filter((x) => x && x.name).map((sl) => ({
+          id: sl.id || "ev_" + Date.now(),
+          name: sl.name,
+          date: new Date().toISOString().slice(0, 10),
+          time: "19:00",
+          songIds: Array.isArray(sl.songIds) ? sl.songIds : [],
+        }));
+        persistEvents();
+      }
+    }
+  }
+
+  function mergeSongs(incoming) {
+    const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const seen = new Set(S.songs.map((s) => norm(s.title)));
+    let added = 0;
+    for (const s of incoming || []) {
+      const k = norm(s.title);
+      if (!k || seen.has(k)) continue;
+      S.songs.push(s);
+      seen.add(k);
+      added++;
+    }
+    if (added > 0) persistSongs();
+    return added;
+  }
+
+  /* ==================== PAGE 1: INICIO (BENTO DASHBOARD) ==================== */
+  function getActiveTeam() {
+    if (!S.groups.length) return { id: "", name: "Red de Adoración", members: ["me"], songs: [], notes: [], inviteCode: "STAGE-2026" };
+    return S.groups.find((g) => g.id === prefs.activeTeamId) || S.groups[0];
+  }
+
+  function renderHome() {
+    const team = getActiveTeam();
+    const isFb = CL?.isFirebaseActive?.();
+    $("homeTeamName").textContent = team.name;
+    const mc = (team.members || []).length || 1;
+    $("homeTeamMembers").textContent = `${mc} ${mc === 1 ? "Miembro" : "Miembros"}`;
+    $("homeCloudStatus").textContent = isFb ? "● Conectado en la nube" : "● Modo local";
+    $("homeFavCount").textContent = String(S.songs.filter((s) => s.fav).length);
+
+    const notifs = S.incomingReqs.length + S.groupInvites.length + S.directShares.length;
+    $("homeNotifDot").classList.toggle("hidden", notifs === 0);
+    $("chatsNotifDot").textContent = String(notifs);
+    $("chatsNotifDot").classList.toggle("hidden", notifs === 0);
+
+    const upEl = $("homeUpcomingWrap");
+    if (!S.events.length) {
+      upEl.innerHTML = `<div class="os-empty">${mascotSvg("events")}<strong>Nada planificado todavía</strong><p>No hay invitaciones o eventos planificados en este momento aún</p></div>`;
+    } else {
+      const u = CL?.getUser?.();
+      const ini = initials(u?.displayName || "GC");
+      upEl.innerHTML = S.events.slice(0, 4).map((ev) => `
+        <div class="os-card" style="cursor:pointer;margin-bottom:9px;" data-hev="${esc(ev.id)}">
+          <div class="os-between">
+            <div>
+              <strong style="font-size:16px;">${esc(ev.name)}</strong>
+              <div class="os-muted" style="margin-top:3px;">📅 ${esc(ev.date || "Sin fecha")} • ${esc(ev.time || "19:00")} · ${(ev.songIds || []).length} canciones</div>
+            </div>
+            <span class="os-avatar os-avatar-sm">${esc(ini)}</span>
+          </div>
+        </div>
+      `).join("");
+      upEl.querySelectorAll("[data-hev]").forEach((el) => el.addEventListener("click", () => openEventDetail(el.dataset.hev)));
+    }
+  }
+
+  $("cardHomeTeam").addEventListener("click", () => {
+    const team = getActiveTeam();
+    if (team.id) openTeamChat(team.id);
+    else switchPage("chats");
+  });
+  $("cardHomeChords").addEventListener("click", () => openStudio("chords"));
+  $("cardHomeFavs").addEventListener("click", () => {
+    S.songFilter = "__FAV__";
+    switchPage("songs");
+  });
+  $("qBtnChords").addEventListener("click", () => openStudio("chords"));
+  $("qBtnScales").addEventListener("click", () => openStudio("scales"));
+  $("qBtnCof").addEventListener("click", () => openStudio("cof"));
+  $("qBtnTuner").addEventListener("click", () => openStudio("tuner"));
+  $("btnOpenNotifs").addEventListener("click", openNotifications);
+
+  /* ==================== PAGE 2: CANCIONES (EXACT ONSTAGE LIST) ==================== */
+  function renderSongsList() {
+    const q = ($("osSongSearch").value || "").trim().toLowerCase();
+    let arr = S.songs.filter((s) => {
+      if (S.songFilter === "__FAV__" && !s.fav) return false;
+      if (S.songFilter.startsWith("cat:") && (s.setlist || "").trim() !== S.songFilter.slice(4)) return false;
+      if (!q) return true;
+      return `${s.title || ""} ${s.artist || ""} ${s.key || ""} ${s.body || ""}`.toLowerCase().includes(q);
+    });
+
+    arr.sort((a, b) => {
+      if (S.songSort === "artist") return (a.artist || "").localeCompare(b.artist || "") || (a.title || "").localeCompare(b.title || "");
+      if (S.songSort === "key") return (a.key || "Z").localeCompare(b.key || "Z") || (a.title || "").localeCompare(b.title || "");
+      return (a.title || "").localeCompare(b.title || "");
+    });
+
+    $("songsNumCount").textContent = String(arr.length);
+    const hasFilter = S.songFilter !== "__ALL__";
+    $("songsActiveFilterRow").classList.toggle("hidden", !hasFilter);
+    if (hasFilter) {
+      $("songsActiveFilterLbl").textContent = S.songFilter === "__FAV__" ? "★ Favoritas" : S.songFilter.slice(4);
+    }
+
+    const listEl = $("osSongsList");
+    listEl.innerHTML = "";
+    if (!arr.length) {
+      listEl.innerHTML = `<div class="os-empty">${mascotSvg("files")}<strong>No encontramos canciones</strong><p>Probá otra búsqueda o tocá ＋ arriba para añadir o importar desde la web.</p></div>`;
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    const limit = S.songLimit || 120;
+    arr.slice(0, limit).forEach((s) => {
+      const card = document.createElement("div");
+      card.className = "os-song-card";
+      const kTxt = formatChordDisplay(s.key || "—");
+      card.innerHTML = `
+        <div style="min-width:0;flex:1;">
+          <div class="os-song-title">${esc(s.title || "Sin título")}</div>
+          <div class="os-song-sub">
+            <span>${esc(s.artist || "Sin artista")}</span>
+            <span class="os-key-chip">${esc(kTxt)}</span>
+          </div>
+        </div>
+        <button type="button" class="os-heart-btn ${s.fav ? "fav" : ""}" aria-label="Favorito">
+          <svg class="os-ico" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </button>
+      `;
+      card.querySelector(".os-heart-btn").addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        haptic();
+        s.fav = !s.fav;
+        persistSongs();
+        renderSongsList();
+      });
+      card.addEventListener("click", () => openSongViewer(s));
+      frag.appendChild(card);
+    });
+    listEl.appendChild(frag);
+
+    if (arr.length > limit) {
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "os-btn";
+      more.style.cssText = "width:100%;grid-column:1/-1;";
+      more.textContent = `Mostrar más canciones (quedan ${arr.length - limit})`;
+      more.addEventListener("click", () => { S.songLimit = limit + 150; renderSongsList(); });
+      listEl.appendChild(more);
+    }
+  }
+
+  let sSearchTid = 0;
+  $("osSongSearch").addEventListener("input", () => {
+    clearTimeout(sSearchTid);
+    sSearchTid = setTimeout(() => { S.songLimit = 120; renderSongsList(); }, 70);
+  });
+  $("btnClearSongFilter").addEventListener("click", () => { S.songFilter = "__ALL__"; renderSongsList(); });
+
+  function openSongFilterSheet() {
+    const cats = Array.from(new Set(S.songs.map((s) => (s.setlist || "").trim()).filter(Boolean))).sort();
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="sfCl">✕</button><strong>Filtrar y ordenar</strong><span></span></div>
+      <div class="os-sec-lbl">Ordenar por</div>
+      <div class="os-seg" id="sfSortSeg">
+        <button type="button" class="${S.songSort === "title" ? "active" : ""}" data-srt="title">A–Z</button>
+        <button type="button" class="${S.songSort === "artist" ? "active" : ""}" data-srt="artist">Artista</button>
+        <button type="button" class="${S.songSort === "key" ? "active" : ""}" data-srt="key">Tonalidad</button>
+      </div>
+      <div class="os-sec-lbl">Categoría</div>
+      <div class="os-group">
+        <button type="button" class="os-row-item" data-flt="__ALL__"><span>Todas (${S.songs.length})</span><span>${S.songFilter === "__ALL__" ? "✓" : ""}</span></button>
+        <button type="button" class="os-row-item" data-flt="__FAV__"><span>♥ Favoritas (${S.songs.filter((s) => s.fav).length})</span><span>${S.songFilter === "__FAV__" ? "✓" : ""}</span></button>
+        ${cats.map((c) => `<button type="button" class="os-row-item" data-flt="cat:${esc(c)}"><span>${esc(c)}</span><span>${S.songFilter === "cat:" + c ? "✓" : ""}</span></button>`).join("")}
+      </div>
+    `, (box) => {
+      box.querySelector("#sfCl").onclick = closeModal;
+      box.querySelectorAll("[data-srt]").forEach((b) => b.onclick = () => { S.songSort = b.dataset.srt; closeModal(); renderSongsList(); });
+      box.querySelectorAll("[data-flt]").forEach((b) => b.onclick = () => { S.songFilter = b.dataset.flt; S.songLimit = 120; closeModal(); renderSongsList(); });
+    });
+  }
+  $("btnSongsFilterTitle").addEventListener("click", openSongFilterSheet);
+  $("btnSongsFilterIcon").addEventListener("click", openSongFilterSheet);
+
+  $("btnSongsAddMenu").addEventListener("click", (e) => {
+    e.stopPropagation();
+    showPopMenu(e.currentTarget, [
+      { ico: `<svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`, label: "Añadir canción", onClick: () => openSongEditor(null) },
+      { ico: `<svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`, label: "Importar desde Web", onClick: () => openWebImporter() },
+      { ico: `<svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>`, label: "Importar archivo (.cho/.txt)", onClick: () => $("osFileInput").click() },
+    ]);
+  });
+
+  $("btnSongsSyncSheet").addEventListener("click", () => $("shSync").classList.remove("hidden"));
+  $("syBtnClose").addEventListener("click", () => $("shSync").classList.add("hidden"));
+  $("shSync").addEventListener("click", (e) => { if (e.target === $("shSync")) $("shSync").classList.add("hidden"); });
+  $("syBtnGo").addEventListener("click", async () => {
+    $("shSync").classList.add("hidden");
+    toast("Sincronizando biblioteca...");
+    await syncCloudLibrary(true);
+  });
+
+  function openWebImporter() {
+    if (HAS_ANDROID && typeof ANDROID.openSongWebBrowser === "function") {
+      ANDROID.openSongWebBrowser("", true);
+      return;
+    }
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="wiCl">✕</button><strong>Importar canciones</strong><span></span></div>
+      <div class="os-muted">Buscá acordes en CifraClub, LaCuerda o WorshipTogether y pegá la letra con acordes en el editor.</div>
+      <input type="search" class="os-input" id="wiQuery" placeholder="Nombre de la canción...">
+      <button type="button" class="os-btn os-btn-primary" id="wiGo" style="width:100%;">Buscar en Google</button>
+    `, (box) => {
+      box.querySelector("#wiCl").onclick = closeModal;
+      box.querySelector("#wiGo").onclick = () => {
+        const q = box.querySelector("#wiQuery").value.trim();
+        const url = `https://www.google.com/search?q=${encodeURIComponent((q || "alabanza") + " acordes site:cifraclub.com OR site:lacuerda.net")}`;
+        window.open(url, "_blank");
+        closeModal();
+      };
+    });
+  }
+
+  window.__onWebSongImported = (obj) => {
+    if (!obj || !obj.body) return;
+    const song = {
+      id: "my_" + Date.now(),
+      title: String(obj.title || "Canción importada").trim(),
+      artist: String(obj.artist || "").trim(),
+      key: String(obj.key || "").trim() || (SE ? SE.detectKeyFromText(obj.body) : "G"),
+      bpm: 80, capo: 0, setlist: "Importadas", notes: "", fav: false,
+      body: SE ? SE.cleanAndAlignChords(obj.body) : obj.body,
+      updatedAt: Date.now(),
+    };
+    S.songs.unshift(song);
+    persistSongs();
+    renderSongsList();
+    openSongViewer(song);
+    toast(`✓ Importada: ${song.title}`);
+  };
+
+  /* ==================== EXACT ONSTAGE SONG VIEWER ==================== */
+  function formatChordDisplay(sym) {
+    if (!sym || prefs.notation !== "latin") return sym;
+    return String(sym).replace(/\b([A-G])([#b]?)/g, (_, n, acc) => (LATIN_NOTES[n] || n) + acc);
+  }
+
+  function classifySection(rawTitle) {
+    const clean = String(rawTitle || "").replace(/^\[|\]$/g, "").replace(/:$/, "").trim();
+    const mMult = clean.match(/\b(x\s*\d+)\b/i);
+    const mult = mMult ? mMult[1].replace(/\s+/g, "").toLowerCase() : "";
+    const label = clean.replace(/\b(x\s*\d+)\b/i, "").trim() || "Sección";
+    const low = label.toLowerCase();
+    if (/^intro/.test(low)) return { label, badge: "IN", color: "var(--sec-in)", mult };
+    if (/inst|inter|solo|riff/.test(low)) return { label, badge: "I", color: "var(--sec-in)", mult };
+    if (/pre/.test(low)) return { label, badge: "PC", color: "var(--sec-pc)", mult };
+    if (/coro|estrib|chorus|refr/.test(low)) return { label, badge: "C", color: "var(--sec-c)", mult };
+    if (/puente|bridge/.test(low)) return { label, badge: "P", color: "var(--sec-p)", mult };
+    if (/final|outro|coda|tag/.test(low)) return { label, badge: "F", color: "var(--sec-f)", mult };
+    return { label, badge: "V", color: "var(--sec-v)", mult };
+  }
+
+  function splitBodyIntoSections(body) {
+    const lines = String(body || "").split(/\r?\n/);
+    const secs = [];
+    let cur = null;
+    const secRe = /^\s*(?:\[([^\]]{1,40})\]|((?:intro|estrofa|verso|verse|coro|chorus|estribillo|pre-?coro|puente|bridge|instrumental|interludio|solo|final|outro|coda|tag)(?:\s*\d*)?(?:\s*x\s*\d+)?)\s*:?)\s*$/i;
+    for (const ln of lines) {
+      const m = ln.match(secRe);
+      if (m) {
+        if (cur && cur.lines.join("\n").trim()) secs.push(cur);
+        const raw = (m[1] || m[2] || "").trim();
+        cur = { ...classifySection(raw), lines: [] };
+      } else {
+        if (!cur) cur = { label: "Canción", badge: "V", color: "var(--sec-v)", mult: "", lines: [] };
+        cur.lines.push(ln);
+      }
+    }
+    if (cur && cur.lines.join("\n").trim()) secs.push(cur);
+    return secs.length ? secs : [{ label: "Letra y Acordes", badge: "V", color: "var(--sec-v)", mult: "", lines: lines }];
+  }
+
+  function stopViewerTimers() {
+    S.scrolling = false;
+    clearInterval(S.scrollTimer); S.scrollTimer = 0;
+    clearInterval(S.metroTimer); S.metroTimer = 0;
+    $("svBtnAutoScroll")?.classList.remove("active");
+    $("anBtnMetro")?.classList.remove("active");
+  }
+
+  function openSongViewer(song, opts = {}) {
+    stopViewerTimers();
+    S.activeSong = song;
+    S.transpose = 0;
+    S.capo = Number(song.capo) || 0;
+    S.setQueue = Array.isArray(opts.queue) ? opts.queue : [];
+    S.setName = opts.setName || "";
+    S.annotOpen = false;
+    $("svAnnotDock").classList.add("hidden");
+    $("svBtnAnnot").classList.remove("active");
+    $("ovSongViewer").classList.remove("hidden");
+    $("svScrollBody").scrollTop = 0;
+    renderSongViewer();
+  }
+
+  function renderSongViewer() {
+    const s = S.activeSong;
+    if (!s || !SE) return;
+    const baseKey = s.key || SE.detectKeyFromText(s.body || "") || "G";
+    const effKey = SE.transposeChord(baseKey, S.transpose);
+    const playKey = SE.transposeChord(baseKey, S.transpose - S.capo);
+
+    $("svBtnKey").textContent = formatChordDisplay(S.capo > 0 ? `${effKey}·C${S.capo}` : effKey);
+    $("svHeaderMeta").classList.toggle("hidden", !prefs.showDetails);
+    $("svTitle").textContent = s.title || "Sin título";
+    $("svSubtitle").textContent = `${s.artist || "Sin artista"} • ${Number(s.bpm) || 80} BPM${S.capo > 0 ? ` • Capo ${S.capo} (${formatChordDisplay(playKey)})` : ""}`;
+
+    // Setlist prev/next
+    const hasSet = S.setQueue.length > 1;
+    $("svSetlistBar").classList.toggle("hidden", !hasSet);
+    if (hasSet) {
+      const idx = S.setQueue.indexOf(s.id);
+      $("svSetlistPos").textContent = `${S.setName ? S.setName + " · " : ""}${idx + 1} / ${S.setQueue.length}`;
+      $("svPrevInSet").disabled = idx <= 0;
+      $("svNextInSet").disabled = idx >= S.setQueue.length - 1;
+    }
+
+    // Notes callout
+    const noteTxt = (s.notes || "").trim();
+    $("svStageNote").classList.toggle("hidden", !noteTxt);
+    if (noteTxt) $("svStageNote").textContent = `📝 ${noteTxt}`;
+
+    const sections = splitBodyIntoSections(s.body || "");
+    const annots = S.annotMap[s.id] || {};
+
+    // Horizontal Roadmap Pills (IN | V x2 | C x2 | I | C x3 | F)
+    const rm = $("svRoadmap");
+    rm.innerHTML = sections.map((sec, idx) => `
+      <button type="button" class="os-rm-pill ${sec.mult ? "has-mult" : ""}" style="background:${sec.color};" data-rmidx="${idx}">
+        <span class="os-rm-badge">${esc(sec.badge)}</span>
+        ${sec.mult ? `<span>${esc(sec.mult)}</span>` : ""}
+      </button>
+    `).join("");
+    rm.querySelectorAll("[data-rmidx]").forEach((b) => b.addEventListener("click", () => {
+      const target = $("svSectionsWrap").querySelector(`[data-secidx="${b.dataset.rmidx}"]`);
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+
+    // Render Section Cards
+    const allChords = new Set();
+    const wrap = $("svSectionsWrap");
+    wrap.innerHTML = "";
+    sections.forEach((sec, idx) => {
+      const r = SE.renderSongHtml(sec.lines.join("\n"), {
+        semitones: S.transpose,
+        capo: S.capo,
+        baseKey,
+        viewMode: prefs.viewMode || "both",
+      });
+      (r.chords || []).forEach((c) => allChords.add(c));
+      const card = document.createElement("div");
+      card.className = `os-sec-card${prefs.compact ? " compact" : ""}${annots[idx]?.hi ? " highlighted" : ""}`;
+      card.dataset.secidx = String(idx);
+      card.innerHTML = `
+        <div class="os-sec-head">
+          <span class="os-sec-pill" style="background:${sec.color};">
+            <span class="os-rm-badge">${esc(sec.badge)}</span>
+            <span>${esc(sec.label)}</span>
+          </span>
+          ${sec.mult ? `<span class="os-sec-mult" style="background:${sec.color};">${esc(sec.mult)}</span>` : ""}
+        </div>
+        ${annots[idx]?.note ? `<div class="os-sec-note">${esc(annots[idx].note)}</div>` : ""}
+        <div class="os-sheet-block" style="font-size:${prefs.fontSize}px;">${r.html}</div>
+      `;
+      if (prefs.notation === "latin") {
+        card.querySelectorAll(".sb-chord").forEach((el) => {
+          const orig = el.dataset.chord || el.textContent.trim();
+          el.dataset.chord = orig;
+          el.textContent = formatChordDisplay(orig);
+        });
+      }
+      card.querySelectorAll(".sb-chord").forEach((el) => el.addEventListener("click", () => {
+        showChordPopup(el.dataset.chord || el.textContent.trim());
+      }));
+      wrap.appendChild(card);
+    });
+
+    // Multi-instrument chord diagrams strip
+    const strip = $("svChordsStrip");
+    const showD = !!prefs.showDiags && allChords.size > 0 && prefs.viewMode !== "lyrics";
+    strip.classList.toggle("hidden", !showD);
+    if (showD) {
+      const inst = prefs.defInst || "guitar";
+      const isP = inst === "piano";
+      strip.innerHTML = [...allChords].slice(0, 14).map((ch) => `
+        <div class="os-chord-mini" style="min-width:${isP ? "150px" : "86px"};" data-ch="${esc(ch)}">
+          <div style="font-weight:800;font-size:12px;color:var(--accent);margin-bottom:2px;">${esc(formatChordDisplay(ch))}</div>
+          ${SE.renderInstrumentChordSvg(ch, inst, 0, { compact: true, width: isP ? 140 : 76, height: isP ? 58 : 88 })}
+        </div>
+      `).join("");
+      strip.querySelectorAll("[data-ch]").forEach((el) => el.addEventListener("click", () => showChordPopup(el.dataset.ch)));
+    }
+  }
+
+  $("svBtnBack").addEventListener("click", () => { stopViewerTimers(); $("ovSongViewer").classList.add("hidden"); });
+  $("svBtnAutoScroll").addEventListener("click", () => {
+    if (S.scrolling) {
+      S.scrolling = false; clearInterval(S.scrollTimer); $("svBtnAutoScroll").classList.remove("active");
+    } else {
+      S.scrolling = true; $("svBtnAutoScroll").classList.add("active");
+      S.scrollTimer = setInterval(() => { $("svScrollBody").scrollTop += 1; }, 45);
+    }
+  });
+  $("svPrevInSet").addEventListener("click", () => {
+    const idx = S.setQueue.indexOf(S.activeSong?.id);
+    if (idx > 0) {
+      const prev = S.songs.find((x) => x.id === S.setQueue[idx - 1]);
+      if (prev) openSongViewer(prev, { queue: S.setQueue, setName: S.setName });
+    }
+  });
+  $("svNextInSet").addEventListener("click", () => {
+    const idx = S.setQueue.indexOf(S.activeSong?.id);
+    if (idx >= 0 && idx < S.setQueue.length - 1) {
+      const nxt = S.songs.find((x) => x.id === S.setQueue[idx + 1]);
+      if (nxt) openSongViewer(nxt, { queue: S.setQueue, setName: S.setName });
+    }
+  });
+
+  // Floating Annotation Dock
+  $("svBtnAnnot").addEventListener("click", () => {
+    S.annotOpen = !S.annotOpen;
+    $("svAnnotDock").classList.toggle("hidden", !S.annotOpen);
+    $("svBtnAnnot").classList.toggle("active", S.annotOpen);
+  });
+  $("anBtnClose").addEventListener("click", () => {
+    S.annotOpen = false;
+    $("svAnnotDock").classList.add("hidden");
+    $("svBtnAnnot").classList.remove("active");
+  });
+  $("anBtnDiags").addEventListener("click", () => {
+    prefs.showDiags = !prefs.showDiags;
+    applyPrefs();
+    $("anBtnDiags").classList.toggle("active", prefs.showDiags);
+    renderSongViewer();
+  });
+  $("anBtnHighlight").addEventListener("click", () => {
+    if (!S.activeSong) return;
+    const secs = splitBodyIntoSections(S.activeSong.body || "");
+    const map = S.annotMap[S.activeSong.id] || {};
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="ahCl">✕</button><strong>Resaltar sección</strong><span></span></div>
+      <div class="os-group">
+        ${secs.map((sec, i) => `<button type="button" class="os-row-item" data-hi="${i}"><span>${esc(sec.label)}</span><span style="color:var(--accent);">${map[i]?.hi ? "★ Resaltada" : ""}</span></button>`).join("")}
+      </div>
+    `, (box) => {
+      box.querySelector("#ahCl").onclick = closeModal;
+      box.querySelectorAll("[data-hi]").forEach((b) => b.onclick = () => {
+        const i = Number(b.dataset.hi);
+        S.annotMap[S.activeSong.id] = S.annotMap[S.activeSong.id] || {};
+        S.annotMap[S.activeSong.id][i] = { ...(S.annotMap[S.activeSong.id][i] || {}), hi: !S.annotMap[S.activeSong.id][i]?.hi };
+        saveJson(LS.ANNOT, S.annotMap);
+        closeModal();
+        renderSongViewer();
+      });
+    });
+  });
+  $("anBtnNote").addEventListener("click", () => openSongStageNoteModal());
+  $("anBtnMetro").addEventListener("click", () => {
+    if (S.metroTimer) { clearInterval(S.metroTimer); S.metroTimer = 0; $("anBtnMetro").classList.remove("active"); return; }
+    const bpm = Math.max(40, Math.min(220, Number(S.activeSong?.bpm) || 80));
+    let beat = 0;
+    $("anBtnMetro").classList.add("active");
+    SE.playMetronomeClick(true);
+    S.metroTimer = setInterval(() => { beat = (beat + 1) % 4; SE.playMetronomeClick(beat === 0); }, Math.round(60000 / bpm));
+    toast(`Metrónomo ${bpm} BPM`);
+  });
+
+  /* ==================== BOTTOM SHEET: CAMBIAR TONALIDAD (EXACT ONSTAGE) ==================== */
+  function openKeySheet() {
+    if (!S.activeSong || !SE) return;
+    const baseKey = S.activeSong.key || SE.detectKeyFromText(S.activeSong.body || "") || "G";
+    const curKey = SE.transposeChord(baseKey, S.transpose);
+    const m = curKey.match(/^([A-G])([#b]?)/);
+    S.keyDraftNote = m ? m[1] : "G";
+    S.keyDraftAcc = m ? (m[2] || "") : "";
+    S.keyDraftCapo = S.capo;
+    $("skOrigLbl").textContent = `Original ${formatChordDisplay(baseKey)}`;
+    renderKeySheetUi(baseKey);
+    $("shKey").classList.remove("hidden");
+  }
+
+  function renderKeySheetUi(baseKey) {
+    $("skKeyGrid").innerHTML = KEYS_NAT.map((n) => `
+      <button type="button" class="${S.keyDraftNote === n ? "active" : ""}" data-kn="${n}">${esc(formatChordDisplay(n))}</button>
+    `).join("");
+    $("skKeyGrid").querySelectorAll("[data-kn]").forEach((b) => b.onclick = () => { S.keyDraftNote = b.dataset.kn; renderKeySheetUi(baseKey); });
+    $("skAccSplit").querySelectorAll("[data-acc]").forEach((b) => {
+      b.classList.toggle("active", S.keyDraftAcc === b.dataset.acc);
+      b.onclick = () => { S.keyDraftAcc = S.keyDraftAcc === b.dataset.acc ? "" : b.dataset.acc; renderKeySheetUi(baseKey); };
+    });
+    const targetRoot = S.keyDraftNote + S.keyDraftAcc;
+    const playShape = SE.transposeChord(targetRoot, -S.keyDraftCapo);
+    $("skCapoVal").innerHTML = `${S.keyDraftCapo} <span class="os-muted">(${esc(formatChordDisplay(playShape))})</span>`;
+  }
+
+  $("svBtnKey").addEventListener("click", openKeySheet);
+  $("skBtnClose").addEventListener("click", () => $("shKey").classList.add("hidden"));
+  $("shKey").addEventListener("click", (e) => { if (e.target === $("shKey")) $("shKey").classList.add("hidden"); });
+  $("skCapoDown").addEventListener("click", () => { S.keyDraftCapo = Math.max(0, S.keyDraftCapo - 1); renderKeySheetUi(S.activeSong?.key || "G"); });
+  $("skCapoUp").addEventListener("click", () => { S.keyDraftCapo = Math.min(11, S.keyDraftCapo + 1); renderKeySheetUi(S.activeSong?.key || "G"); });
+  $("skBtnSave").addEventListener("click", () => {
+    if (!S.activeSong || !SE) return;
+    const baseKey = S.activeSong.key || SE.detectKeyFromText(S.activeSong.body || "") || "G";
+    const pOrig = SE.parseChord(baseKey);
+    const pNew = SE.parseChord(S.keyDraftNote + S.keyDraftAcc);
+    if (pOrig && pNew) {
+      let diff = (pNew.rootPc - pOrig.rootPc + 12) % 12;
+      if (diff > 6) diff -= 12;
+      S.transpose = diff;
+    }
+    S.capo = S.keyDraftCapo;
+    $("shKey").classList.add("hidden");
+    renderSongViewer();
+  });
+
+  /* ==================== BOTTOM SHEET: PREFERENCIAS DE CANCIÓN ==================== */
+  function syncPrefsSheetUi() {
+    $("spViewModeSeg").querySelectorAll("[data-vm]").forEach((b) => b.classList.toggle("active", b.dataset.vm === prefs.viewMode));
+    $("spNotationLbl").textContent = prefs.notation === "latin" ? "Latino (Do Re Mi)" : "Americano (C D E)";
+    $("spFontVal").textContent = String(prefs.fontSize);
+    $("spInstLbl").textContent = INST_SHORT[prefs.defInst] || "Guitarra";
+    $("spSwDetails").classList.toggle("on", !!prefs.showDetails);
+    $("spSwCompact").classList.toggle("on", !!prefs.compact);
+    $("spSwDiags").classList.toggle("on", !!prefs.showDiags);
+  }
+  $("svBtnPrefs").addEventListener("click", () => { syncPrefsSheetUi(); $("shPrefs").classList.remove("hidden"); });
+  $("spBtnClose").addEventListener("click", () => $("shPrefs").classList.add("hidden"));
+  $("shPrefs").addEventListener("click", (e) => { if (e.target === $("shPrefs")) $("shPrefs").classList.add("hidden"); });
+  $("spViewModeSeg").querySelectorAll("[data-vm]").forEach((b) => b.onclick = () => {
+    prefs.viewMode = b.dataset.vm; applyPrefs(); syncPrefsSheetUi(); renderSongViewer();
+  });
+  $("spBtnNotation").addEventListener("click", () => {
+    prefs.notation = prefs.notation === "latin" ? "american" : "latin";
+    applyPrefs(); syncPrefsSheetUi(); renderSongViewer(); renderSongsList();
+  });
+  $("spFontDown").addEventListener("click", () => { prefs.fontSize = Math.max(11, prefs.fontSize - 1); applyPrefs(); syncPrefsSheetUi(); renderSongViewer(); });
+  $("spFontUp").addEventListener("click", () => { prefs.fontSize = Math.min(24, prefs.fontSize + 1); applyPrefs(); syncPrefsSheetUi(); renderSongViewer(); });
+  $("spBtnInst").addEventListener("click", () => { $("shPrefs").classList.add("hidden"); openInstrumentPicker(); });
+  $("spSwDetails").addEventListener("click", () => { prefs.showDetails = !prefs.showDetails; applyPrefs(); syncPrefsSheetUi(); renderSongViewer(); });
+  $("spSwCompact").addEventListener("click", () => { prefs.compact = !prefs.compact; applyPrefs(); syncPrefsSheetUi(); renderSongViewer(); });
+  $("spSwDiags").addEventListener("click", () => { prefs.showDiags = !prefs.showDiags; applyPrefs(); syncPrefsSheetUi(); renderSongViewer(); });
+  $("spBtnEditSong").addEventListener("click", () => { $("shPrefs").classList.add("hidden"); openSongEditor(S.activeSong); });
+  $("spBtnNotes").addEventListener("click", () => { $("shPrefs").classList.add("hidden"); openSongStageNoteModal(); });
+  $("spBtnShareChat").addEventListener("click", () => { $("shPrefs").classList.add("hidden"); openShareSongModal(S.activeSong); });
+  $("spBtnExport").addEventListener("click", () => {
+    if (!S.activeSong || !SE) return;
+    const cho = SE.exportChordPro(S.activeSong);
+    const fn = `${(S.activeSong.title || "cancion").replace(/[^a-z0-9]+/gi, "_")}.cho`;
+    if (HAS_ANDROID && typeof ANDROID.shareTextFile === "function") ANDROID.shareTextFile(fn, "text/plain", cho);
+    else downloadText(fn, cho);
+    $("shPrefs").classList.add("hidden");
+  });
+  $("spBtnDelete").addEventListener("click", async () => {
+    if (!S.activeSong) return;
+    $("shPrefs").classList.add("hidden");
+    const ok = await confirmSheet("Eliminar canción", `¿Querés quitar "${S.activeSong.title}" de tu biblioteca?`, "Eliminar", true);
+    if (!ok) return;
+    S.songs = S.songs.filter((x) => x.id !== S.activeSong.id);
+    persistSongs();
+    stopViewerTimers();
+    $("ovSongViewer").classList.add("hidden");
+    renderSongsList();
+    toast("Canción eliminada");
+  });
+
+  function openSongStageNoteModal() {
+    if (!S.activeSong) return;
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="snCl">✕</button><strong>Notas de escenario</strong><span></span></div>
+      <textarea class="os-textarea" id="snText" rows="5" placeholder="Ej: Intro solo piano, puente x3, subimos un tono al final...">${esc(S.activeSong.notes || "")}</textarea>
+      <button type="button" class="os-btn os-btn-primary" id="snSave" style="width:100%;">Guardar nota</button>
+    `, (box) => {
+      box.querySelector("#snCl").onclick = closeModal;
+      box.querySelector("#snSave").onclick = () => {
+        S.activeSong.notes = box.querySelector("#snText").value.trim();
+        persistSongs();
+        closeModal();
+        renderSongViewer();
+        toast("✓ Nota guardada");
+      };
+    });
+  }
+
+  /* ==================== ATTACHMENTS SCREEN (EXACT ONSTAGE) ==================== */
+  function renderAttachments() {
+    const s = S.activeSong;
+    if (!s) return;
+    $("attHeaderTitle").textContent = `Adjuntos – ${s.title}`;
+    const list = S.attachMap[s.id] || [];
+    const wrap = $("attListWrap");
+    if (!list.length) {
+      wrap.innerHTML = `<div class="os-empty" style="margin-top:40px;">${mascotSvg("files")}<strong>Aún no hay archivos</strong><p>Sube enlaces (YouTube, Spotify, Drive) o notas de arreglo para comenzar</p></div>`;
+      return;
+    }
+    wrap.innerHTML = list.map((it, idx) => `
+      <div class="os-card">
+        <div class="os-between">
+          <div>
+            <strong>${it.kind === "link" ? "🔗 " : "📝 "}${esc(it.title)}</strong>
+            <div class="os-muted" style="word-break:break-all;margin-top:3px;">${esc(it.value)}</div>
+          </div>
+          <div class="os-row">
+            ${it.kind === "link" ? `<button type="button" class="os-btn os-btn-primary os-btn-sm" data-aopen="${idx}">Abrir</button>` : ""}
+            <button type="button" class="os-btn os-btn-sm" data-adel="${idx}">✕</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+    wrap.querySelectorAll("[data-aopen]").forEach((b) => b.onclick = () => {
+      const u = list[Number(b.dataset.aopen)]?.value;
+      if (!u) return;
+      if (HAS_ANDROID && typeof ANDROID.openExternalUrl === "function") ANDROID.openExternalUrl(u);
+      else window.open(u, "_blank");
+    });
+    wrap.querySelectorAll("[data-adel]").forEach((b) => b.onclick = () => {
+      list.splice(Number(b.dataset.adel), 1);
+      S.attachMap[s.id] = list;
+      saveJson(LS.ATTACH, S.attachMap);
+      renderAttachments();
+    });
+  }
+  $("svBtnAttach").addEventListener("click", () => { renderAttachments(); $("ovAttachments").classList.remove("hidden"); });
+  $("attBtnBack").addEventListener("click", () => $("ovAttachments").classList.add("hidden"));
+  $("attBtnNew").addEventListener("click", (e) => {
+    e.stopPropagation();
+    showPopMenu(e.currentTarget, [
+      { ico: "🔗", label: "Añadir Enlace", onClick: () => openAddAttachmentModal("link") },
+      { ico: "📝", label: "Añadir Nota / Arreglo", onClick: () => openAddAttachmentModal("note") },
+    ]);
+  });
+
+  function openAddAttachmentModal(kind) {
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="aaCl">✕</button><strong>${kind === "link" ? "Añadir Enlace" : "Añadir Nota"}</strong><span></span></div>
+      <input type="text" class="os-input" id="aaTitle" placeholder="${kind === "link" ? "Ej: Referencia YouTube / Multitrack" : "Ej: Corte de batería"}">
+      <input type="${kind === "link" ? "url" : "text"}" class="os-input" id="aaVal" placeholder="${kind === "link" ? "https://youtube.com/..." : "Detalles del arreglo..."}">
+      <button type="button" class="os-btn os-btn-primary" id="aaSave" style="width:100%;">Guardar</button>
+    `, (box) => {
+      box.querySelector("#aaCl").onclick = closeModal;
+      box.querySelector("#aaSave").onclick = () => {
+        const title = box.querySelector("#aaTitle").value.trim();
+        const value = box.querySelector("#aaVal").value.trim();
+        if (!value) return toast("Completá el contenido", true);
+        S.attachMap[S.activeSong.id] = S.attachMap[S.activeSong.id] || [];
+        S.attachMap[S.activeSong.id].unshift({ kind, title: title || (kind === "link" ? "Enlace" : "Nota"), value });
+        saveJson(LS.ATTACH, S.attachMap);
+        closeModal();
+        renderAttachments();
+        toast("✓ Guardado");
+      };
+    });
+  }
+
+  /* ==================== SONG EDITOR MODAL ==================== */
+  function openSongEditor(existing = null) {
+    const isNew = !existing;
+    const s = existing || {
+      id: "my_" + Date.now(), title: "", artist: "", key: "G", bpm: 78, capo: 0,
+      setlist: "Alabanza & Adoración", notes: "", fav: false,
+      body: "[Intro]\nG   C   D\n\n[Estrofa]\nG          C       D\nEscribí tu letra y acordes acá...\n\n[Coro x2]\nG      C       D\nPorque Grande eres Tú\n",
+    };
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="seCl">✕</button><strong>${isNew ? "Añadir canción" : "Editar canción"}</strong><span></span></div>
+      <input type="text" class="os-input" id="seTitle" placeholder="Título" value="${esc(s.title)}">
+      <input type="text" class="os-input" id="seArtist" placeholder="Artista / Ministerio" value="${esc(s.artist)}">
+      <div class="os-row">
+        <input type="text" class="os-input" id="seKey" placeholder="Tono (G, Am)" value="${esc(s.key)}" style="flex:1;">
+        <input type="number" class="os-input" id="seBpm" placeholder="BPM" value="${Number(s.bpm) || 80}" style="flex:1;">
+        <input type="text" class="os-input" id="seCat" placeholder="Categoría" value="${esc(s.setlist || "")}" style="flex:1.4;">
+      </div>
+      <textarea class="os-textarea" id="seBody" rows="9">${esc(s.body || "")}</textarea>
+      <button type="button" class="os-btn os-btn-primary" id="seSave" style="width:100%;height:46px;">Guardar canción</button>
+    `, (box) => {
+      box.querySelector("#seCl").onclick = closeModal;
+      box.querySelector("#seSave").onclick = () => {
+        const title = box.querySelector("#seTitle").value.trim();
+        if (!title) return toast("Poné el título de la canción", true);
+        const body = SE ? SE.cleanAndAlignChords(box.querySelector("#seBody").value) : box.querySelector("#seBody").value;
+        const updated = {
+          ...s, title,
+          artist: box.querySelector("#seArtist").value.trim(),
+          key: box.querySelector("#seKey").value.trim() || (SE ? SE.detectKeyFromText(body) : "G"),
+          bpm: Number(box.querySelector("#seBpm").value) || 80,
+          setlist: box.querySelector("#seCat").value.trim() || "Alabanza & Adoración",
+          body, updatedAt: Date.now(),
+        };
+        const idx = S.songs.findIndex((x) => x.id === updated.id);
+        if (idx >= 0) S.songs[idx] = updated; else S.songs.unshift(updated);
+        persistSongs();
+        closeModal();
+        renderSongsList();
+        if (!$("ovSongViewer").classList.contains("hidden")) openSongViewer(updated);
+        toast("✓ Canción guardada");
+      };
+    });
+  }
+
+  /* ==================== INTERACTIVE 5-INSTRUMENT CHORD POPUP ==================== */
+  function bindMidiNotes(container, instId) {
+    const timbre = instId === "piano" ? "piano" : (instId === "bass" ? "bass" : (instId === "ukulele" || instId === "charango" ? "ukulele" : "guitar"));
+    container.querySelectorAll(".ls-pkey[data-midi]").forEach((el) => el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const m = Number(el.dataset.midi);
+      if (Number.isFinite(m)) SE.playNoteMidi(m, timbre, 0, 1.1);
+    }));
+  }
+
+  function showChordPopup(ch) {
+    if (!SE) return;
+    let curInst = prefs.defInst || "guitar";
+    SE.playInstrumentChord(ch, curInst, 0);
+    const th = SE.getChordTheory(ch);
+
+    const draw = (box) => {
+      const vs = SE.getInstrumentChordVoicings(ch, curInst) || [];
+      const isP = curInst === "piano";
+      box.innerHTML = `
+        <div class="os-sheet-head">
+          <button type="button" class="os-circle-btn" id="cpCl">✕</button>
+          <strong>${esc(formatChordDisplay(ch))} · ${esc(th?.name || "")}</strong>
+          <button type="button" class="os-circle-btn" id="cpPlay" style="background:var(--accent);color:var(--accent-ink);">▶</button>
+        </div>
+        ${th ? `<div class="os-muted" style="text-align:center;">Notas: ${(th.notes || []).join(" · ")} · Fórmula: ${th.formula || ""}</div>` : ""}
+        <div class="os-inst-bar">
+          ${SE.MUSIC_INSTRUMENTS.map((ins) => `<button type="button" class="os-inst-btn ${curInst === ins.id ? "active" : ""}" data-cpi="${ins.id}">${esc(INST_SHORT[ins.id])}</button>`).join("")}
+        </div>
+        <div style="display:grid;grid-template-columns:${isP ? "1fr" : "repeat(auto-fit,minmax(125px,1fr))"};gap:9px;">
+          ${vs.slice(0, isP ? 3 : 4).map((v, i) => `
+            <div class="os-card" style="align-items:center;cursor:pointer;" data-cpv="${i}">
+              ${SE.renderInstrumentChordSvg(ch, curInst, i, { width: isP ? 340 : 112, height: isP ? 112 : 132 })}
+              <span class="os-muted" style="font-size:11.5px;">${esc(v.label || `Posición ${i + 1}`)}</span>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      box.querySelector("#cpCl").onclick = closeModal;
+      box.querySelector("#cpPlay").onclick = () => SE.playInstrumentChord(ch, curInst, 0);
+      box.querySelectorAll("[data-cpi]").forEach((b) => b.onclick = () => {
+        curInst = b.dataset.cpi;
+        SE.playInstrumentChord(ch, curInst, 0);
+        draw(box);
+      });
+      box.querySelectorAll("[data-cpv]").forEach((el) => el.onclick = () => SE.playInstrumentChord(ch, curInst, Number(el.dataset.cpv)));
+      bindMidiNotes(box, curInst);
+    };
+    openModal("", draw);
+  }
+
+  /* ==================== PAGE 3: EVENTOS (SETLISTS & SERVICIOS) ==================== */
+  function renderEvents() {
+    const q = ($("osEventSearch").value || "").trim().toLowerCase();
+    const list = S.events.filter((ev) => !q || `${ev.name} ${ev.date}`.toLowerCase().includes(q));
+    const hero = $("osEventHero");
+    if (!S.events.length) {
+      hero.innerHTML = `
+        <h2>No hay próximo evento</h2>
+        <p>Creá un evento o setlist para armar el orden de canciones del domingo o ensayo.</p>
+        <button type="button" class="os-btn-white" id="btnHeroCreateEv">＋ Crear evento</button>
+      `;
+      hero.querySelector("#btnHeroCreateEv").onclick = openCreateEventModal;
+    } else {
+      const next = S.events[0];
+      hero.innerHTML = `
+        <span style="font-size:12px;font-weight:700;opacity:0.85;">PRÓXIMO EVENTO / SETLIST</span>
+        <h2>${esc(next.name)}</h2>
+        <p>📅 ${esc(next.date || "Sin fecha")} • ${esc(next.time || "19:00")} · ${(next.songIds || []).length} canciones</p>
+        <div class="os-row" style="margin-top:8px;">
+          <button type="button" class="os-btn-white" id="btnHeroOpenEv" style="margin-top:0;">Abrir repertorio</button>
+          <button type="button" class="os-btn-white" id="btnHeroCreateEv" style="margin-top:0;background:rgba(255,255,255,0.18);color:#fff;">＋ Nuevo</button>
+        </div>
+      `;
+      hero.querySelector("#btnHeroOpenEv").onclick = () => openEventDetail(next.id);
+      hero.querySelector("#btnHeroCreateEv").onclick = openCreateEventModal;
+    }
+
+    const u = CL?.getUser?.();
+    const ini = initials(u?.displayName || "GC");
+    const el = $("osEventsList");
+    el.innerHTML = list.length ? list.map((ev) => `
+      <div class="os-card" style="cursor:pointer;" data-evid="${esc(ev.id)}">
+        <div class="os-between">
+          <div>
+            <strong style="font-size:16.5px;">${esc(ev.name)}</strong>
+            <div class="os-muted" style="margin-top:4px;">📅 ${esc(ev.date || "Sin fecha")} • ${esc(ev.time || "19:00")} · ${(ev.songIds || []).length} canciones</div>
+          </div>
+          <span class="os-avatar os-avatar-sm">${esc(ini)}</span>
+        </div>
+      </div>
+    `).join("") : `<div class="os-muted" style="text-align:center;padding:18px;">Todavía no hay setlists guardados.</div>`;
+    el.querySelectorAll("[data-evid]").forEach((c) => c.onclick = () => openEventDetail(c.dataset.evid));
+  }
+
+  $("osEventSearch").addEventListener("input", renderEvents);
+  $("btnCreateEventTop").addEventListener("click", openCreateEventModal);
+
+  function openCreateEventModal() {
+    const today = new Date().toISOString().slice(0, 10);
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="ceCl">✕</button><strong>Crear evento / setlist</strong><span></span></div>
+      <input type="text" class="os-input" id="ceName" placeholder="Nombre (ej: Culto Domingo, Ensayo Sábado)">
+      <div class="os-row">
+        <input type="date" class="os-input" id="ceDate" value="${today}" style="flex:1;">
+        <input type="time" class="os-input" id="ceTime" value="19:00" style="flex:0.8;">
+      </div>
+      <button type="button" class="os-btn os-btn-primary" id="ceSave" style="width:100%;height:46px;">Crear evento</button>
+    `, (box) => {
+      box.querySelector("#ceCl").onclick = closeModal;
+      box.querySelector("#ceSave").onclick = () => {
+        const name = box.querySelector("#ceName").value.trim();
+        if (!name) return toast("Poné un nombre para el evento", true);
+        const ev = {
+          id: "ev_" + Date.now(),
+          name,
+          date: box.querySelector("#ceDate").value || today,
+          time: box.querySelector("#ceTime").value || "19:00",
+          songIds: [],
+        };
+        S.events.unshift(ev);
+        persistEvents();
+        closeModal();
+        renderEvents();
+        renderHome();
+        openEventDetail(ev.id);
+      };
+    });
+  }
+
+  function openEventDetail(evId) {
+    S.activeEventId = evId;
+    renderEventDetail();
+    $("ovEventDetail").classList.remove("hidden");
+  }
+
+  function renderEventDetail() {
+    const ev = S.events.find((x) => x.id === S.activeEventId);
+    if (!ev) { $("ovEventDetail").classList.add("hidden"); return; }
+    $("edTitle").textContent = ev.name;
+    $("edMeta").textContent = `${ev.date || ""} • ${ev.time || ""} · ${(ev.songIds || []).length} canciones`;
+    const songs = (ev.songIds || []).map((id) => S.songs.find((s) => s.id === id)).filter(Boolean);
+    const wrap = $("edSongsList");
+    if (!songs.length) {
+      wrap.innerHTML = `<div class="os-empty">${mascotSvg("events")}<strong>Setlist vacío</strong><p>Tocá "+ Añadir canciones" para armar el repertorio de este servicio.</p></div>`;
+      return;
+    }
+    wrap.innerHTML = songs.map((s, idx) => `
+      <div class="os-song-card" data-esong="${esc(s.id)}">
+        <div class="os-row" style="gap:12px;min-width:0;flex:1;">
+          <strong style="color:var(--accent);font-family:var(--mono);width:22px;">${idx + 1}</strong>
+          <div style="min-width:0;">
+            <div class="os-song-title">${esc(s.title)}</div>
+            <div class="os-song-sub"><span>${esc(s.artist || "")}</span><span class="os-key-chip">${esc(formatChordDisplay(s.key || "—"))}</span></div>
+          </div>
+        </div>
+        <button type="button" class="os-btn os-btn-sm" data-erem="${esc(s.id)}">✕</button>
+      </div>
+    `).join("");
+    wrap.querySelectorAll("[data-esong]").forEach((el) => el.onclick = () => {
+      const s = S.songs.find((x) => x.id === el.dataset.esong);
+      if (s) openSongViewer(s, { queue: songs.map((x) => x.id), setName: ev.name });
+    });
+    wrap.querySelectorAll("[data-erem]").forEach((b) => b.onclick = (e) => {
+      e.stopPropagation();
+      ev.songIds = (ev.songIds || []).filter((id) => id !== b.dataset.erem);
+      persistEvents();
+      renderEventDetail();
+      renderEvents();
+    });
+  }
+
+  $("edBtnBack").addEventListener("click", () => $("ovEventDetail").classList.add("hidden"));
+  $("edBtnPlaySet").addEventListener("click", () => {
+    const ev = S.events.find((x) => x.id === S.activeEventId);
+    const valid = (ev?.songIds || []).map((id) => S.songs.find((s) => s.id === id)).filter(Boolean);
+    if (!valid.length) return toast("Sumá al menos una canción primero", true);
+    openSongViewer(valid[0], { queue: valid.map((x) => x.id), setName: ev.name });
+  });
+  $("edBtnAddSongs").addEventListener("click", () => {
+    const ev = S.events.find((x) => x.id === S.activeEventId);
+    if (!ev) return;
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="asCl">✕</button><strong>Añadir a ${esc(ev.name)}</strong><span></span></div>
+      <input type="search" class="os-input" id="asQ" placeholder="Buscar canción...">
+      <div id="asList" style="display:flex;flex-direction:column;gap:7px;max-height:52dvh;overflow-y:auto;"></div>
+    `, (box) => {
+      box.querySelector("#asCl").onclick = closeModal;
+      const draw = () => {
+        const q = (box.querySelector("#asQ").value || "").trim().toLowerCase();
+        const items = S.songs.filter((s) => !q || `${s.title} ${s.artist}`.toLowerCase().includes(q)).slice(0, 60);
+        const list = box.querySelector("#asList");
+        list.innerHTML = items.map((s) => {
+          const added = (ev.songIds || []).includes(s.id);
+          return `<div class="os-song-card" data-pick="${esc(s.id)}" style="padding:10px 12px;">
+            <div><strong style="font-size:14px;">${esc(s.title)}</strong><div class="os-muted" style="font-size:12px;">${esc(s.artist || "")} · ${esc(s.key || "—")}</div></div>
+            <span style="color:${added ? "var(--ok)" : "var(--accent)"};font-weight:800;">${added ? "✓" : "＋"}</span>
+          </div>`;
+        }).join("");
+        list.querySelectorAll("[data-pick]").forEach((el) => el.onclick = () => {
+          const id = el.dataset.pick;
+          ev.songIds = ev.songIds || [];
+          if (ev.songIds.includes(id)) ev.songIds = ev.songIds.filter((x) => x !== id);
+          else ev.songIds.push(id);
+          persistEvents();
+          draw();
+          renderEventDetail();
+          renderEvents();
+        });
+      };
+      box.querySelector("#asQ").oninput = draw;
+      draw();
+    });
+  });
+  $("edBtnShareChat").addEventListener("click", async () => {
+    const ev = S.events.find((x) => x.id === S.activeEventId);
+    const team = getActiveTeam();
+    if (!ev || !team.id) return toast("Creá o unite a un equipo en Chats primero", true);
+    const titles = (ev.songIds || []).map((id, i) => {
+      const s = S.songs.find((x) => x.id === id);
+      return s ? `${i + 1}. ${s.title} (${s.key || "—"})` : "";
+    }).filter(Boolean).join(" · ");
+    await CL.postGroupNote(team.id, `📅 Setlist "${ev.name}" (${ev.date} ${ev.time}): ${titles || "Sin canciones"}`);
+    toast(`✓ Setlist compartido en ${team.name}`);
+  });
+  $("edBtnDelete").addEventListener("click", async () => {
+    const ev = S.events.find((x) => x.id === S.activeEventId);
+    if (!ev) return;
+    const ok = await confirmSheet("Eliminar evento", `¿Querés borrar "${ev.name}"? (Tus canciones siguen intactas)`, "Eliminar", true);
+    if (!ok) return;
+    S.events = S.events.filter((x) => x.id !== ev.id);
+    persistEvents();
+    $("ovEventDetail").classList.add("hidden");
+    renderEvents();
+    renderHome();
+    toast("Evento eliminado");
+  });
+
+  /* ==================== PAGE 4: CHATS (SOCIAL, GRUPOS, CHAT DEL EQUIPO) ==================== */
+  document.querySelectorAll("#osChatSeg button").forEach((b) => b.onclick = () => {
+    const sub = b.dataset.csub;
+    document.querySelectorAll("#osChatSeg button").forEach((x) => x.classList.toggle("active", x === b));
+    ["teams", "friends", "inbox"].forEach((k) => $(`chatPane-${k}`).classList.toggle("hidden", k !== sub));
+  });
+
+  async function refreshSocialAndChats() {
+    if (!CL) return;
+    const [grpRes, frRes, shares, subs] = await Promise.all([
+      CL.listMyGroupsAndInvites().catch(() => ({ groups: [], invites: [] })),
+      CL.listFriendRequestsAndFriends().catch(() => ({ incoming: [], outgoing: [], friends: [] })),
+      CL.listDirectShares().catch(() => []),
+      CL.listCatalogSubmissions().catch(() => []),
+    ]);
+    S.groups = grpRes.groups || [];
+    S.groupInvites = grpRes.invites || [];
+    S.incomingReqs = frRes.incoming || [];
+    S.outgoingReqs = frRes.outgoing || [];
+    S.friends = frRes.friends || [];
+    S.directShares = shares || [];
+    S.submissions = subs || [];
+
+    renderHome();
+    renderSettings();
+    renderChatsUi();
+    if (S.activeGroupId && !$("ovTeamChat").classList.contains("hidden")) renderTeamChat();
+  }
+
+  function renderChatsUi() {
+    const q = ($("osChatSearch").value || "").trim().toLowerCase();
+
+    // Pending group invites
+    $("osGroupInvitesWrap").innerHTML = S.groupInvites.map((inv) => `
+      <div class="os-card" style="border-color:var(--accent);">
+        <div class="os-between">
+          <div><strong>Invitación: ${esc(inv.groupName)}</strong><div class="os-muted">De @${esc(inv.fromUsername)}</div></div>
+          <div class="os-row">
+            <button type="button" class="os-btn os-btn-primary os-btn-sm" data-giok="${esc(inv.id)}">Aceptar</button>
+            <button type="button" class="os-btn os-btn-sm" data-gino="${esc(inv.id)}">✕</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+    $("osGroupInvitesWrap").querySelectorAll("[data-giok]").forEach((b) => b.onclick = async () => {
+      await CL.respondGroupInvite(b.dataset.giok, true); toast("✓ Te uniste al equipo"); refreshSocialAndChats();
+    });
+    $("osGroupInvitesWrap").querySelectorAll("[data-gino]").forEach((b) => b.onclick = async () => {
+      await CL.respondGroupInvite(b.dataset.gino, false); refreshSocialAndChats();
+    });
+
+    // Team Chats List (Exact OnStage Orange Avatar Row!)
+    const grps = S.groups.filter((g) => !q || g.name.toLowerCase().includes(q));
+    const tcEl = $("osTeamChatsList");
+    tcEl.innerHTML = grps.length ? grps.map((g) => {
+      const lastNote = (g.notes || [])[0];
+      const preview = lastNote
+        ? (lastNote.text.startsWith("__SONG__:") ? "🎵 Canción compartida" : (lastNote.text.startsWith("__POLL__:") ? "📊 Encuesta" : lastNote.text))
+        : "Aún no hay mensajes";
+      const dt = lastNote ? new Date(lastNote.createdAt || Date.now()).toLocaleDateString("es-AR", { day: "numeric", month: "short" }) : "";
+      return `
+        <div class="os-row-item" style="background:transparent;padding:10px 4px;border-radius:14px;" data-openchat="${esc(g.id)}">
+          <div class="os-row-left">
+            <div class="os-avatar os-avatar-orange">
+              <svg class="os-ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div style="min-width:0;flex:1;">
+              <strong style="display:block;font-size:16px;">${esc(g.name)}</strong>
+              <span class="os-muted" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(preview)}</span>
+            </div>
+          </div>
+          <span class="os-muted" style="font-size:12px;">${esc(dt)}</span>
+        </div>
+      `;
+    }).join("") : `<div class="os-empty">${mascotSvg("chat")}<strong>Sin equipos todavía</strong><p>Tocá ＋ arriba para crear tu equipo de alabanza o unirte con un código.</p></div>`;
+    tcEl.querySelectorAll("[data-openchat]").forEach((el) => el.onclick = () => openTeamChat(el.dataset.openchat));
+
+    // Friends & Incoming Requests
+    $("osFriendReqsList").innerHTML = S.incomingReqs.length ? S.incomingReqs.map((r) => `
+      <div class="os-between">
+        <div><strong>${esc(r.fromName)}</strong><div class="os-muted">@${esc(r.fromUsername)}</div></div>
+        <div class="os-row">
+          <button type="button" class="os-btn os-btn-primary os-btn-sm" data-fok="${esc(r.id)}">Aceptar</button>
+          <button type="button" class="os-btn os-btn-sm" data-fno="${esc(r.id)}">✕</button>
+        </div>
+      </div>
+    `).join("") : `<div class="os-muted">No tenés solicitudes pendientes.</div>`;
+    $("osFriendReqsList").querySelectorAll("[data-fok]").forEach((b) => b.onclick = async () => { await CL.respondFriendRequest(b.dataset.fok, true); toast("✓ Amigo agregado"); refreshSocialAndChats(); });
+    $("osFriendReqsList").querySelectorAll("[data-fno]").forEach((b) => b.onclick = async () => { await CL.respondFriendRequest(b.dataset.fno, false); refreshSocialAndChats(); });
+
+    $("osFriendsList").innerHTML = S.friends.length ? S.friends.map((f) => `
+      <div class="os-between">
+        <div class="os-row"><span class="os-avatar os-avatar-sm">${esc(initials(f.displayName))}</span><div><strong>${esc(f.displayName)}</strong><div class="os-muted">@${esc(f.username)}</div></div></div>
+        <span style="color:var(--ok);font-size:12px;font-weight:700;">Amigo</span>
+      </div>
+    `).join("") : `<div class="os-muted">Buscá compañeros por @usuario arriba para agendarlos.</div>`;
+
+    // Direct Shares Inbox
+    $("osDirectSharesList").innerHTML = S.directShares.length ? S.directShares.map((sh) => `
+      <div class="os-between" style="padding:8px 0;border-bottom:1px solid var(--border);">
+        <div>
+          <strong>${esc(sh.song?.title || "Canción")}</strong>
+          <div class="os-muted">De @${esc(sh.fromUsername)}${sh.note ? " · " + esc(sh.note) : ""}</div>
+        </div>
+        <div class="os-row">
+          <button type="button" class="os-btn os-btn-primary os-btn-sm" data-dsave="${esc(sh.id)}">Guardar</button>
+          <button type="button" class="os-btn os-btn-sm" data-ddel="${esc(sh.id)}">✕</button>
+        </div>
+      </div>
+    `).join("") : `<div class="os-muted">No tenés canciones recibidas.</div>`;
+    $("osDirectSharesList").querySelectorAll("[data-dsave]").forEach((b) => b.onclick = async () => {
+      const sh = S.directShares.find((x) => x.id === b.dataset.dsave);
+      if (sh?.song) {
+        S.songs.unshift({ ...sh.song, id: "my_" + Date.now(), notes: sh.note || sh.song.notes || "" });
+        persistSongs(); renderSongsList();
+      }
+      await CL.dismissDirectShare(b.dataset.dsave);
+      toast("✓ Guardada en tu biblioteca");
+      refreshSocialAndChats();
+    });
+    $("osDirectSharesList").querySelectorAll("[data-ddel]").forEach((b) => b.onclick = async () => { await CL.dismissDirectShare(b.dataset.ddel); refreshSocialAndChats(); });
+
+    // Admin Catalog Proposals
+    const isAdmin = CL.getUser()?.role === "admin";
+    $("osCatSubsList").innerHTML = S.submissions.length ? S.submissions.map((sb) => `
+      <div class="os-between" style="padding:8px 0;border-bottom:1px solid var(--border);">
+        <div><strong>${esc(sb.song?.title)}</strong><div class="os-muted">De @${esc(sb.fromUsername)}</div></div>
+        ${isAdmin ? `<div class="os-row"><button type="button" class="os-btn os-btn-primary os-btn-sm" data-subok="${esc(sb.id)}">Aprobar</button><button type="button" class="os-btn os-btn-sm" data-subno="${esc(sb.id)}">✕</button></div>` : `<span class="os-muted">En revisión</span>`}
+      </div>
+    `).join("") : `<div class="os-muted">Sin propuestas pendientes.</div>`;
+    $("osCatSubsList").querySelectorAll("[data-subok]").forEach((b) => b.onclick = async () => {
+      const app = await CL.reviewCatalogSubmission(b.dataset.subok, true);
+      if (app) { S.songs.unshift(app); persistSongs(); }
+      toast("✓ Aprobada al catálogo"); refreshSocialAndChats();
+    });
+    $("osCatSubsList").querySelectorAll("[data-subno]").forEach((b) => b.onclick = async () => { await CL.reviewCatalogSubmission(b.dataset.subno, false); refreshSocialAndChats(); });
+  }
+
+  async function runUserSearch() {
+    const q = $("osChatSearch").value.trim();
+    const users = await CL.searchUsers(q);
+    const fSet = new Set(S.friends.map((f) => f.uid));
+    const oSet = new Set(S.outgoingReqs.map((r) => r.toUid));
+    $("osDirResults").innerHTML = users.length ? users.map((u) => `
+      <div class="os-between">
+        <div class="os-row"><span class="os-avatar os-avatar-sm">${esc(initials(u.displayName))}</span><div><strong>${esc(u.displayName)}</strong><div class="os-muted">@${esc(u.username)} · ${esc(u.instrument || "")}</div></div></div>
+        ${fSet.has(u.uid) ? `<span style="color:var(--ok);font-size:12px;font-weight:700;">✓ Amigo</span>`
+          : (oSet.has(u.uid) ? `<span class="os-muted">Enviada</span>`
+            : `<button type="button" class="os-btn os-btn-primary os-btn-sm" data-addfr="${esc(u.uid)}">＋ Agregar</button>`)}
+      </div>
+    `).join("") : `<div class="os-muted">No se encontraron músicos.</div>`;
+    $("osDirResults").querySelectorAll("[data-addfr]").forEach((b) => b.onclick = async () => {
+      const u = users.find((x) => x.uid === b.dataset.addfr);
+      if (!u) return;
+      await CL.sendFriendRequest(u);
+      toast(`✓ Solicitud enviada a @${u.username}`);
+      refreshSocialAndChats();
+      runUserSearch();
+    });
+  }
+  $("btnRunUserSearch").addEventListener("click", runUserSearch);
+  $("osChatSearch").addEventListener("input", () => {
+    renderChatsUi();
+    if (!$("chatPane-friends").classList.contains("hidden")) runUserSearch();
+  });
+
+  $("btnChatsAddMenu").addEventListener("click", (e) => {
+    e.stopPropagation();
+    showPopMenu(e.currentTarget, [
+      { ico: "＋", label: "Crear equipo / grupo", onClick: openCreateGroupModal },
+      { ico: "🔑", label: "Unirme por código", onClick: openJoinGroupModal },
+      { ico: "🔍", label: "Buscar músicos (@)", onClick: () => {
+        document.querySelector('#osChatSeg button[data-csub="friends"]').click();
+        runUserSearch();
+      } },
+    ]);
+  });
+
+  function openCreateGroupModal() {
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="cgCl">✕</button><strong>Crear equipo</strong><span></span></div>
+      <input type="text" class="os-input" id="cgName" placeholder="Nombre (ej: Red de Adoración, Jóvenes)">
+      <input type="text" class="os-input" id="cgDesc" placeholder="Descripción (opcional)">
+      <button type="button" class="os-btn os-btn-primary" id="cgGo" style="width:100%;height:46px;">Crear equipo</button>
+    `, (box) => {
+      box.querySelector("#cgCl").onclick = closeModal;
+      box.querySelector("#cgGo").onclick = async () => {
+        try {
+          const g = await CL.createGroup(box.querySelector("#cgName").value, box.querySelector("#cgDesc").value);
+          prefs.activeTeamId = g.id; applyPrefs();
+          closeModal();
+          await refreshSocialAndChats();
+          toast(`✓ Equipo creado · Código ${g.inviteCode}`);
+          openTeamChat(g.id);
+        } catch (e) { toast(e.message, true); }
+      };
+    });
+  }
+
+  function openJoinGroupModal() {
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="jgCl">✕</button><strong>Unirme por código</strong><span></span></div>
+      <input type="text" class="os-input" id="jgCode" placeholder="Ej: STAGE-2026">
+      <button type="button" class="os-btn os-btn-primary" id="jgGo" style="width:100%;height:46px;">Unirme</button>
+    `, (box) => {
+      box.querySelector("#jgCl").onclick = closeModal;
+      box.querySelector("#jgGo").onclick = async () => {
+        try {
+          const g = await CL.joinGroupByCode(box.querySelector("#jgCode").value);
+          prefs.activeTeamId = g.id; applyPrefs();
+          closeModal();
+          await refreshSocialAndChats();
+          toast(`✓ Te uniste a ${g.name}`);
+          openTeamChat(g.id);
+        } catch (e) { toast(e.message, true); }
+      };
+    });
+  }
+
+  /* ==================== FULLSCREEN TEAM CHAT (EXACT ONSTAGE WALLPAPER) ==================== */
+  function openTeamChat(gid) {
+    S.activeGroupId = gid;
+    renderTeamChat();
+    $("ovTeamChat").classList.remove("hidden");
+  }
+
+  function renderTeamChat() {
+    const g = S.groups.find((x) => x.id === S.activeGroupId);
+    if (!g) { $("ovTeamChat").classList.add("hidden"); return; }
+    const mc = (g.members || []).length || 1;
+    $("tcAvatar").textContent = initials(g.name);
+    $("tcTitle").textContent = g.name;
+    $("tcSub").textContent = `${mc} ${mc === 1 ? "Miembro" : "Miembros"} · ${g.inviteCode}`;
+
+    const myU = CL.getUser()?.username || "";
+    const notes = [...(g.notes || [])].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    const wrap = $("tcMessagesWrap");
+    if (!notes.length) {
+      wrap.innerHTML = `<div class="os-empty" style="margin:auto;">${mascotSvg("chat")}<strong>Aún no hay mensajes</strong><p>No seas tímido... ¡sé el primero en decir algo!</p></div>`;
+      return;
+    }
+    wrap.innerHTML = notes.map((n, idx) => {
+      const isMe = n.author === myU;
+      const raw = String(n.text || "");
+      let contentHtml = `<div>${esc(raw)}</div>`;
+      if (raw.startsWith("__SONG__:")) {
+        try {
+          const s = JSON.parse(raw.slice(9));
+          contentHtml = `<div class="os-song-card" style="background:var(--bg);padding:9px 11px;margin-top:4px;" data-csong="${idx}">
+            <div><strong style="font-size:14px;">🎵 ${esc(s.title)}</strong><div class="os-muted" style="font-size:12px;">${esc(s.artist || "")} · Key ${esc(s.key || "G")}</div></div>
+            <span style="color:var(--accent);font-weight:800;">Ver ›</span>
+          </div>`;
+        } catch (_) {}
+      } else if (raw.startsWith("__POLL__:")) {
+        try {
+          const p = JSON.parse(raw.slice(9));
+          contentHtml = `<div style="margin-top:3px;"><strong>📊 ${esc(p.q)}</strong><div style="display:flex;flex-direction:column;gap:5px;margin-top:6px;">${(p.opts || []).map((o) => `<div style="padding:6px 10px;border-radius:9px;background:var(--bg);border:1px solid var(--border);font-size:12.5px;">• ${esc(o)}</div>`).join("")}</div></div>`;
+        } catch (_) {}
+      }
+      const tm = new Date(n.createdAt || Date.now()).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+      return `
+        <div class="os-msg ${isMe ? "me" : ""}">
+          <div class="os-between" style="gap:12px;">
+            <strong style="font-size:11.5px;color:var(--accent);">@${esc(n.author)}</strong>
+            <span class="os-muted" style="font-size:10.5px;">${tm}</span>
+          </div>
+          ${contentHtml}
+        </div>
+      `;
+    }).join("");
+    wrap.querySelectorAll("[data-csong]").forEach((el) => el.onclick = () => {
+      try {
+        const raw = notes[Number(el.dataset.csong)].text.slice(9);
+        const s = JSON.parse(raw);
+        const local = S.songs.find((x) => x.id === s.id) || s;
+        openSongViewer(local);
+      } catch (_) {}
+    });
+    wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  $("tcBtnBack").addEventListener("click", () => $("ovTeamChat").classList.add("hidden"));
+  async function sendChatText() {
+    const txt = $("tcMsgInput").value.trim();
+    if (!txt || !S.activeGroupId) return;
+    $("tcMsgInput").value = "";
+    await CL.postGroupNote(S.activeGroupId, txt);
+    await refreshSocialAndChats();
+  }
+  $("tcBtnSend").addEventListener("click", sendChatText);
+  $("tcMsgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendChatText(); });
+
+  $("tcBtnAttach").addEventListener("click", (e) => {
+    e.stopPropagation();
+    showPopMenu(e.currentTarget, [
+      { ico: "🎵", label: "Canciones", onClick: openChatSongPicker },
+      { ico: "📊", label: "Encuesta", onClick: openChatPollCreator },
+      { ico: "📌", label: "Aviso destacado", onClick: () => { $("tcMsgInput").value = "📌 AVISO: "; $("tcMsgInput").focus(); } },
+    ]);
+  });
+
+  function openChatSongPicker() {
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="csCl">✕</button><strong>Enviar canción al chat</strong><span></span></div>
+      <input type="search" class="os-input" id="csQ" placeholder="Buscar canción...">
+      <div id="csList" style="display:flex;flex-direction:column;gap:7px;max-height:48dvh;overflow-y:auto;"></div>
+    `, (box) => {
+      box.querySelector("#csCl").onclick = closeModal;
+      const draw = () => {
+        const q = (box.querySelector("#csQ").value || "").trim().toLowerCase();
+        const arr = S.songs.filter((s) => !q || `${s.title} ${s.artist}`.toLowerCase().includes(q)).slice(0, 40);
+        const list = box.querySelector("#csList");
+        list.innerHTML = arr.map((s) => `<div class="os-song-card" style="padding:10px 12px;" data-csid="${esc(s.id)}"><div><strong style="font-size:14px;">${esc(s.title)}</strong><div class="os-muted" style="font-size:12px;">${esc(s.artist || "")} · ${esc(s.key || "G")}</div></div><span style="color:var(--accent);font-weight:800;">Enviar</span></div>`).join("");
+        list.querySelectorAll("[data-csid]").forEach((el) => el.onclick = async () => {
+          const s = S.songs.find((x) => x.id === el.dataset.csid);
+          if (!s || !S.activeGroupId) return;
+          const payload = { id: s.id, title: s.title, artist: s.artist || "", key: s.key || "G", bpm: s.bpm || 80, body: s.body || "" };
+          await CL.postGroupNote(S.activeGroupId, "__SONG__:" + JSON.stringify(payload));
+          await CL.addSongToGroup(S.activeGroupId, s, "");
+          closeModal();
+          await refreshSocialAndChats();
+          toast("✓ Canción enviada al equipo");
+        });
+      };
+      box.querySelector("#csQ").oninput = draw;
+      draw();
+    });
+  }
+
+  function openChatPollCreator() {
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="plCl">✕</button><strong>Crear encuesta</strong><span></span></div>
+      <input type="text" class="os-input" id="plQ" placeholder="Pregunta (ej: ¿En qué tono hacemos Way Maker?)">
+      <input type="text" class="os-input" id="plO1" placeholder="Opción 1 (ej: En E original)">
+      <input type="text" class="os-input" id="plO2" placeholder="Opción 2 (ej: En D para voces)">
+      <input type="text" class="os-input" id="plO3" placeholder="Opción 3 (opcional)">
+      <button type="button" class="os-btn os-btn-primary" id="plGo" style="width:100%;">Publicar encuesta</button>
+    `, (box) => {
+      box.querySelector("#plCl").onclick = closeModal;
+      box.querySelector("#plGo").onclick = async () => {
+        const q = box.querySelector("#plQ").value.trim();
+        const opts = [box.querySelector("#plO1").value, box.querySelector("#plO2").value, box.querySelector("#plO3").value].map((x) => x.trim()).filter(Boolean);
+        if (!q || opts.length < 2) return toast("Escribí pregunta y al menos 2 opciones", true);
+        await CL.postGroupNote(S.activeGroupId, "__POLL__:" + JSON.stringify({ q, opts }));
+        closeModal();
+        await refreshSocialAndChats();
+        toast("✓ Encuesta publicada");
+      };
+    });
+  }
+
+  $("tcBtnInfo").addEventListener("click", async () => {
+    const g = S.groups.find((x) => x.id === S.activeGroupId);
+    if (!g) return;
+    const users = await CL.searchUsers("");
+    const mems = Object.values(g.memberInfo || {});
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="giCl">✕</button><strong>${esc(g.name)}</strong><span></span></div>
+      <div class="os-card" style="align-items:center;">
+        <span class="os-muted">Código de invitación del equipo</span>
+        <strong style="font-size:22px;font-family:var(--mono);color:var(--accent);">${esc(g.inviteCode)}</strong>
+      </div>
+      <div class="os-sec-lbl">Miembros (${mems.length})</div>
+      <div class="os-group">${mems.map((m) => `<div class="os-row-item" style="cursor:default;"><span><strong>${esc(m.displayName)}</strong> <span class="os-muted">@${esc(m.username)}</span></span><span class="os-muted">${esc(m.instrument || "")}</span></div>`).join("")}</div>
+      <div class="os-sec-lbl">Invitar músico</div>
+      <div class="os-group">${users.slice(0, 12).map((u) => `<button type="button" class="os-row-item" data-inv="${esc(u.uid)}"><span>${esc(u.displayName)} <span class="os-muted">@${esc(u.username)}</span></span><span style="color:var(--accent);font-weight:700;">Invitar</span></button>`).join("") || `<div class="os-row-item os-muted">Sin usuarios disponibles</div>`}</div>
+    `, (box) => {
+      box.querySelector("#giCl").onclick = closeModal;
+      box.querySelectorAll("[data-inv]").forEach((b) => b.onclick = async () => {
+        const u = users.find((x) => x.uid === b.dataset.inv);
+        if (!u) return;
+        await CL.inviteUserToGroup(g, u);
+        closeModal();
+        toast(`✓ Invitación enviada a @${u.username}`);
+      });
+    });
+  });
+
+  function openShareSongModal(song) {
+    if (!song) return;
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="ssCl">✕</button><strong>Compartir "${esc(song.title)}"</strong><span></span></div>
+      <div class="os-group">
+        ${S.groups.map((g) => `<button type="button" class="os-row-item" data-sg="${esc(g.id)}"><span>👥 Chat: ${esc(g.name)}</span><span style="color:var(--accent);">Enviar ›</span></button>`).join("")}
+        ${S.friends.map((f) => `<button type="button" class="os-row-item" data-sf="${esc(f.uid)}"><span>↗ Amigo: ${esc(f.displayName)} (@${esc(f.username)})</span><span style="color:var(--accent);">Enviar ›</span></button>`).join("")}
+        <button type="button" class="os-row-item" id="ssCat"><span>★ Proponer al Catálogo Principal</span><span style="color:var(--accent);">Enviar ›</span></button>
+      </div>
+    `, (box) => {
+      box.querySelector("#ssCl").onclick = closeModal;
+      box.querySelectorAll("[data-sg]").forEach((b) => b.onclick = async () => {
+        const payload = { id: song.id, title: song.title, artist: song.artist || "", key: song.key || "G", bpm: song.bpm || 80, body: song.body || "" };
+        await CL.postGroupNote(b.dataset.sg, "__SONG__:" + JSON.stringify(payload));
+        await CL.addSongToGroup(b.dataset.sg, song, "");
+        closeModal();
+        toast("✓ Enviada al chat del equipo");
+      });
+      box.querySelectorAll("[data-sf]").forEach((b) => b.onclick = async () => {
+        const f = S.friends.find((x) => x.uid === b.dataset.sf);
+        if (!f) return;
+        await CL.shareSongWithFriend(f, song, "");
+        closeModal();
+        toast(`✓ Enviada a @${f.username}`);
+      });
+      box.querySelector("#ssCat").onclick = async () => {
+        await CL.proposeSongToMasterCatalog(song, "");
+        closeModal();
+        toast("✓ Propuesta enviada al catálogo");
+      };
+    });
+  }
+
+  /* ==================== NOTIFICATIONS OVERLAY ==================== */
+  function openNotifications() {
+    const wrap = $("nfListWrap");
+    const items = [];
+    S.groupInvites.forEach((inv) => items.push({ title: `Invitación a ${inv.groupName}`, sub: `De @${inv.fromUsername}`, act: () => { $("ovNotifs").classList.add("hidden"); switchPage("chats"); } }));
+    S.incomingReqs.forEach((r) => items.push({ title: `${r.fromName} quiere agregarte`, sub: `@${r.fromUsername}`, act: () => { $("ovNotifs").classList.add("hidden"); switchPage("chats"); document.querySelector('#osChatSeg button[data-csub="friends"]').click(); } }));
+    S.directShares.forEach((sh) => items.push({ title: `Te compartieron "${sh.song?.title}"`, sub: `De @${sh.fromUsername}`, act: () => { $("ovNotifs").classList.add("hidden"); switchPage("chats"); document.querySelector('#osChatSeg button[data-csub="inbox"]').click(); } }));
+    if (!items.length) {
+      wrap.innerHTML = `<div class="os-empty" style="margin:auto;">${mascotSvg("notifs")}<strong>Aún no hay notificaciones</strong><p>No tienes notificaciones por el momento. Aparecerán aquí cuando las recibas.</p></div>`;
+    } else {
+      wrap.innerHTML = `<div class="os-group">${items.map((it, i) => `<button type="button" class="os-row-item" data-nfi="${i}"><div><strong>${esc(it.title)}</strong><div class="os-muted">${esc(it.sub)}</div></div><span>›</span></button>`).join("")}</div>`;
+      wrap.querySelectorAll("[data-nfi]").forEach((b) => b.onclick = () => items[Number(b.dataset.nfi)].act());
+    }
+    $("ovNotifs").classList.remove("hidden");
+  }
+  $("nfBtnBack").addEventListener("click", () => $("ovNotifs").classList.add("hidden"));
+
+  /* ==================== MUSICAL STUDIO (5 INSTRUMENTS CHORDS, SCALES, COF, TUNER) ==================== */
+  let studioReady = false;
+  function openStudio(tab = "chords") {
+    if (!studioReady) initStudio();
+    $("ovStudio").classList.remove("hidden");
+    setStudioTab(tab);
+  }
+  function setStudioTab(tab) {
+    document.querySelectorAll("#osStudioTabs button").forEach((b) => b.classList.toggle("active", b.dataset.st === tab));
+    ["chords", "scales", "cof", "tuner"].forEach((k) => $(`stPane-${k}`).classList.toggle("hidden", k !== tab));
+    if (tab !== "tuner" && S.tunerRunning) stopTuner();
+  }
+  $("stBtnBack").addEventListener("click", () => { stopTuner(); $("ovStudio").classList.add("hidden"); });
+  document.querySelectorAll("#osStudioTabs button").forEach((b) => b.onclick = () => setStudioTab(b.dataset.st));
+
+  function renderStudioDict() {
+    $("stInstChip").textContent = INST_SHORT[S.stInst] || "Guitarra";
+    $("stDictInstBar").innerHTML = SE.MUSIC_INSTRUMENTS.map((ins) => `<button type="button" class="os-inst-btn ${S.stInst === ins.id ? "active" : ""}" data-sdi="${ins.id}">${esc(INST_SHORT[ins.id])}</button>`).join("");
+    $("stDictInstBar").querySelectorAll("[data-sdi]").forEach((b) => b.onclick = () => { S.stInst = b.dataset.sdi; renderStudioDict(); renderStudioScale(); });
+
+    $("stDictRoots").innerHTML = SE.DICT_ROOTS.map((r) => `<button type="button" class="os-pill-btn ${S.stDictRoot === r ? "active" : ""}" data-sdr="${esc(r)}">${esc(formatChordDisplay(r))}</button>`).join("");
+    $("stDictRoots").querySelectorAll("[data-sdr]").forEach((b) => b.onclick = () => { S.stDictRoot = b.dataset.sdr; renderStudioDict(); });
+
+    $("stDictQuals").innerHTML = SE.DICT_QUALITIES.slice(0, 14).map((q) => `<button type="button" class="os-pill-btn ${S.stDictQual === q.id ? "active" : ""}" data-sdq="${esc(q.id)}">${esc(q.label)}</button>`).join("");
+    $("stDictQuals").querySelectorAll("[data-sdq]").forEach((b) => b.onclick = () => { S.stDictQual = b.dataset.sdq; renderStudioDict(); });
+
+    const sym = S.stDictRoot + S.stDictQual;
+    const th = SE.getChordTheory(sym);
+    $("stDictTitle").textContent = `${formatChordDisplay(sym)} · ${th?.name || ""}`;
+    $("stDictTheory").textContent = th ? `Notas: ${(th.notes || []).join(" · ")} · Fórmula: ${th.formula || ""}` : sym;
+
+    const vs = SE.getInstrumentChordVoicings(sym, S.stInst) || [];
+    const isP = S.stInst === "piano";
+    const wrap = $("stDictVoicings");
+    wrap.style.gridTemplateColumns = isP ? "1fr" : "repeat(auto-fit,minmax(148px,1fr))";
+    wrap.innerHTML = vs.slice(0, isP ? 3 : 6).map((v, i) => `
+      <div class="os-card" style="align-items:center;cursor:pointer;" data-sdv="${i}">
+        <div class="os-between" style="width:100%;"><strong>${esc(formatChordDisplay(sym))}</strong><span class="os-muted" style="font-size:11.5px;">${esc(v.label || `Pos. ${i + 1}`)}</span></div>
+        ${SE.renderInstrumentChordSvg(sym, S.stInst, i, { width: isP ? 350 : 120, height: isP ? 116 : 140 })}
+      </div>
+    `).join("");
+    wrap.querySelectorAll("[data-sdv]").forEach((el) => el.onclick = () => SE.playInstrumentChord(sym, S.stInst, Number(el.dataset.sdv)));
+    bindMidiNotes(wrap, S.stInst);
+  }
+
+  function renderStudioScale() {
+    $("stScaleInstBar").innerHTML = SE.MUSIC_INSTRUMENTS.map((ins) => `<button type="button" class="os-inst-btn ${S.stInst === ins.id ? "active" : ""}" data-ssi="${ins.id}">${esc(INST_SHORT[ins.id])}</button>`).join("");
+    $("stScaleInstBar").querySelectorAll("[data-ssi]").forEach((b) => b.onclick = () => { S.stInst = b.dataset.ssi; renderStudioDict(); renderStudioScale(); });
+
+    $("stScaleRoots").innerHTML = SE.SHARPS.map((r) => `<button type="button" class="os-pill-btn ${S.stScaleRoot === r ? "active" : ""}" data-ssr="${esc(r)}">${esc(formatChordDisplay(r))}</button>`).join("");
+    $("stScaleRoots").querySelectorAll("[data-ssr]").forEach((b) => b.onclick = () => { S.stScaleRoot = b.dataset.ssr; renderStudioScale(); });
+
+    const isP = S.stInst === "piano";
+    $("stScaleBoxes").classList.toggle("hidden", isP);
+    if (!isP) {
+      $("stScaleBoxes").innerHTML = [0, 1, 2, 3, 4, 5].map((bx) => `<button type="button" class="os-pill-btn ${S.stScaleBox === bx ? "active" : ""}" data-sbx="${bx}">${bx === 0 ? "Todo" : `Caja ${bx}`}</button>`).join("");
+      $("stScaleBoxes").querySelectorAll("[data-sbx]").forEach((b) => b.onclick = () => { S.stScaleBox = Number(b.dataset.sbx); renderStudioScale(); });
+    }
+
+    const def = SE.getScaleDef(S.stScaleId);
+    const rpc = SE.SHARPS.indexOf(S.stScaleRoot);
+    const notes = def.ints.map((iv) => SE.SHARPS[((rpc >= 0 ? rpc : 0) + iv) % 12]);
+    $("stScaleTitle").textContent = `${formatChordDisplay(S.stScaleRoot)} · ${def.name}`;
+    $("stScaleNotes").textContent = `Notas: ${notes.join(" · ")} · Fórmula: ${def.labels.join(" · ")}`;
+    $("stScaleLblBtn").textContent = S.stScaleIntervals ? "Grados" : "Notas";
+    const wrap = $("stScaleSvgWrap");
+    wrap.innerHTML = SE.renderInstrumentScaleSvg(S.stScaleRoot, def.id, S.stInst, { showIntervals: S.stScaleIntervals, boxIdx: S.stScaleBox });
+    bindMidiNotes(wrap, S.stInst);
+  }
+
+  function renderStudioCof() {
+    $("stCofWheel").innerHTML = SE.renderCircleOfFifthsSvg(S.cofIdx, S.cofMinor);
+    $("stCofWheel").querySelectorAll(".cof-seg").forEach((seg) => seg.onclick = () => {
+      S.cofIdx = Number(seg.dataset.cofIdx) || 0;
+      S.cofMinor = seg.dataset.cofMin === "1";
+      renderStudioCof();
+    });
+    const info = SE.getKeyDegrees(S.cofIdx, S.cofMinor);
+    $("stCofInfo").textContent = `${info.keyTitle} · Relativa ${info.relativeTitle}`;
+    $("stCofDegrees").innerHTML = (info.degrees || []).map((d) => `<button type="button" class="os-btn os-btn-sm" data-cc="${esc(d.chord)}">${esc(d.roman)} · ${esc(formatChordDisplay(d.chord))}</button>`).join("")
+      + `<div style="width:100%;display:flex;flex-direction:column;gap:6px;margin-top:8px;">${(info.progressions || []).map((p, i) => `<div class="os-between" style="padding:8px 10px;background:var(--bg);border-radius:10px;"><div><strong style="font-size:12.5px;">${esc(p.name)}</strong><div class="os-muted" style="font-family:var(--mono);color:var(--accent);">${esc(p.chords.join(" → "))}</div></div><button type="button" class="os-btn os-btn-primary os-btn-sm" data-cp="${i}">▶</button></div>`).join("")}</div>`;
+    $("stCofDegrees").querySelectorAll("[data-cc]").forEach((b) => b.onclick = () => showChordPopup(b.dataset.cc));
+    $("stCofDegrees").querySelectorAll("[data-cp]").forEach((b) => b.onclick = () => { const p = info.progressions[Number(b.dataset.cp)]; if (p) SE.playChordProgression(p.chords); });
+  }
+
+  function initStudio() {
+    studioReady = true;
+    $("stDictPlay").onclick = () => SE.playInstrumentChord(S.stDictRoot + S.stDictQual, S.stInst, 0);
+    $("stScaleSel").innerHTML = SE.SCALE_DEFS.map((sc) => `<option value="${sc.id}">${esc(sc.name)}</option>`).join("");
+    $("stScaleSel").value = S.stScaleId;
+    $("stScaleSel").onchange = () => { S.stScaleId = $("stScaleSel").value; renderStudioScale(); };
+    $("stScaleLblBtn").onclick = () => { S.stScaleIntervals = !S.stScaleIntervals; renderStudioScale(); };
+    $("stScalePlay").onclick = () => SE.playInstrumentScale(S.stScaleRoot, S.stScaleId, S.stInst);
+
+    // Tuner UI
+    const iSel = $("stTunerInst"), mSel = $("stTunerMode");
+    iSel.innerHTML = SE.TUNER_INSTRUMENTS.map((ins) => `<option value="${ins.id}">${esc(ins.name)}</option>`).join("");
+    const drawStrs = () => {
+      const m = SE.getTunerMode(mSel.value);
+      const midis = Array.isArray(m?.notes) ? m.notes : [];
+      $("stTunerStrings").innerHTML = midis.map((midi) => {
+        const nl = SE.midiToNoteLabel(midi);
+        const lbl = typeof nl === "object" ? (nl.full || nl.name) : String(nl);
+        return `<button type="button" class="os-btn os-btn-sm" data-hz="${SE.midiToFreq(midi).toFixed(2)}">${esc(lbl)}</button>`;
+      }).join("") || `<span class="os-muted">Cromático libre</span>`;
+      $("stTunerStrings").querySelectorAll("[data-hz]").forEach((b) => b.onclick = () => SE.playReferenceTone(Number(b.dataset.hz)));
+    };
+    const fillM = () => {
+      const modes = SE.TUNER_MODES.filter((m) => m.instrumentId === iSel.value);
+      mSel.innerHTML = modes.map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join("");
+      drawStrs();
+    };
+    iSel.onchange = fillM; mSel.onchange = drawStrs; fillM();
+    $("stTunerLeds").innerHTML = Array.from({ length: 15 }, (_, i) => `<div class="os-tuner-led" data-li="${i}"></div>`).join("");
+    $("stTunerStrobeBtn").onclick = () => {
+      S.tunerStrobe = !S.tunerStrobe;
+      $("stTunerStrobe").classList.toggle("hidden", !S.tunerStrobe);
+      $("stTunerStrobeBtn").classList.toggle("os-btn-primary", S.tunerStrobe);
+    };
+    $("stTunerToggle").onclick = toggleTuner;
+
+    renderStudioDict();
+    renderStudioScale();
+    renderStudioCof();
+  }
+
+  function updateTunerDisp(freq) {
+    if (!freq || freq < 25 || freq > 1900) {
+      $("stTunerNote").textContent = "—";
+      $("stTunerNote").style.color = "var(--fg)";
+      $("stTunerFreq").textContent = S.tunerRunning ? "Escuchando..." : "0.0 cents · — Hz";
+      $("stTunerLeds").querySelectorAll(".os-tuner-led").forEach((l) => { l.className = "os-tuner-led"; });
+      return;
+    }
+    const info = SE.freqToPitchInfo(freq);
+    $("stTunerNote").textContent = info.note + info.octave;
+    $("stTunerNote").style.color = Math.abs(info.cents) <= 5 ? "var(--ok)" : "var(--fg)";
+    $("stTunerFreq").textContent = `${info.cents >= 0 ? "+" : ""}${info.cents.toFixed(1)} cents · ${freq.toFixed(1)} Hz`;
+    const idx = Math.max(0, Math.min(14, Math.round(7 + (info.cents / 50) * 7)));
+    $("stTunerLeds").querySelectorAll(".os-tuner-led").forEach((l, i) => {
+      l.className = "os-tuner-led";
+      if (i === idx) l.classList.add(Math.abs(info.cents) <= 5 ? "on-ok" : (info.cents < 0 ? "on-low" : "on-hi"));
+    });
+    if (S.tunerStrobe) {
+      S.strobePhase = (S.strobePhase + info.cents * 0.45) % 36;
+      $("stTunerStrobe").style.backgroundPosition = `${S.strobePhase.toFixed(1)}px 0`;
+    }
+  }
+  window.__onNativeTunerPitch = (freq, clarity) => {
+    if (!S.tunerRunning) return;
+    if (clarity !== undefined && Number(clarity) < 0.72) return updateTunerDisp(0);
+    updateTunerDisp(Number(freq));
+  };
+
+  function stopTuner() {
+    S.tunerRunning = false;
+    cancelAnimationFrame(S.tunerRaf);
+    if (HAS_ANDROID && typeof ANDROID.stopNativeTuner === "function") { try { ANDROID.stopNativeTuner(); } catch (_) {} }
+    if (S.tunerStream) { S.tunerStream.getTracks().forEach((t) => t.stop()); S.tunerStream = null; }
+    if (S.tunerCtx) { try { S.tunerCtx.close(); } catch (_) {} S.tunerCtx = null; }
+    if ($("stTunerToggle")) $("stTunerToggle").textContent = "🎙 Activar micrófono";
+    if (studioReady) updateTunerDisp(0);
+  }
+
+  async function toggleTuner() {
+    if (S.tunerRunning) return stopTuner();
+    S.tunerRunning = true;
+    $("stTunerToggle").textContent = "⏹ Detener afinador";
+    if (HAS_ANDROID && typeof ANDROID.startNativeTuner === "function") { ANDROID.startNativeTuner(); return; }
+    try {
+      S.tunerStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      S.tunerCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = S.tunerCtx.createMediaStreamSource(S.tunerStream);
+      const an = S.tunerCtx.createAnalyser(); an.fftSize = 4096; src.connect(an);
+      const buf = new Float32Array(an.fftSize);
+      const loop = () => {
+        if (!S.tunerRunning) return;
+        an.getFloatTimeDomainData(buf);
+        const r = SE.detectPitchYin(buf, S.tunerCtx.sampleRate);
+        updateTunerDisp(r && r.clarity > 0.78 ? r.freq : 0);
+        S.tunerRaf = requestAnimationFrame(loop);
+      };
+      loop();
+    } catch (_) { stopTuner(); toast("Permiso de micrófono requerido", true); }
+  }
+
+  /* ==================== PAGE 5: AJUSTES, PERFIL, ROLES, CUENTA & OTA ==================== */
+  function renderSettings() {
+    const u = CL?.getUser?.() || { displayName: "Guido Cabrera", username: "guido", instrument: "Guitarra", role: "admin" };
+    const isFb = CL?.isFirebaseActive?.();
+    const team = getActiveTeam();
+    const mc = (team.members || []).length || 1;
+    $("setAvatar").textContent = initials(u.displayName);
+    $("setName").textContent = u.displayName || "Músico";
+    $("setHandlePill").textContent = u.username || "guido";
+    $("setTeamName").textContent = team.name;
+    $("setTeamMembers").textContent = `${mc} ${mc === 1 ? "Miembro" : "Miembros"}`;
+    $("setTeamInitials").textContent = initials(u.displayName);
+    $("setCloudBadge").textContent = isFb ? "NUBE ✓" : "LOCAL";
+    $("setCloudBadge").style.color = isFb ? "var(--ok)" : "var(--muted)";
+    $("setCloudSub").textContent = isFb ? (u.email || "Conectado a live-stage-e29de") : "live-stage-e29de · Tocá para iniciar sesión";
+    $("setRoleLabel").textContent = u.role === "admin" ? "PROPIETARIO" : "MIEMBRO";
+  }
+
+  $("swDarkMode").addEventListener("click", () => { prefs.darkMode = !prefs.darkMode; applyPrefs(); });
+  $("swNotifs").addEventListener("click", () => { prefs.notifs = !prefs.notifs; applyPrefs(); });
+  $("setActiveTeamCard").addEventListener("click", () => {
+    const t = getActiveTeam();
+    if (t.id) openTeamChat(t.id); else switchPage("chats");
+  });
+  $("btnSwitchTeam").addEventListener("click", () => {
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="stCl">✕</button><strong>Cambiar equipo</strong><span></span></div>
+      <div class="os-group">
+        ${S.groups.map((g) => `<button type="button" class="os-row-item" data-swg="${esc(g.id)}"><span><strong>${esc(g.name)}</strong> <span class="os-muted">(${g.inviteCode})</span></span><span>${prefs.activeTeamId === g.id ? "✓" : ""}</span></button>`).join("") || `<div class="os-row-item os-muted">Sin equipos aún</div>`}
+        <button type="button" class="os-row-item" id="stNewG" style="color:var(--accent);font-weight:700;"><span>＋ Crear nuevo equipo</span></button>
+      </div>
+    `, (box) => {
+      box.querySelector("#stCl").onclick = closeModal;
+      box.querySelectorAll("[data-swg]").forEach((b) => b.onclick = () => { prefs.activeTeamId = b.dataset.swg; applyPrefs(); closeModal(); renderSettings(); renderHome(); });
+      box.querySelector("#stNewG").onclick = () => { closeModal(); openCreateGroupModal(); };
+    });
+  });
+
+  // Profile Edit Overlay (Exact OnStage)
+  $("btnOpenProfileEdit").addEventListener("click", () => {
+    const u = CL.getUser();
+    $("peAvatar").textContent = initials(u.displayName);
+    $("peNameHead").textContent = u.displayName || "Músico";
+    $("peRolePill").textContent = `${u.role === "admin" ? "PROPIETARIO" : "MIEMBRO"} ⓘ`;
+    $("peFullName").value = u.displayName || "";
+    $("peUsername").value = u.username || "";
+    $("peInstrument").value = u.instrument || "Guitarra";
+    $("peEmail").value = u.email || "Sin iniciar sesión";
+    $("ovProfileEdit").classList.remove("hidden");
+  });
+  $("peBtnBack").addEventListener("click", () => $("ovProfileEdit").classList.add("hidden"));
+  $("peRolePill").addEventListener("click", openRolesOverlay);
+  $("peBtnSave").addEventListener("click", async () => {
+    try {
+      await CL.updateMyProfile({ displayName: $("peFullName").value, username: $("peUsername").value, instrument: $("peInstrument").value });
+      renderSettings();
+      renderHome();
+      $("ovProfileEdit").classList.add("hidden");
+      toast("✓ Perfil guardado");
+    } catch (e) { toast(e.message, true); }
+  });
+
+  // Roles & Permissions Overlay (Exact OnStage)
+  const ROLES_DATA = [
+    { name: "PROPIETARIO", team: [1, 1, 1, 1, 1], events: [1, 1, 1, 1], songs: [1, 1, 1, 1, 1] },
+    { name: "LÍDER DE ALABANZA", team: [0, 1, 1, 1, 0], events: [1, 1, 1, 1], songs: [1, 1, 1, 1, 0] },
+    { name: "MÚSICO", team: [0, 0, 0, 0, 0], events: [0, 0, 0, 1], songs: [1, 0, 1, 1, 0] },
+  ];
+  function openRolesOverlay() {
+    renderRolesBody();
+    $("ovRoles").classList.remove("hidden");
+  }
+  function renderRolesBody() {
+    const r = ROLES_DATA[S.roleIdx % ROLES_DATA.length];
+    const teamL = ["Gestionar Catálogo Principal", "Asignar Administrador", "Plantillas de grupo", "Invitar Miembros", "Eliminar Miembros"];
+    const evL = ["Crear y Editar Eventos / Setlists", "Editar Repertorio del Servicio", "Invitar miembros al evento", "Cambiar Tonalidad Personal"];
+    const sgL = ["Añadir Adjuntos y Enlaces", "Eliminar Archivos", "Añadir y Editar Canciones Propias", "Compartir con Equipo / Amigos", "Eliminar del Catálogo Principal"];
+    const row = (lbl, ok) => `<div class="os-row-item" style="cursor:default;"><span>${esc(lbl)}</span><span style="color:${ok ? "var(--ok)" : "var(--muted)"};font-weight:800;">${ok ? "✓" : "—"}</span></div>`;
+    $("rlBodyWrap").innerHTML = `
+      <div class="os-row" style="justify-content:center;gap:20px;padding:6px 0;">
+        <button type="button" class="os-circle-btn" id="rlPrev" style="background:transparent;">‹</button>
+        <span class="os-role-pill">${esc(r.name)}</span>
+        <button type="button" class="os-circle-btn" id="rlNext" style="background:transparent;">›</button>
+      </div>
+      <div class="os-sec-lbl">Equipo</div>
+      <div class="os-group">${teamL.map((l, i) => row(l, r.team[i])).join("")}</div>
+      <div class="os-sec-lbl">Eventos y Setlists</div>
+      <div class="os-group">${evL.map((l, i) => row(l, r.events[i])).join("")}</div>
+      <div class="os-sec-lbl">Canciones y Biblioteca</div>
+      <div class="os-group">${sgL.map((l, i) => row(l, r.songs[i])).join("")}</div>
+    `;
+    $("rlPrev").onclick = () => { S.roleIdx = (S.roleIdx + ROLES_DATA.length - 1) % ROLES_DATA.length; renderRolesBody(); };
+    $("rlNext").onclick = () => { S.roleIdx = (S.roleIdx + 1) % ROLES_DATA.length; renderRolesBody(); };
+  }
+  $("rowRolesPerms").addEventListener("click", openRolesOverlay);
+  $("rlBtnClose").addEventListener("click", () => $("ovRoles").classList.add("hidden"));
+
+  // Cloud Account Modal (Firebase live-stage-e29de)
+  $("rowCloudAccount").addEventListener("click", openCloudAccountModal);
+  function openCloudAccountModal() {
+    const u = CL.getUser();
+    const isFb = CL.isFirebaseActive();
+    const showWebGoogle = !HAS_ANDROID && location.protocol !== "file:";
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="caCl">✕</button><strong>Cuenta en la Nube</strong><span></span></div>
+      <div class="os-muted" style="text-align:center;">Proyecto Firebase: <strong style="color:var(--ok);">live-stage-e29de</strong></div>
+      ${isFb ? `
+        <div class="os-card" style="align-items:center;">
+          <div class="os-avatar">${esc(initials(u.displayName))}</div>
+          <strong>${esc(u.displayName)}</strong>
+          <div class="os-muted">${esc(u.email || "@" + u.username)}</div>
+          <span class="os-role-pill">${u.role === "admin" ? "PROPIETARIO / ADMIN" : "MIEMBRO"}</span>
+        </div>
+        <button type="button" class="os-btn os-btn-primary" id="caBackup" style="width:100%;">☁ Respaldar biblioteca (${S.songs.length} temas)</button>
+        <button type="button" class="os-btn" id="caRestore" style="width:100%;">⬇ Restaurar canciones desde mi cuenta</button>
+        <button type="button" class="os-btn os-btn-danger" id="caLogout" style="width:100%;">Cerrar sesión</button>
+      ` : `
+        <input type="email" class="os-input" id="caEmail" placeholder="Tu correo (ej: guido@gmail.com)">
+        <input type="password" class="os-input" id="caPass" placeholder="Contraseña (mín. 6 caracteres)">
+        <div class="os-row">
+          <button type="button" class="os-btn os-btn-primary" id="caIn" style="flex:1;">Entrar</button>
+          <button type="button" class="os-btn" id="caUp" style="flex:1;">Crear cuenta</button>
+        </div>
+        ${showWebGoogle ? `<button type="button" class="os-btn" id="caGoogle" style="width:100%;">Continuar con Google</button>` : ""}
+        <button type="button" class="os-btn os-btn-sm" id="caReset" style="align-self:center;background:transparent;border:none;color:var(--accent);">¿Olvidaste tu contraseña?</button>
+      `}
+    `, (box) => {
+      box.querySelector("#caCl").onclick = closeModal;
+      box.querySelector("#caIn")?.addEventListener("click", async () => {
+        try {
+          toast("Iniciando sesión...");
+          await CL.signInWithEmail(box.querySelector("#caEmail").value, box.querySelector("#caPass").value);
+          closeModal(); await refreshSocialAndChats(); toast("✓ Conectado en la nube");
+        } catch (e) { toast(e.message, true); }
+      });
+      box.querySelector("#caUp")?.addEventListener("click", async () => {
+        try {
+          toast("Creando cuenta...");
+          await CL.signUpWithEmail(box.querySelector("#caEmail").value, box.querySelector("#caPass").value, u.displayName, u.username, u.instrument);
+          closeModal(); await refreshSocialAndChats(); toast("✓ Cuenta creada y conectada");
+        } catch (e) { toast(e.message, true); }
+      });
+      box.querySelector("#caGoogle")?.addEventListener("click", async () => {
+        try { await CL.signInWithGoogle(); closeModal(); } catch (e) { toast(e.message, true); }
+      });
+      box.querySelector("#caReset")?.addEventListener("click", async () => {
+        try { await CL.sendPasswordReset(box.querySelector("#caEmail").value); toast("✓ Correo de recuperación enviado"); } catch (e) { toast(e.message, true); }
+      });
+      box.querySelector("#caBackup")?.addEventListener("click", async () => {
+        try {
+          toast("Respaldando en la nube...");
+          const r = await CL.backupAllSongsToCloud(S.songs, S.events);
+          closeModal(); toast(`✓ Respaldo guardado (${r.songCount} canciones)`);
+        } catch (e) { toast(e.message, true); }
+      });
+      box.querySelector("#caRestore")?.addEventListener("click", async () => {
+        try {
+          toast("Descargando desde tu cuenta...");
+          const r = await CL.restoreAllSongsFromCloud();
+          const added = mergeSongs(r.songs);
+          if (r.setlists?.length) {
+            const names = new Set(S.events.map((x) => x.name));
+            r.setlists.forEach((sl) => { if (sl?.name && !names.has(sl.name)) S.events.push({ id: sl.id || "ev_" + Date.now(), name: sl.name, date: sl.date || "", time: sl.time || "19:00", songIds: sl.songIds || [] }); });
+            persistEvents();
+          }
+          closeModal(); renderSongsList(); renderEvents(); renderHome();
+          toast(`✓ Biblioteca restaurada (+${added} nuevas)`);
+        } catch (e) { toast(e.message, true); }
+      });
+      box.querySelector("#caLogout")?.addEventListener("click", async () => {
+        await CL.signOutGoogle(); closeModal(); renderSettings(); renderHome(); toast("Sesión cerrada");
+      });
+    });
+  }
+
+  // Accent Themes & Instrument Picker
+  $("rowAccentTheme").addEventListener("click", () => {
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="atCl">✕</button><strong>Tema de color (12 estilos)</strong><span></span></div>
+      <div class="os-swatches">
+        ${ACCENTS.map((a) => `<button type="button" class="os-swatch ${prefs.accent === a.id ? "active" : ""}" data-ac="${a.id}"><span class="os-swatch-dot" style="background:${a.dot};"></span><span>${esc(a.label)}</span></button>`).join("")}
+      </div>
+    `, (box) => {
+      box.querySelector("#atCl").onclick = closeModal;
+      box.querySelectorAll("[data-ac]").forEach((b) => b.onclick = () => { prefs.accent = b.dataset.ac; applyPrefs(); closeModal(); });
+    });
+  });
+
+  function openInstrumentPicker() {
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="ipCl">✕</button><strong>Mi instrumento principal</strong><span></span></div>
+      <div class="os-group">
+        ${SE.MUSIC_INSTRUMENTS.map((ins) => `<button type="button" class="os-row-item" data-ins="${ins.id}"><span>${esc(ins.name)}</span><span>${prefs.defInst === ins.id ? "✓" : ""}</span></button>`).join("")}
+      </div>
+    `, (box) => {
+      box.querySelector("#ipCl").onclick = closeModal;
+      box.querySelectorAll("[data-ins]").forEach((b) => b.onclick = () => {
+        prefs.defInst = b.dataset.ins; S.stInst = b.dataset.ins;
+        applyPrefs(); closeModal();
+        if (!$("ovSongViewer").classList.contains("hidden")) renderSongViewer();
+        toast(`Instrumento: ${INST_SHORT[prefs.defInst]}`);
+      });
+    });
+  }
+  $("rowDefInst").addEventListener("click", openInstrumentPicker);
+
+  // Connections & OTA Overlay
+  $("rowConnections").addEventListener("click", () => $("ovConnections").classList.remove("hidden"));
+  $("cnBtnBack").addEventListener("click", () => $("ovConnections").classList.add("hidden"));
+  $("cnBtnCheckOta").addEventListener("click", () => checkCloudOta(true));
+  $("cnBtnSyncCatalog").addEventListener("click", () => syncCloudLibrary(true));
+  $("cnBtnImportFile").addEventListener("click", () => $("osFileInput").click());
+  $("cnBtnExportJson").addEventListener("click", () => {
+    const raw = JSON.stringify({ app: "live-stage", songs: S.songs, events: S.events, exportedAt: new Date().toISOString() }, null, 2);
+    const fn = `live-stage-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    if (HAS_ANDROID && typeof ANDROID.shareTextFile === "function") ANDROID.shareTextFile(fn, "application/json", raw);
+    else downloadText(fn, raw);
+  });
+
+  function downloadText(filename, text) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+    a.download = filename; a.click();
+  }
+
+  $("osFileInput").addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const txt = await file.text();
+    try {
+      if (file.name.endsWith(".json")) {
+        const d = JSON.parse(txt);
+        const added = mergeSongs(Array.isArray(d.songs) ? d.songs : (Array.isArray(d) ? d : []));
+        toast(`✓ Importadas ${added} canciones desde JSON`);
+      } else {
+        const meta = SE.extractChordProMeta(txt);
+        const song = {
+          id: "my_" + Date.now(), title: meta.title || file.name.replace(/\.[^.]+$/, ""),
+          artist: meta.artist || "", key: meta.key || SE.detectKeyFromText(txt) || "G",
+          bpm: Number(meta.bpm) || 80, capo: 0, setlist: "Importadas", body: txt, updatedAt: Date.now(),
+        };
+        S.songs.unshift(song); persistSongs();
+        toast(`✓ Importada: ${song.title}`);
+      }
+      renderSongsList();
+    } catch (err) { toast("Error leyendo archivo: " + err.message, true); }
+    e.target.value = "";
+  });
+
+  /* ==================== CLOUD SYNC & RELIABLE OTA ==================== */
+  const OTA_REPO = "cabreraguido2023-svg/live-stage";
+  const RAW_BASE = `https://raw.githubusercontent.com/${OTA_REPO}/main`;
+
+  async function syncCloudLibrary(manual = false) {
+    try {
+      const resp = await fetch(`${RAW_BASE}/web/worship-pack.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const pack = await resp.json();
+      const added = mergeSongs(pack.songs || []);
+      if (CL?.isFirebaseActive?.()) {
+        const st = await CL.fetchCloudPersonalState().catch(() => null);
+        if (st?.cloudCatalogExtra?.length) mergeSongs(st.cloudCatalogExtra);
+      }
+      renderSongsList();
+      renderHome();
+      if (manual) toast(added > 0 ? `✓ +${added} canciones nuevas agregadas` : `✓ Biblioteca al día (${S.songs.length} canciones)`);
+    } catch (e) {
+      if (manual) toast("No se pudo sincronizar (" + e.message + ")", true);
+    }
+  }
+
+  async function checkCloudOta(manual = false) {
+    try {
+      if (manual) toast("Consultando GitHub...");
+      const resp = await fetch(`${RAW_BASE}/ota-manifest.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const rv = await resp.json();
+      if (rv.worshipPackHash && localStorage.getItem(LS.WP_VER) !== rv.worshipPackHash) {
+        await syncCloudLibrary(false);
+        localStorage.setItem(LS.WP_VER, rv.worshipPackHash);
+      }
+      if (!HAS_ANDROID) {
+        $("cnOtaHint").textContent = `Versión web al día (v${rv.apkVersionName || "2.0.0"})`;
+        if (manual) toast("✓ Live Stage al día");
+        return;
+      }
+      const lv = JSON.parse(ANDROID.getAppVersionInfo?.() || "{}");
+      const curUi = lv.uiHash || window.__BUNDLED_UI_HASH__ || "";
+      const remoteVc = Number(rv.apkVersionCode || 0);
+      const localVc = Number(lv.versionCode || 0);
+      if (manual && remoteVc > localVc && rv.apkUrl && typeof ANDROID.otaInstallApkFromUrl === "function") {
+        const url = /^https?:\/\//i.test(rv.apkUrl) ? rv.apkUrl : `${RAW_BASE}/${rv.apkUrl}`;
+        toast(`Descargando APK v${rv.apkVersionName}...`);
+        ANDROID.otaInstallApkFromUrl(url, rv.apkHash || String(remoteVc));
+        return;
+      }
+      if (rv.uiHash && rv.uiHash !== curUi && typeof ANDROID.otaUpdateUiFromCloud === "function") {
+        $("cnOtaHint").textContent = `Actualizando interfaz (${rv.uiHash})...`;
+        if (manual) toast("Actualizando interfaz...");
+        ANDROID.otaUpdateUiFromCloud(RAW_BASE, rv.uiHash);
+        return;
+      }
+      $("cnOtaHint").textContent = `Al día · v${lv.versionName || rv.apkVersionName || "2.0.0"} (${curUi || rv.uiHash})`;
+      if (manual) toast("✓ Ya tenés la última versión");
+    } catch (e) {
+      if (manual) toast("Error al verificar OTA: " + e.message, true);
+    }
+  }
+
+  /* ==================== ANDROID BACK BUTTON & LIFECYCLE ==================== */
+  window.__onAndroidBack = () => {
+    if (!$("popMenu").classList.contains("hidden")) { hidePopMenu(); return true; }
+    for (const id of ["shModal", "shKey", "shPrefs", "shSync", "ovAttachments", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail", "ovSongViewer"]) {
+      const el = $(id);
+      if (el && !el.classList.contains("hidden")) {
+        if (id === "ovSongViewer") stopViewerTimers();
+        if (id === "ovStudio") stopTuner();
+        el.classList.add("hidden");
+        return true;
+      }
+    }
+    if (S.page !== "home") { switchPage("home"); return true; }
+    return false;
+  };
+  window.__handleBackPress = () => (window.__onAndroidBack() ? "handled" : "exit");
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { stopViewerTimers(); if (S.tunerRunning) stopTuner(); }
+  });
+
+  if (CL) {
+    CL.onEvent((ev) => {
+      renderSettings();
+      renderHome();
+      if (ev === "sync_ready") refreshSocialAndChats();
+    });
+  }
+
+  /* ==================== BOOT ==================== */
+  applyPrefs();
+  (async () => {
+    await loadInitialSongs();
+    renderHome();
+    renderSongsList();
+    renderEvents();
+    if (CL) {
+      await CL.initFirebaseIfConfigured();
+      await refreshSocialAndChats();
+    }
+    setTimeout(() => checkCloudOta(false), 3200);
+  })();
+})();

@@ -7,8 +7,7 @@ export JAVA_HOME="${JAVA_HOME:-$HOME/Android/jdk17}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 export PATH="$JAVA_HOME/bin:$HOME/Android/gradle-8.10.2/bin:$ANDROID_HOME/platform-tools:$PATH"
 
-echo "[1/3] Recycling unified Live Studio engine into Live Stage..."
-cp -f "${STUDIO_WEB}/mobile.html" "${DIR}/web/mobile.html"
+echo "[1/3] Syncing shared engines + assembling OnStage UI for Live Stage v2.0..."
 cp -f "${STUDIO_WEB}/songbook.js" "${DIR}/web/songbook.js"
 cp -f "${STUDIO_WEB}/songbook.js" "${DIR}/web/songbook-engine.js"
 cp -f "${STUDIO_WEB}/cloud-sync.js" "${DIR}/web/cloud-sync.js"
@@ -22,32 +21,37 @@ cp -f "${DIR}/web/songbook.js" "${DIR}/web/cloud-sync.js" "${DIR}/web/icon.svg" 
 python3 - <<'PY' "${DIR}" "${ASSETS}"
 import hashlib, os, sys
 root, assets = sys.argv[1], sys.argv[2]
+
+tpl = open(os.path.join(root, "web/onstage.html"), "r", encoding="utf-8").read()
+css = open(os.path.join(root, "web/onstage.css"), "r", encoding="utf-8").read()
+js  = open(os.path.join(root, "web/onstage-app.js"), "r", encoding="utf-8").read()
+
+# Assemble single self-contained HTML so v1.2+ Cloud OTA downloads everything cleanly in 1 file
+bundled = tpl.replace('<link rel="stylesheet" href="onstage.css">', f"<style>\n{css}\n</style>")
+bundled = bundled.replace('<script src="onstage-app.js"></script>', f"<script>\n{js}\n</script>")
+
+open(os.path.join(root, "web/mobile.html"), "w", encoding="utf-8").write(bundled)
+open(os.path.join(assets, "mobile.html"), "w", encoding="utf-8").write(bundled)
+
+# Compute exact uiHash over the final files downloaded by MainActivity.kt OTA
 h = hashlib.sha256()
 for fn in ("mobile.html", "songbook.js", "cloud-sync.js", "icon.svg"):
     h.update(open(os.path.join(root, "web", fn), "rb").read())
 ui_hash = h.hexdigest()[:12]
 
-html = open(os.path.join(root, "web", "mobile.html"), "r", encoding="utf-8").read()
-html = html.replace('src="/icon.svg"', 'src="icon.svg"').replace('href="/icon.svg"', 'href="icon.svg"')
-html = html.replace('src="/pedal-art.js"', 'src="pedal-art.js"')
-html = html.replace('src="/songbook.js"', 'src="songbook.js"')
-html = html.replace('src="/cloud-sync.js"', 'src="cloud-sync.js"')
-open(os.path.join(assets, "mobile.html"), "w", encoding="utf-8").write(html)
-
-# Also write catalog.js which sets LIVE_STAGE_STANDALONE = true before main script runs
 with open(os.path.join(assets, "catalog.js"), "w", encoding="utf-8") as f:
     f.write("window.__LIVE_STAGE_STANDALONE__ = true;\n")
     f.write(f'window.__BUNDLED_UI_HASH__ = "{ui_hash}";\n')
     f.write("window.__EMBEDDED_CATALOG__ = {};\n")
 
-# Keep web/index.html as a clean standalone web copy (with songbook-engine.js fallback for legacy v1.0/v1.1 OTA!)
-web_idx = html.replace('<script src="catalog.js" onerror="void 0"></script>',
+# Keep web/index.html as standalone web copy + legacy v1.0/v1.1 rescue fallback
+web_idx = bundled.replace('<script src="catalog.js" onerror="void 0"></script>',
     f'<script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="{ui_hash}";</script>')
 web_idx = web_idx.replace('<script src="songbook.js" onerror="void 0"></script>',
     '<script src="songbook.js" onerror="void 0"></script>\n  <script>if(!window.SongbookEngine)document.write(\'<scr\'+\'ipt src="songbook-engine.js"></scr\'+\'ipt>\');</script>')
-open(os.path.join(root, "web", "index.html"), "w", encoding="utf-8").write(web_idx)
+open(os.path.join(root, "web/index.html"), "w", encoding="utf-8").write(web_idx)
 
-print(f"Live Stage unified assets synced (uiHash={ui_hash})")
+print(f"Live Stage OnStage UI assembled (uiHash={ui_hash}, mobile.html={len(bundled)} bytes)")
 PY
 
 echo "[2/3] Building Live-Stage.apk..."
