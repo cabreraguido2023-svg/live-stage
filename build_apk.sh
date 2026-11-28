@@ -10,8 +10,10 @@ export PATH="$JAVA_HOME/bin:$HOME/Android/gradle-8.10.2/bin:$ANDROID_HOME/platfo
 echo "[1/3] Recycling unified Live Studio engine into Live Stage..."
 cp -f "${STUDIO_WEB}/mobile.html" "${DIR}/web/mobile.html"
 cp -f "${STUDIO_WEB}/songbook.js" "${DIR}/web/songbook.js"
+cp -f "${STUDIO_WEB}/songbook.js" "${DIR}/web/songbook-engine.js"
 cp -f "${STUDIO_WEB}/cloud-sync.js" "${DIR}/web/cloud-sync.js"
 cp -f "${STUDIO_WEB}/worship-pack.json" "${DIR}/web/worship-pack.json"
+cp -f "${STUDIO_WEB}/worship-pack.json" "${DIR}/web/worship-catalog.json"
 
 ASSETS="${DIR}/android-app/app/src/main/assets/www"
 mkdir -p "$ASSETS"
@@ -38,9 +40,11 @@ with open(os.path.join(assets, "catalog.js"), "w", encoding="utf-8") as f:
     f.write(f'window.__BUNDLED_UI_HASH__ = "{ui_hash}";\n')
     f.write("window.__EMBEDDED_CATALOG__ = {};\n")
 
-# Keep web/index.html as a clean standalone web copy too
+# Keep web/index.html as a clean standalone web copy (with songbook-engine.js fallback for legacy v1.0/v1.1 OTA!)
 web_idx = html.replace('<script src="catalog.js" onerror="void 0"></script>',
     f'<script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="{ui_hash}";</script>')
+web_idx = web_idx.replace('<script src="songbook.js" onerror="void 0"></script>',
+    '<script src="songbook.js" onerror="void 0"></script>\n  <script>if(!window.SongbookEngine)document.write(\'<scr\'+\'ipt src="songbook-engine.js"></scr\'+\'ipt>\');</script>')
 open(os.path.join(root, "web", "index.html"), "w", encoding="utf-8").write(web_idx)
 
 print(f"Live Stage unified assets synced (uiHash={ui_hash})")
