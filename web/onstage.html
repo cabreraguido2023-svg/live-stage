@@ -16,6 +16,141 @@
     </div>
   </div>
 
+  <!-- ==================== ONE-TIME WELCOME ONBOARDING WIZARD (4 STEPS) ==================== -->
+  <div class="os-onboard hidden" id="ovOnboarding">
+    <div class="os-ob-top">
+      <div class="os-row" style="gap:9px;">
+        <img src="icon.svg" alt="Live Stage" style="width:28px;height:28px;border-radius:8px;">
+        <span id="obStepLbl" class="os-muted" style="font-size:12.5px;font-weight:700;">Paso 1 de 4</span>
+      </div>
+      <button type="button" id="obBtnSkip" style="background:transparent;border:none;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;padding:4px 8px;">Saltar</button>
+    </div>
+    <div class="os-ob-bars" id="obBars">
+      <span class="os-ob-bar done"></span>
+      <span class="os-ob-bar"></span>
+      <span class="os-ob-bar"></span>
+      <span class="os-ob-bar"></span>
+    </div>
+    <div class="os-ob-body">
+      <!-- STEP 1: PROFILE -->
+      <div id="obStep1" style="display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <h2 style="margin:0;font-size:24px;font-weight:800;letter-spacing:-0.02em;">¡Bienvenido a Live Stage!</h2>
+          <p class="os-muted" style="margin:5px 0 0;font-size:13.5px;">Contanos quién sos para armar tu perfil de músico. Esta pantalla aparece una sola vez.</p>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0;">
+          <div class="os-av-wrap" id="obAvatarBtn" title="Elegir foto o avatar">
+            <div class="os-avatar os-avatar-lg" id="obAvatar">LS</div>
+            <span class="os-av-cam"><svg class="os-ico os-ico-sm" style="width:14px;height:14px;" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+          </div>
+          <span class="os-muted" style="font-size:12px;">Tocá para elegir foto de galería o avatar</span>
+        </div>
+        <div class="os-card" style="gap:11px;">
+          <div>
+            <label class="os-muted" style="font-size:12px;display:block;margin-bottom:4px;">Tu nombre</label>
+            <input type="text" class="os-input" id="obName" placeholder="Ej: Lucas Fernández" autocomplete="name">
+          </div>
+          <div>
+            <label class="os-muted" style="font-size:12px;display:block;margin-bottom:4px;">Nombre de usuario (@)</label>
+            <input type="text" class="os-input" id="obUser" placeholder="Ej: lucas_music" autocomplete="username">
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: INSTRUMENT & OPTIONAL RIGS -->
+      <div id="obStep2" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <h2 style="margin:0;font-size:24px;font-weight:800;letter-spacing:-0.02em;">Tu instrumento y equipo</h2>
+          <p class="os-muted" style="margin:5px 0 0;font-size:13.5px;">Adaptamos los diagramas de acordes y escalas a lo que tocás.</p>
+        </div>
+        <div class="os-ob-inst-grid" id="obInstGrid"></div>
+        <div class="os-sec-lbl">Módulos opcionales (podés cambiarlos después en Ajustes)</div>
+        <div class="os-group">
+          <div class="os-row-item" style="cursor:default;">
+            <span class="os-row-left">
+              <svg class="os-ico" style="color:#a78bfa;" viewBox="0 0 24 24"><path d="M2 12h3l2-6 3 12 3-9 2.5 5 2-2H22"/></svg>
+              <span><span style="display:block;font-weight:700;">Pads Ambientales</span><span class="os-muted" style="font-size:11.5px;">Atmósferas worship en 12 tonalidades</span></span>
+            </span>
+            <button type="button" class="os-switch" id="obSwPads"></button>
+          </div>
+          <div class="os-row-item" style="cursor:default;">
+            <span class="os-row-left">
+              <svg class="os-ico" style="color:#34d399;" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><circle cx="7" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="17" cy="12" r="1.4"/></svg>
+              <span><span style="display:block;font-weight:700;">Pedal M-VAVE Bluetooth</span><span class="os-muted" style="font-size:11.5px;">Tank-G, Tank-B, Blackbox, Chocolate</span></span>
+            </span>
+            <button type="button" class="os-switch" id="obSwMvave"></button>
+          </div>
+          <div class="os-row-item" style="cursor:default;">
+            <span class="os-row-left">
+              <svg class="os-ico" style="color:#f87171;" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="7" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="17" cy="12" r="1.4"/></svg>
+              <span><span style="display:block;font-weight:700;">Valeton GP-200</span><span class="os-muted" style="font-size:11.5px;">Editor de pedalera USB-C / Wi-Fi</span></span>
+            </span>
+            <button type="button" class="os-switch" id="obSwGp200"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: PERSONALIZE INTERFACE -->
+      <div id="obStep3" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <h2 style="margin:0;font-size:24px;font-weight:800;letter-spacing:-0.02em;">Personalizá tu interfaz</h2>
+          <p class="os-muted" style="margin:5px 0 0;font-size:13.5px;">Dejala a tu gusto para tocar cómodo en escenario o ensayo.</p>
+        </div>
+        <div class="os-group">
+          <div class="os-row-item" style="cursor:default;">
+            <span class="os-row-left">
+              <svg class="os-ico" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              <span style="font-weight:700;">Modo oscuro</span>
+            </span>
+            <button type="button" class="os-switch on" id="obSwDark"></button>
+          </div>
+        </div>
+        <div class="os-sec-lbl">Tema de color</div>
+        <div class="os-swatches" id="obAccentGrid"></div>
+        <div class="os-card" style="gap:10px;">
+          <div style="font-weight:700;font-size:13.5px;">Estilo y color de acordes</div>
+          <div class="os-seg" id="obChordStyleSeg">
+            <button type="button" class="active" data-obcs="pill">Píldora</button>
+            <button type="button" data-obcs="solid">Sólido</button>
+            <button type="button" data-obcs="minimal">Limpio</button>
+          </div>
+          <div class="os-swatch-row" id="obChordColors"></div>
+          <div class="os-sheet-block" style="padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--border);">
+            <div class="sb-chord-line" style="margin:0;"><span class="sb-ch">G</span>   <span class="sb-ch">D/F#</span>   <span class="sb-ch">Em7</span>   <span class="sb-ch">C2</span></div>
+            <div class="sb-lyric" style="margin:3px 0 0;">Tu fidelidad es grande, Señor</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4: OPTIONAL GOOGLE ACCOUNT LINK -->
+      <div id="obStep4" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <h2 style="margin:0;font-size:24px;font-weight:800;letter-spacing:-0.02em;">Respaldo en la nube</h2>
+          <p class="os-muted" style="margin:5px 0 0;font-size:13.5px;">Vinculá tu cuenta de Google para sincronizar tus canciones, setlists y grupos en todos tus dispositivos. También podés hacerlo después en Ajustes.</p>
+        </div>
+        <div class="os-card" id="obGoogleLinkedBox" style="gap:12px;">
+          <button type="button" class="os-google-btn" id="obBtnGoogle">
+            <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>
+            <span>Vincular con Google</span>
+          </button>
+          <div class="os-muted" style="text-align:center;font-size:11.5px;">o con correo y contraseña</div>
+          <input type="email" class="os-input" id="obEmail" placeholder="Tu correo (ej: tu@gmail.com)">
+          <input type="password" class="os-input" id="obPass" placeholder="Contraseña (mín. 6 caracteres)">
+          <div class="os-row" style="gap:8px;">
+            <button type="button" class="os-btn os-btn-primary" id="obBtnEmailIn" style="flex:1;">Entrar</button>
+            <button type="button" class="os-btn" id="obBtnEmailUp" style="flex:1;">Crear cuenta</button>
+          </div>
+          <div id="obAuthStatus" class="os-muted" style="text-align:center;font-size:12.5px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="os-ob-foot">
+      <button type="button" class="os-btn hidden" id="obBtnPrev" style="min-width:94px;height:46px;">Atrás</button>
+      <button type="button" class="os-btn os-btn-primary" id="obBtnNext" style="flex:1;height:46px;font-size:15px;border-radius:14px;">Siguiente</button>
+    </div>
+  </div>
+
   <div class="os-app">
     <main class="os-main" id="osMainScroll">
 
@@ -27,6 +162,15 @@
             <svg class="os-ico" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
             <span class="os-notif-dot hidden" id="homeNotifDot"></span>
           </button>
+        </div>
+
+        <!-- Automatic APK Update Available Banner -->
+        <div class="os-ota-banner hidden" id="homeOtaBanner">
+          <div style="min-width:0;flex:1;">
+            <strong id="homeOtaTitle" style="font-size:14px;display:block;">Nueva versión disponible</strong>
+            <span id="homeOtaSub" class="os-muted" style="font-size:12px;">Tocá para descargar e instalar la actualización</span>
+          </div>
+          <button type="button" class="os-btn os-btn-primary os-btn-sm" id="homeOtaBtn" style="flex-shrink:0;">Actualizar</button>
         </div>
 
         <div class="os-bento">
@@ -288,10 +432,10 @@
 
         <!-- Profile Hero Block -->
         <div class="os-row" style="gap:16px;padding:4px 0 6px;">
-          <div class="os-avatar os-avatar-lg" id="setAvatar">GC</div>
+          <div class="os-avatar os-avatar-lg" id="setAvatar">LS</div>
           <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;">
-            <div style="font-size:20px;font-weight:800;" id="setName">Guido Cabrera</div>
-            <div><span class="os-bento-pill" id="setHandlePill">guido</span></div>
+            <div style="font-size:20px;font-weight:800;" id="setName">Músico</div>
+            <div><span class="os-bento-pill" id="setHandlePill">musico</span></div>
             <button type="button" class="os-btn" id="btnOpenProfileEdit" style="width:100%;margin-top:2px;">Editar perfil</button>
           </div>
         </div>
@@ -307,7 +451,7 @@
               <strong style="font-size:16px;" id="setTeamName">Red de Adoración</strong>
               <div class="os-muted" id="setTeamMembers">1 Miembro</div>
             </div>
-            <span class="os-avatar os-avatar-sm" id="setTeamInitials">GC</span>
+            <span class="os-avatar os-avatar-sm" id="setTeamInitials">LS</span>
           </div>
         </div>
 
@@ -719,7 +863,7 @@
         <button type="button" class="os-circle-btn" id="tcBtnBack" style="background:transparent;">
           <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
-        <div class="os-avatar os-avatar-gold" id="tcAvatar" style="width:38px;height:38px;font-size:14px;">GC</div>
+        <div class="os-avatar os-avatar-gold" id="tcAvatar" style="width:38px;height:38px;font-size:14px;">LS</div>
         <div style="min-width:0;">
           <strong style="display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="tcTitle">Red de Adoración</strong>
           <span class="os-muted" id="tcSub" style="font-size:12px;">1 Miembro</span>
@@ -804,12 +948,12 @@
     <div class="os-ov-body">
       <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0;">
         <div class="os-av-wrap" id="peAvatarBtn" title="Cambiar foto o avatar">
-          <div class="os-avatar os-avatar-lg" id="peAvatar">GC</div>
+          <div class="os-avatar os-avatar-lg" id="peAvatar">LS</div>
           <span class="os-av-cam"><svg class="os-ico os-ico-sm" style="width:14px;height:14px;" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
         </div>
         <button type="button" class="os-btn os-btn-sm" id="peBtnPhoto">Cambiar foto o avatar</button>
         <input type="file" id="pePhotoInput" class="hidden" accept="image/*">
-        <strong style="font-size:19px;" id="peNameHead">Guido Cabrera</strong>
+        <strong style="font-size:19px;" id="peNameHead">Músico</strong>
         <button type="button" class="os-role-pill" id="peRolePill">PROPIETARIO</button>
       </div>
       <div class="os-sec-lbl">Perfil</div>

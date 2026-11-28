@@ -78,6 +78,7 @@ class MainActivity : Activity() {
     private lateinit var usbMidi: Gp200UsbMidi
     private lateinit var mvaveMidi: MvaveUsbMidi
     private lateinit var mvaveBle: MvaveBleDriver
+    private lateinit var googleAuth: GoogleAuthLoopback
     private val ioPool = Executors.newCachedThreadPool()
 
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
@@ -85,6 +86,7 @@ class MainActivity : Activity() {
     private val MIC_PERM_REQ = 203
     private val BLE_PERM_REQ = 204
     private var pendingBleScanAfterPerm = false
+    @Volatile private var pendingApkInstall = false
     @Volatile private var tunerRunning: Boolean = false
     @Volatile private var tunerRecord: AudioRecord? = null
     private val tunerSessionId = AtomicLong(0L)
@@ -119,6 +121,15 @@ class MainActivity : Activity() {
             },
             onDeviceFound = { devJson ->
                 evalJs("window.__onBleDeviceFound && window.__onBleDeviceFound(${JSONObject.quote(devJson)});")
+            }
+        )
+        googleAuth = GoogleAuthLoopback(
+            context = this,
+            onToken = { idTok, accTok ->
+                evalJs("window.__onNativeGoogleAuth && window.__onNativeGoogleAuth(${JSONObject.quote(idTok)}, ${JSONObject.quote(accTok)});")
+            },
+            onError = { err ->
+                evalJs("window.__onNativeGoogleAuthError && window.__onNativeGoogleAuthError(${JSONObject.quote(err)});")
             }
         )
 
@@ -720,8 +731,36 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
+    private fun launchCachedApkInstall() {
+        val outFile = File(cacheDir, "update.apk")
+        if (!outFile.exists() || outFile.length() < 100_000L) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            pendingApkInstall = true
+            evalJs("window.__onOtaStatus && window.__onOtaStatus('perm', 'Activá \"Permitir desde esta fuente\" y volvé a Live Stage para instalar');")
+            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            return
+        }
+        pendingApkInstall = false
+        evalJs("window.__onOtaStatus && window.__onOtaStatus('apk_ready', 'Abriendo instalador de Android...');")
+        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(ApkFileProvider.UPDATE_URI, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        startActivity(installIntent)
+    }
+
     override fun onResume() {
         super.onResume()
+        if (pendingApkInstall && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls())) {
+            pendingApkInstall = false
+            mainHandler.postDelayed({ launchCachedApkInstall() }, 250L)
+        }
         evalJs("window.__onAppResume && window.__onAppResume();")
     }
 
@@ -737,6 +776,7 @@ class MainActivity : Activity() {
         try { usbMidi.disconnect() } catch (_: Exception) {}
         try { mvaveMidi.disconnect() } catch (_: Exception) {}
         try { mvaveBle.release() } catch (_: Exception) {}
+        try { googleAuth.release() } catch (_: Exception) {}
         ioPool.shutdownNow()
         super.onDestroy()
     }
@@ -956,6 +996,11 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun startGoogleSignIn() {
+            googleAuth.start()
+        }
+
+        @JavascriptInterface
         fun openSongWebBrowser(query: String, autoImport: Boolean) {
             this@MainActivity.openSongWebBrowser(query, autoImport)
         }
@@ -1070,8 +1115,11 @@ class MainActivity : Activity() {
                         readTimeout = 45000
                     }
                     if (conn.responseCode !in 200..299) throw IllegalStateException("HTTP ${conn.responseCode}")
+                    val totalLen = conn.contentLengthLong
                     val tmpFile = File(cacheDir, "update.apk.tmp")
                     val outFile = File(cacheDir, "update.apk")
+                    var downloaded = 0L
+                    var lastPct = -1
                     conn.inputStream.use { inp ->
                         FileOutputStream(tmpFile).use { out ->
                             val buf = ByteArray(16384)
@@ -1079,23 +1127,20 @@ class MainActivity : Activity() {
                                 val r = inp.read(buf)
                                 if (r <= 0) break
                                 out.write(buf, 0, r)
+                                downloaded += r
+                                if (totalLen > 0) {
+                                    val pct = ((downloaded * 100L) / totalLen).toInt().coerceIn(0, 100)
+                                    if (pct >= lastPct + 15 || pct == 100) {
+                                        lastPct = pct
+                                        evalJs("window.__onOtaStatus && window.__onOtaStatus('progress', 'Descargando APK... $pct%');")
+                                    }
+                                }
                             }
                         }
                     }
                     if (outFile.exists()) outFile.delete()
                     tmpFile.renameTo(outFile)
-                    runOnUiThread {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
-                            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
-                            return@runOnUiThread
-                        }
-                        val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(ApkFileProvider.UPDATE_URI, "application/vnd.android.package-archive")
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                        startActivity(installIntent)
-                    }
+                    runOnUiThread { launchCachedApkInstall() }
                 } catch (e: Exception) {
                     val msg = e.message ?: "Error descargando APK"
                     evalJs("window.__onOtaStatus && window.__onOtaStatus('error', ${JSONObject.quote(msg)});")

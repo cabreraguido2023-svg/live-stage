@@ -3183,16 +3183,16 @@
 
   /* ==================== PAGE 5: AJUSTES, PERFIL, FOTO/AVATARES, PERSONALIZACIÓN & OTA ==================== */
   function renderSettings() {
-    const u = CL?.getUser?.() || { displayName: "Guido Cabrera", username: "guido", instrument: "Guitarra", role: "admin" };
+    const u = CL?.getUser?.() || { displayName: "Músico", username: "musico", instrument: "Guitarra", role: "member" };
     const isFb = CL?.isFirebaseActive?.();
     const team = getActiveTeam();
     const mc = (team.members || []).length || 1;
-    applyAvatarEl($("setAvatar"), u, u.displayName || "GC");
+    applyAvatarEl($("setAvatar"), u, u.displayName || "LS");
     $("setName").textContent = u.displayName || "Músico";
-    $("setHandlePill").textContent = u.username || "guido";
+    $("setHandlePill").textContent = u.username || "musico";
     $("setTeamName").textContent = team.name;
     $("setTeamMembers").textContent = `${mc} ${mc === 1 ? "Miembro" : "Miembros"}`;
-    applyAvatarEl($("setTeamInitials"), u, u.displayName || "GC");
+    applyAvatarEl($("setTeamInitials"), u, u.displayName || "LS");
     $("setCloudBadge").textContent = isFb ? "NUBE" : "LOCAL";
     $("setCloudBadge").style.color = isFb ? "var(--ok)" : "var(--muted)";
     $("setCloudSub").textContent = isFb ? (u.email || "Conectado a live-stage-e29de") : "live-stage-e29de · Correo, contraseña o respaldo";
@@ -3208,19 +3208,19 @@
   }
 
   $("btnSettingsLinkGoogle")?.addEventListener("click", async () => {
-    const canWebGoogle = !HAS_ANDROID && location.protocol !== "file:";
-    if (canWebGoogle) {
-      try {
-        await CL.signInWithGoogle();
-        renderSettings();
-        renderHome();
-        toast("✓ Cuenta de Google vinculada");
+    try {
+      const r = await CL.signInWithGoogle();
+      if (r?.pendingNative) {
+        toast("Elegí tu cuenta de Google en el navegador...");
         return;
-      } catch (e) {
-        if (e?.message) toast(e.message, true);
       }
+      renderSettings();
+      renderHome();
+      toast("✓ Cuenta de Google vinculada");
+    } catch (e) {
+      if (e?.message) toast(e.message, true);
+      openCloudAccountModal();
     }
-    openCloudAccountModal();
   });
   $("btnSettingsQuickBackup")?.addEventListener("click", async () => {
     try {
@@ -3454,7 +3454,6 @@
   function openCloudAccountModal() {
     const u = CL.getUser();
     const isFb = CL.isFirebaseActive();
-    const showWebGoogle = !HAS_ANDROID && location.protocol !== "file:";
     openModal(`
       <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="caCl">✕</button><strong>Cuenta en la Nube</strong><span></span></div>
       <div class="os-muted" style="text-align:center;">Proyecto Firebase: <strong style="color:var(--ok);">live-stage-e29de</strong></div>
@@ -3469,17 +3468,21 @@
         <button type="button" class="os-btn" id="caRestore" style="width:100%;">${ico("download")} Restaurar canciones desde mi cuenta</button>
         <button type="button" class="os-btn os-btn-danger" id="caLogout" style="width:100%;">Cerrar sesión</button>
       ` : `
-        <input type="email" class="os-input" id="caEmail" placeholder="Tu correo (ej: guido@gmail.com)">
+        <button type="button" class="os-google-btn" id="caGoogle">
+          <svg width="19" height="19" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>
+          <span>Continuar con Google</span>
+        </button>
+        <div class="os-muted" style="text-align:center;font-size:11.5px;">o con correo y contraseña</div>
+        <input type="email" class="os-input" id="caEmail" placeholder="Tu correo (ej: tu@gmail.com)">
         <input type="password" class="os-input" id="caPass" placeholder="Contraseña (mín. 6 caracteres)">
         <div class="os-row">
           <button type="button" class="os-btn os-btn-primary" id="caIn" style="flex:1;">Entrar</button>
           <button type="button" class="os-btn" id="caUp" style="flex:1;">Crear cuenta</button>
         </div>
-        ${showWebGoogle ? `<button type="button" class="os-btn" id="caGoogle" style="width:100%;">Continuar con Google</button>` : ""}
         <button type="button" class="os-btn os-btn-sm" id="caReset" style="align-self:center;background:transparent;border:none;color:var(--accent);">¿Olvidaste tu contraseña?</button>
       `}
     `, (box) => {
-      if (isFb) applyAvatarEl(box.querySelector("#caAvatar"), u, u.displayName || "GC");
+      if (isFb) applyAvatarEl(box.querySelector("#caAvatar"), u, u.displayName || "LS");
       box.querySelector("#caCl").onclick = closeModal;
       box.querySelector("#caIn")?.addEventListener("click", async () => {
         try {
@@ -3496,7 +3499,11 @@
         } catch (e) { toast(e.message, true); }
       });
       box.querySelector("#caGoogle")?.addEventListener("click", async () => {
-        try { await CL.signInWithGoogle(); closeModal(); } catch (e) { toast(e.message, true); }
+        try {
+          const r = await CL.signInWithGoogle();
+          closeModal();
+          if (r?.pendingNative) toast("Elegí tu cuenta de Google en el navegador...");
+        } catch (e) { toast(e.message, true); }
       });
       box.querySelector("#caReset")?.addEventListener("click", async () => {
         try { await CL.sendPasswordReset(box.querySelector("#caEmail").value); toast("✓ Correo de recuperación enviado"); } catch (e) { toast(e.message, true); }
@@ -4749,9 +4756,83 @@
     e.target.value = "";
   });
 
-  /* ==================== CLOUD SYNC & RELIABLE OTA ==================== */
+  /* ==================== CLOUD SYNC & RELIABLE ZERO-CACHE OTA ==================== */
   const OTA_REPO = "cabreraguido2023-svg/live-stage";
   const RAW_BASE = `https://raw.githubusercontent.com/${OTA_REPO}/main`;
+  let pendingOtaApk = null;
+
+  window.__onOtaStatus = (kind, msg) => {
+    const txt = String(msg || "");
+    if ($("cnOtaHint") && txt) $("cnOtaHint").textContent = txt;
+    if ($("homeOtaSub") && txt && !$("homeOtaBanner")?.classList.contains("hidden")) $("homeOtaSub").textContent = txt;
+    if (txt) toast(txt, kind === "error");
+  };
+
+  window.__onNativeGoogleAuth = async (idToken, accessToken) => {
+    try {
+      toast("Verificando cuenta de Google...");
+      await CL.signInWithGoogleCredential(idToken, accessToken);
+      const u = CL.getUser();
+      renderSettings();
+      renderHome();
+      await refreshSocialAndChats();
+      if ($("obAuthStatus")) {
+        $("obAuthStatus").style.color = "var(--ok)";
+        $("obAuthStatus").textContent = `✓ Conectado como ${u.email || u.displayName}`;
+      }
+      if ($("ovOnboarding") && !$("ovOnboarding").classList.contains("hidden")) {
+        setTimeout(() => finishOnboarding(false), 600);
+      }
+      toast(`✓ Cuenta de Google vinculada (${u.email || u.displayName})`);
+    } catch (e) {
+      if ($("obAuthStatus")) {
+        $("obAuthStatus").style.color = "var(--danger)";
+        $("obAuthStatus").textContent = e?.message || "No se pudo vincular con Google";
+      }
+      toast(e?.message || "Error vinculando cuenta de Google", true);
+    }
+  };
+  window.__onNativeGoogleAuthError = (msg) => {
+    if ($("obAuthStatus")) {
+      $("obAuthStatus").style.color = "var(--danger)";
+      $("obAuthStatus").textContent = msg || "Error iniciando sesión con Google";
+    }
+    toast(msg || "Error con Google Sign-In", true);
+  };
+
+  async function fetchOtaManifestFresh() {
+    // 1) GitHub Contents API has 0-second CDN cache (immediate updates right after push!)
+    try {
+      const apiResp = await fetch(`https://api.github.com/repos/${OTA_REPO}/contents/ota-manifest.json?ref=main&t=${Date.now()}`, {
+        cache: "no-store",
+        headers: { Accept: "application/vnd.github.v3+json" },
+      });
+      if (apiResp.ok) {
+        const meta = await apiResp.json();
+        if (meta && meta.content) {
+          const decoded = atob(String(meta.content).replace(/\s+/g, ""));
+          return JSON.parse(decoded);
+        }
+      }
+    } catch (_) {}
+    // 2) Fallback to raw.githubusercontent.com
+    const resp = await fetch(`${RAW_BASE}/ota-manifest.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    return await resp.json();
+  }
+
+  function triggerOtaApkInstall(rv) {
+    if (!rv || !HAS_ANDROID || typeof ANDROID.otaInstallApkFromUrl !== "function") return;
+    const rawUrl = /^https?:\/\//i.test(rv.apkUrl) ? rv.apkUrl : `${RAW_BASE}/${rv.apkUrl}`;
+    const url = `${rawUrl}${rawUrl.includes("?") ? "&" : "?"}t=${Date.now()}`;
+    toast(`Descargando Live Stage v${rv.apkVersionName}...`);
+    ANDROID.otaInstallApkFromUrl(url, rv.apkHash || String(rv.apkVersionCode || ""));
+  }
+
+  $("homeOtaBtn")?.addEventListener("click", () => {
+    if (pendingOtaApk) triggerOtaApkInstall(pendingOtaApk);
+    else checkCloudOta(true);
+  });
 
   async function syncCloudLibrary(manual = false) {
     try {
@@ -4775,16 +4856,14 @@
 
   async function checkCloudOta(manual = false) {
     try {
-      if (manual) toast("Consultando GitHub...");
-      const resp = await fetch(`${RAW_BASE}/ota-manifest.json?t=${Date.now()}`, { cache: "no-store" });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const rv = await resp.json();
+      if (manual) toast("Buscando actualización en GitHub...");
+      const rv = await fetchOtaManifestFresh();
       if (rv.worshipPackHash && localStorage.getItem(LS.WP_VER) !== rv.worshipPackHash) {
         await syncCloudLibrary(false);
         localStorage.setItem(LS.WP_VER, rv.worshipPackHash);
       }
       if (!HAS_ANDROID) {
-        $("cnOtaHint").textContent = `Versión web al día (v${rv.apkVersionName || "2.0.0"})`;
+        $("cnOtaHint").textContent = `Versión web al día (v${rv.apkVersionName || "2.7.0"})`;
         if (manual) toast("✓ Live Stage al día");
         return;
       }
@@ -4792,28 +4871,270 @@
       const curUi = lv.uiHash || window.__BUNDLED_UI_HASH__ || "";
       const remoteVc = Number(rv.apkVersionCode || 0);
       const localVc = Number(lv.versionCode || 0);
-      if (manual && remoteVc > localVc && rv.apkUrl && typeof ANDROID.otaInstallApkFromUrl === "function") {
-        const url = /^https?:\/\//i.test(rv.apkUrl) ? rv.apkUrl : `${RAW_BASE}/${rv.apkUrl}`;
-        toast(`Descargando APK v${rv.apkVersionName}...`);
-        ANDROID.otaInstallApkFromUrl(url, rv.apkHash || String(remoteVc));
+
+      if (remoteVc > localVc && rv.apkUrl && typeof ANDROID.otaInstallApkFromUrl === "function") {
+        pendingOtaApk = rv;
+        if ($("homeOtaBanner")) {
+          $("homeOtaTitle").textContent = `Nueva versión v${rv.apkVersionName} disponible`;
+          $("homeOtaSub").textContent = `Tu APK: v${lv.versionName || "?"} → Nueva: v${rv.apkVersionName} (Bluetooth + mejoras)`;
+          $("homeOtaBanner").classList.remove("hidden");
+        }
+        $("cnOtaHint").textContent = `Actualización lista: v${rv.apkVersionName} (tocá para instalar)`;
+        if (manual) {
+          triggerOtaApkInstall(rv);
+          return;
+        }
+        // Still update web UI immediately in background if uiHash changed
+        if (rv.uiHash && rv.uiHash !== curUi && typeof ANDROID.otaUpdateUiFromCloud === "function") {
+          ANDROID.otaUpdateUiFromCloud(RAW_BASE, rv.uiHash);
+        }
         return;
       }
+
+      $("homeOtaBanner")?.classList.add("hidden");
+      pendingOtaApk = null;
       if (rv.uiHash && rv.uiHash !== curUi && typeof ANDROID.otaUpdateUiFromCloud === "function") {
         $("cnOtaHint").textContent = `Actualizando interfaz (${rv.uiHash})...`;
-        if (manual) toast("Actualizando interfaz...");
+        if (manual) toast("Descargando interfaz actualizada...");
         ANDROID.otaUpdateUiFromCloud(RAW_BASE, rv.uiHash);
         return;
       }
-      $("cnOtaHint").textContent = `Al día · v${lv.versionName || rv.apkVersionName || "2.0.0"} (${curUi || rv.uiHash})`;
-      if (manual) toast("✓ Ya tenés la última versión");
+      $("cnOtaHint").textContent = `Al día · v${lv.versionName || rv.apkVersionName || "2.7.0"} (${curUi || rv.uiHash})`;
+      if (manual) toast(`✓ Ya tenés la última versión (v${lv.versionName || rv.apkVersionName})`);
     } catch (e) {
       if (manual) toast("Error al verificar OTA: " + e.message, true);
     }
   }
 
+  /* ==================== ONE-TIME WELCOME ONBOARDING WIZARD (4 STEPS) ==================== */
+  const LS_ONBOARD_DONE = "os_onboarding_done_v1";
+  const OB = { step: 1, photoData: "", avatarId: "" };
+
+  function renderOnboardingStep() {
+    const s = OB.step;
+    $("obStepLbl").textContent = `Paso ${s} de 4`;
+    $("obBars").querySelectorAll(".os-ob-bar").forEach((bar, i) => bar.classList.toggle("done", i < s));
+    for (let i = 1; i <= 4; i++) $(`obStep${i}`)?.classList.toggle("hidden", i !== s);
+    $("obBtnPrev").classList.toggle("hidden", s === 1);
+    $("obBtnNext").textContent = s < 4 ? "Siguiente" : "Empezar a usar Live Stage";
+
+    if (s === 1) {
+      applyAvatarEl($("obAvatar"), { displayName: $("obName").value || "Live Stage", photoData: OB.photoData, avatarId: OB.avatarId }, $("obName").value || "LS");
+    } else if (s === 2) {
+      const insts = [
+        ["guitar", "Guitarra"],
+        ["piano", "Piano / Teclado"],
+        ["bass", "Bajo"],
+        ["ukulele", "Ukelele"],
+        ["charango", "Charango"],
+      ];
+      $("obInstGrid").innerHTML = insts.map(([id, lbl]) => `
+        <button type="button" class="os-ob-inst-card ${(prefs.defInst || "guitar") === id ? "active" : ""}" data-obinst="${id}">
+          ${ico("music")}
+          <span>${lbl}</span>
+        </button>
+      `).join("");
+      $("obInstGrid").querySelectorAll("[data-obinst]").forEach((b) => b.onclick = () => {
+        prefs.defInst = b.dataset.obinst;
+        S.inst = b.dataset.obinst;
+        applyPrefs();
+        haptic();
+        renderOnboardingStep();
+      });
+      $("obSwPads").classList.toggle("on", !!prefs.padsEnabled);
+      $("obSwMvave").classList.toggle("on", !!prefs.mvaveEnabled);
+      $("obSwGp200").classList.toggle("on", !!prefs.gp200Enabled);
+    } else if (s === 3) {
+      $("obSwDark").classList.toggle("on", !!prefs.darkMode);
+      $("obAccentGrid").innerHTML = ACCENT_THEMES.map((t) => `
+        <button type="button" class="os-swatch ${prefs.accent === t.id ? "active" : ""}" data-obacc="${t.id}">
+          <span class="os-swatch-dot" style="background:${t.c};"></span>
+          <span>${t.name}</span>
+        </button>
+      `).join("");
+      $("obAccentGrid").querySelectorAll("[data-obacc]").forEach((b) => b.onclick = () => {
+        prefs.accent = b.dataset.obacc;
+        applyPrefs();
+        haptic();
+        renderOnboardingStep();
+      });
+      $("obChordStyleSeg").querySelectorAll("[data-obcs]").forEach((b) => b.classList.toggle("active", (prefs.chordStyle || "pill") === b.dataset.obcs));
+      $("obChordColors").innerHTML = CHORD_COLORS.map((c) => `
+        <button type="button" class="os-swatch-btn ${(prefs.chordColor || "#e14b5a") === c.id ? "active" : ""}" data-obcc="${c.id}" style="background:${c.id};" title="${c.label}"></button>
+      `).join("");
+      $("obChordColors").querySelectorAll("[data-obcc]").forEach((b) => b.onclick = () => {
+        prefs.chordColor = b.dataset.obcc;
+        applyPrefs();
+        haptic();
+        renderOnboardingStep();
+      });
+    } else if (s === 4) {
+      const isFb = CL?.isFirebaseActive?.();
+      if (isFb) {
+        const u = CL.getUser();
+        $("obAuthStatus").style.color = "var(--ok)";
+        $("obAuthStatus").textContent = `✓ Conectado como ${u.email || u.displayName}`;
+      }
+    }
+  }
+
+  async function saveOnboardingProfileOnly() {
+    const nm = ($("obName").value || "").trim() || "Músico";
+    const rawU = ($("obUser").value || "").trim() || nm;
+    const handle = CL.normHandle(rawU) || "musico";
+    const instName = INST_SHORT[prefs.defInst] || "Guitarra";
+    try {
+      await CL.updateMyProfile({
+        displayName: nm,
+        username: handle,
+        instrument: instName,
+        photoData: OB.photoData,
+        avatarId: OB.avatarId,
+      });
+    } catch (_) {}
+  }
+
+  async function finishOnboarding(saveProfile = true) {
+    if (saveProfile) await saveOnboardingProfileOnly();
+    localStorage.setItem(LS_ONBOARD_DONE, "1");
+    $("ovOnboarding").classList.add("hidden");
+    applyPrefs();
+    renderHome();
+    renderSettings();
+    renderSongsList();
+  }
+
+  function openOnboardingIfFirstTime() {
+    if (localStorage.getItem(LS_ONBOARD_DONE) === "1") return;
+    // Pre-populate cleanly without leaking any hardcoded personal name
+    const u = CL?.getUser?.() || {};
+    const isRealName = u.displayName && u.displayName !== "Músico" && u.displayName !== "Guido" && u.displayName !== "Guido Cabrera";
+    $("obName").value = isRealName ? u.displayName : "";
+    $("obUser").value = (u.username && u.username !== "musico" && u.username !== "guido_stage" && u.username !== "guido") ? u.username : "";
+    OB.step = 1;
+    OB.photoData = u.photoData || "";
+    OB.avatarId = u.avatarId || "";
+    renderOnboardingStep();
+    $("ovOnboarding").classList.remove("hidden");
+  }
+
+  $("obName")?.addEventListener("input", () => {
+    const v = $("obName").value.trim();
+    if (!$("obUser").dataset.touched) {
+      $("obUser").value = CL.normHandle(v.replace(/\s+/g, "_"));
+    }
+    applyAvatarEl($("obAvatar"), { displayName: v || "Live Stage", photoData: OB.photoData, avatarId: OB.avatarId }, v || "LS");
+  });
+  $("obUser")?.addEventListener("input", () => { $("obUser").dataset.touched = "1"; });
+  $("obAvatarBtn")?.addEventListener("click", () => {
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="obAvCl">✕</button><strong>Elegir avatar</strong><span></span></div>
+      <div class="os-row" style="gap:8px;">
+        <button type="button" class="os-btn os-btn-primary" id="obAvGal" style="flex:1;height:42px;">${ico("camera")} Galería</button>
+        <button type="button" class="os-btn" id="obAvInit" style="height:42px;">Iniciales</button>
+      </div>
+      <div class="os-av-grid">
+        ${APP_AVATARS.map((a) => `
+          <button type="button" class="os-av-opt ${!OB.photoData && OB.avatarId === a.id ? "active" : ""}" data-obavid="${a.id}">
+            <span class="os-avatar" style="width:44px;height:44px;background:${a.bg};">${a.svg}</span>
+            <span>${esc(a.label)}</span>
+          </button>
+        `).join("")}
+      </div>
+    `, (box) => {
+      box.querySelector("#obAvCl").onclick = closeModal;
+      box.querySelector("#obAvGal").onclick = () => {
+        closeModal();
+        const inp = document.createElement("input");
+        inp.type = "file"; inp.accept = "image/*";
+        inp.onchange = (ev) => {
+          const file = ev.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const cv = document.createElement("canvas"); cv.width = 192; cv.height = 192;
+              const ctx = cv.getContext("2d");
+              const side = Math.min(img.width, img.height);
+              ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 192, 192);
+              OB.photoData = cv.toDataURL("image/jpeg", 0.78);
+              OB.avatarId = "";
+              renderOnboardingStep();
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        };
+        inp.click();
+      };
+      box.querySelector("#obAvInit").onclick = () => { OB.photoData = ""; OB.avatarId = ""; closeModal(); renderOnboardingStep(); };
+      box.querySelectorAll("[data-obavid]").forEach((b) => b.onclick = () => { OB.photoData = ""; OB.avatarId = b.dataset.obavid; closeModal(); renderOnboardingStep(); });
+    });
+  });
+  $("obSwPads")?.addEventListener("click", () => { prefs.padsEnabled = !prefs.padsEnabled; applyPrefs(); renderOnboardingStep(); });
+  $("obSwMvave")?.addEventListener("click", () => { prefs.mvaveEnabled = !prefs.mvaveEnabled; applyPrefs(); renderOnboardingStep(); });
+  $("obSwGp200")?.addEventListener("click", () => { prefs.gp200Enabled = !prefs.gp200Enabled; applyPrefs(); renderOnboardingStep(); });
+  $("obSwDark")?.addEventListener("click", () => { prefs.darkMode = !prefs.darkMode; applyPrefs(); renderOnboardingStep(); });
+  $("obChordStyleSeg")?.querySelectorAll("[data-obcs]").forEach((b) => b.onclick = () => {
+    prefs.chordStyle = b.dataset.obcs; applyPrefs(); haptic(); renderOnboardingStep();
+  });
+  $("obBtnGoogle")?.addEventListener("click", async () => {
+    await saveOnboardingProfileOnly();
+    try {
+      const r = await CL.signInWithGoogle();
+      if (r?.pendingNative) {
+        $("obAuthStatus").style.color = "var(--accent)";
+        $("obAuthStatus").textContent = "Elegí tu cuenta de Google en el navegador...";
+        return;
+      }
+      await finishOnboarding(false);
+    } catch (e) {
+      $("obAuthStatus").style.color = "var(--danger)";
+      $("obAuthStatus").textContent = e?.message || "No se pudo conectar con Google";
+    }
+  });
+  $("obBtnEmailIn")?.addEventListener("click", async () => {
+    try {
+      $("obAuthStatus").textContent = "Iniciando sesión...";
+      await CL.signInWithEmail($("obEmail").value, $("obPass").value);
+      await finishOnboarding(false);
+      toast("✓ Sesión iniciada");
+    } catch (e) {
+      $("obAuthStatus").style.color = "var(--danger)";
+      $("obAuthStatus").textContent = e?.message || "Error al iniciar sesión";
+    }
+  });
+  $("obBtnEmailUp")?.addEventListener("click", async () => {
+    try {
+      $("obAuthStatus").textContent = "Creando cuenta...";
+      const nm = ($("obName").value || "").trim() || ($("obEmail").value || "").split("@")[0] || "Músico";
+      const un = ($("obUser").value || "").trim() || nm;
+      await CL.signUpWithEmail($("obEmail").value, $("obPass").value, nm, un, INST_SHORT[prefs.defInst] || "Guitarra");
+      await finishOnboarding(false);
+      toast("✓ Cuenta creada y sincronizada");
+    } catch (e) {
+      $("obAuthStatus").style.color = "var(--danger)";
+      $("obAuthStatus").textContent = e?.message || "Error creando cuenta";
+    }
+  });
+  $("obBtnPrev")?.addEventListener("click", () => { if (OB.step > 1) { OB.step--; haptic(); renderOnboardingStep(); } });
+  $("obBtnNext")?.addEventListener("click", async () => {
+    haptic();
+    if (OB.step === 1) await saveOnboardingProfileOnly();
+    if (OB.step < 4) { OB.step++; renderOnboardingStep(); }
+    else await finishOnboarding(true);
+  });
+  $("obBtnSkip")?.addEventListener("click", () => finishOnboarding(true));
+
   /* ==================== ANDROID BACK BUTTON & LIFECYCLE ==================== */
   window.__onAndroidBack = () => {
     if (!$("popMenu").classList.contains("hidden")) { hidePopMenu(); return true; }
+    if (!$("ovOnboarding").classList.contains("hidden")) {
+      if (OB.step > 1) { OB.step--; renderOnboardingStep(); return true; }
+      finishOnboarding(true);
+      return true;
+    }
     if (!$("ovGp200Editor").classList.contains("hidden")) {
       try {
         const fw = $("gp200EditorFrame")?.contentWindow;
@@ -4864,7 +5185,8 @@
     const elapsed = Date.now() - _splashStart;
     setTimeout(() => {
       $("osSplash")?.classList.add("done");
+      openOnboardingIfFirstTime();
     }, Math.max(0, 950 - elapsed));
-    setTimeout(() => checkCloudOta(false), 3200);
+    setTimeout(() => checkCloudOta(false), 2400);
   })();
 })();
