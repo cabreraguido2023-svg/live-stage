@@ -5186,15 +5186,15 @@
   }
 
   const MV_BLK_COLORS = {
-    nr: "#d946ef", fx: "#d946ef", gate: "#d946ef",
-    wah: "#f59e0b", ds: "#f97316",
-    amp: "#ef4444",
-    cab: "#3b82f6",
-    eq: "#10b981",
-    mod: "#818cf8",
-    dly: "#eab308",
-    rev: "#38bdf8",
-    vol: "#94a3b8",
+    nr: "#0284c7", gate: "#0284c7", fx: "#2563eb",
+    wah: "#7c3aed", ds: "#ea580c",
+    amp: "#dc2626",
+    cab: "#d97706",
+    eq: "#16a34a",
+    mod: "#0891b2",
+    dly: "#4f46e5",
+    rev: "#0d9488",
+    vol: "#64748b",
   };
   const MV_BLK_GP_FAM = {
     nr: "NR", gate: "NR", fx: "PRE", wah: "WAH", ds: "DST",
@@ -5221,7 +5221,7 @@
           familyName: MV_BLK_GP_FAM[blkKey] || "DST",
           name: String(modelName || blkKey || "").replace(/^\d+\.\s*/, ""),
           isNone: false,
-        }, "gp200-hw");
+        }, "color-dark");
       } catch (_) {}
     }
     return MV_BLK_ICONS[blkKey] || "";
@@ -5241,40 +5241,53 @@
     }
   }
 
-  /* M-EFCS Official Ring Dial (Big Number Inside Colored Ring!) */
-  function mvRotaryKnobSvg(val, max = 100, accent = "#d946ef") {
-    const pct = Math.max(0, Math.min(1, (Number(val) || 0) / (max || 100)));
-    const r = 25, cx = 33, cy = 33;
-    const circ = 2 * Math.PI * r;
-    const arcMax = circ * 0.78;
-    const arcLen = Math.max(1, arcMax * pct);
-    return `
-      <svg class="mv-kcell-svg" viewBox="0 0 66 66">
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="5.2" stroke-linecap="round"
-          stroke-dasharray="${arcMax.toFixed(2)} ${circ.toFixed(2)}" transform="rotate(130 ${cx} ${cy})"/>
-        <circle class="mv-k-arc" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${accent}" stroke-width="5.2" stroke-linecap="round"
-          stroke-dasharray="${arcLen.toFixed(2)} ${circ.toFixed(2)}" transform="rotate(130 ${cx} ${cy})"
-          style="filter:drop-shadow(0 0 5px ${accent});"/>
-        <text class="mv-k-num" x="${cx}" y="${cy + 5}" text-anchor="middle" fill="#f8fafc" font-family="ui-monospace,monospace" font-size="14.5" font-weight="800">${Math.round(Number(val) || 0)}</text>
-      </svg>`;
+  /* EXACT GP-200 15-DOT GLYPH DOT-MATRIX ROTARY DIAL */
+  function mvRotaryKnobSvg(val, max = 100, accent = "#f2f2f2") {
+    const n = Math.max(0, Math.min(1, (Number(val) || 0) / (max || 100)));
+    const cx = 33, cy = 33, startDeg = 135, sweep = 270;
+    const endDeg = startDeg + sweep * n;
+    const ptrRad = (endDeg * Math.PI) / 180;
+    const px = cx + 13 * Math.cos(ptrRad), py = cy + 13 * Math.sin(ptrRad);
+    let dots = "";
+    const total = 15;
+    for (let i = 0; i < total; i++) {
+      const frac = i / (total - 1);
+      const deg = startDeg + sweep * frac;
+      const rad = (deg * Math.PI) / 180;
+      const x = cx + 25 * Math.cos(rad), y = cy + 25 * Math.sin(rad);
+      const lit = frac <= n + 0.01;
+      dots += `<circle class="mv-k-dot" data-di="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${lit ? 2.1 : 1.5}" fill="${lit ? accent : "#2a2a2a"}"/>`;
+    }
+    return `<svg class="mv-kcell-svg" viewBox="0 0 66 66">${dots}<circle cx="${cx}" cy="${cy}" r="16" fill="#171717" stroke="#2a2a2a" stroke-width="1.5"/><line class="mv-k-ptr" x1="${cx}" y1="${cy}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#f2f2f2" stroke-width="2.5" stroke-linecap="round"/></svg>`;
   }
 
   function bindMvRotaryKnobs(container, onUpdate) {
     container.querySelectorAll(".mv-kcell[data-kkey]").forEach((cell) => {
       const kkey = cell.dataset.kkey;
       const max = Number(cell.dataset.kmax) || 100;
-      const r = 25, circ = 2 * Math.PI * r, arcMax = circ * 0.78;
+      const accent = cell.dataset.kacc || "#f2f2f2";
       let val = Number(cell.dataset.kval) || 0;
       let startY = 0, startX = 0, startVal = val, moved = false, lastTap = 0;
 
       function applyVisual(nextVal) {
         val = Math.max(0, Math.min(max, Math.round(nextVal)));
         cell.dataset.kval = String(val);
-        const pct = val / max;
-        const arc = cell.querySelector(".mv-k-arc");
-        const num = cell.querySelector(".mv-k-num");
-        if (arc) arc.setAttribute("stroke-dasharray", `${Math.max(1, arcMax * pct).toFixed(2)} ${circ.toFixed(2)}`);
+        const n = val / (max || 100);
+        const cx = 33, cy = 33, startDeg = 135, sweep = 270;
+        const ptrRad = ((startDeg + sweep * n) * Math.PI) / 180;
+        const ptr = cell.querySelector(".mv-k-ptr");
+        if (ptr) {
+          ptr.setAttribute("x2", (cx + 13 * Math.cos(ptrRad)).toFixed(1));
+          ptr.setAttribute("y2", (cy + 13 * Math.sin(ptrRad)).toFixed(1));
+        }
+        cell.querySelectorAll(".mv-k-dot").forEach((dot) => {
+          const i = Number(dot.dataset.di) || 0;
+          const lit = (i / 14) <= n + 0.01;
+          dot.setAttribute("r", lit ? "2.1" : "1.5");
+          dot.setAttribute("fill", lit ? accent : "#2a2a2a");
+        });
         const outTxt = onUpdate(kkey, val, true);
+        const num = cell.querySelector(".mv-kcell-val");
         if (num) num.textContent = String(outTxt ?? val);
       }
 
@@ -5795,13 +5808,114 @@
     }
   }
 
+  /* EXACT GP-200 S-CURVE PEDALBOARD BUILDER (DYNAMICALLY ADAPTS TO 4, 5, 6, 9, OR 11 BLOCKS!) */
+  function mvBuildSCurveBoardHtml(items, dataAttr, pedalMetaText) {
+    const n = items.length;
+    const renderNode = (it) => {
+      const gpFam = MV_BLK_GP_FAM[it.key] || "DST";
+      return `
+        <div class="mv-mblock mv-fam-${gpFam} ${it.on ? "on" : "off"}${it.selected ? " selected" : ""}" ${dataAttr}="${esc(it.attrVal)}">
+          <div class="mv-mblock-top"><span class="mv-mblock-fam">${esc(it.label)}</span></div>
+          <div class="mv-mblock-art">${mvPedalArtSvg(it.key, it.modelName)}</div>
+          <div class="mv-mblock-name">${esc(it.modelName)}</div>
+        </div>`;
+    };
+
+    let svgHtml = "";
+    let rowsHtml = "";
+    if (n <= 4) {
+      // 1-row straight studio pedalboard (e.g. Microbox / Hush 4 blocks: IN -> [4] -> OUT)
+      const pathD = "M 24 47 L 372 47";
+      svgHtml = `
+        <svg class="mv-chain-s-svg" viewBox="0 0 400 94" preserveAspectRatio="none" aria-hidden="true">
+          <path class="mv-chain-s-cable-shadow" d="${pathD}" transform="translate(0,3)"/>
+          <path class="mv-chain-s-cable-outer" d="${pathD}"/>
+          <path class="mv-chain-s-cable-braid" d="${pathD}"/>
+        </svg>`;
+      rowsHtml = `
+        <div class="mv-chain-s-row row-both">
+          <span class="mv-cable-jack jack-in">IN</span>
+          <div class="mv-chain-s-slots slots-${Math.max(2, n)}">${items.map(renderNode).join("")}</div>
+          <span class="mv-cable-jack jack-out-r">OUT</span>
+        </div>`;
+    } else if (n <= 6) {
+      // 2-row true S-curve (Cube Baby 5 blks: 3 -> 2; KPT Pro / Blackbox / Tank-G / Tank-B 6 blks: 3 -> 3)
+      const r1 = items.slice(0, 3);
+      const r2 = items.slice(3).reverse(); // flows right-to-left seamlessly into OUT on left!
+      const pathD = "M 24 47 L 385 47 C 397 47 397 141 385 141 L 24 141";
+      svgHtml = `
+        <svg class="mv-chain-s-svg" viewBox="0 0 400 188" preserveAspectRatio="none" aria-hidden="true">
+          <path class="mv-chain-s-cable-shadow" d="${pathD}" transform="translate(0,3)"/>
+          <path class="mv-chain-s-cable-outer" d="${pathD}"/>
+          <path class="mv-chain-s-cable-braid" d="${pathD}"/>
+          <polygon class="mv-chain-s-arrow" points="393,91 397,99 389,99"/>
+        </svg>`;
+      rowsHtml = `
+        <div class="mv-chain-s-row row-in">
+          <span class="mv-cable-jack jack-in">IN</span>
+          <div class="mv-chain-s-slots slots-3">${r1.map(renderNode).join("")}</div>
+          <div></div>
+        </div>
+        <div class="mv-chain-s-row row-out-l">
+          <span class="mv-cable-jack jack-out-l">OUT</span>
+          <div class="mv-chain-s-slots slots-${r2.length}">${r2.map(renderNode).join("")}</div>
+          <div></div>
+        </div>`;
+    } else {
+      // 3-row EXACT GP-200 S-curve (MK-20 9 blks: 3 -> 3 <- 3; MK-300 11 blks: 4 -> 4 <- 3)
+      const c1 = n >= 10 ? 4 : 3;
+      const c2 = n >= 10 ? 4 : 3;
+      const r1 = items.slice(0, c1);
+      const r2 = items.slice(c1, c1 + c2).reverse();
+      const r3 = items.slice(c1 + c2);
+      const pathD = "M 24 47 L 385 47 C 397 47 397 141 385 141 L 15 141 C 3 141 3 235 15 235 L 372 235";
+      svgHtml = `
+        <svg class="mv-chain-s-svg" viewBox="0 0 400 282" preserveAspectRatio="none" aria-hidden="true">
+          <path class="mv-chain-s-cable-shadow" d="${pathD}" transform="translate(0,3)"/>
+          <path class="mv-chain-s-cable-outer" d="${pathD}"/>
+          <path class="mv-chain-s-cable-braid" d="${pathD}"/>
+          <polygon class="mv-chain-s-arrow" points="393,91 397,99 389,99"/>
+          <polygon class="mv-chain-s-arrow" points="7,185 11,193 3,193"/>
+        </svg>`;
+      rowsHtml = `
+        <div class="mv-chain-s-row row-in">
+          <span class="mv-cable-jack jack-in">IN</span>
+          <div class="mv-chain-s-slots slots-${c1}">${r1.map(renderNode).join("")}</div>
+          <div></div>
+        </div>
+        <div class="mv-chain-s-row row-mid">
+          <div></div>
+          <div class="mv-chain-s-slots slots-${c2}">${r2.map(renderNode).join("")}</div>
+          <div></div>
+        </div>
+        <div class="mv-chain-s-row row-out-r">
+          <div></div>
+          <div class="mv-chain-s-slots slots-${Math.max(2, r3.length)}">${r3.map(renderNode).join("")}</div>
+          <span class="mv-cable-jack jack-out-r">OUT</span>
+        </div>`;
+    }
+
+    const activeCnt = items.filter((x) => x.on).length;
+    return `
+      <div class="mv-gp-card mv-chain-card">
+        <div class="mv-chain-meta">
+          <span class="mv-chain-eyebrow">${esc(pedalMetaText)}</span>
+          <span class="mv-chain-eyebrow" style="color:#f2f2f2;">${activeCnt}/${n} ON</span>
+        </div>
+        <div class="mv-chain-s-board">
+          ${svgHtml}
+          ${rowsHtml}
+        </div>
+      </div>`;
+  }
+
   function renderMvToneEditor() {
     const wrap = $("mvToneEditorWrap");
     const volWrap = $("mvVolBarsWrap");
     if (!wrap) return;
     const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
 
-    // MODE A: KPT PRO (6+1, 142B) / MK-300 (11) / MK-20 (9) / BLACKBOX (6, 92B) / CUBE BABY (5) / MICROBOX (4) — GP-200 HARDWARE STUDIO UI
+    // MODE A: KPT PRO (6) / MK-300 (11) / MK-20 (9) / BLACKBOX (6) / CUBE BABY (5) / MICROBOX (4) — EXACT GP-200 UI
     if (mvIsBbFamily(prof)) {
       const bb = MVAVE.bb;
       const layout = mvBbLayout(prof);
@@ -5809,12 +5923,12 @@
       const blocks = layout.blocks;
       const nBlks = blocks.length;
       const selBlk = blocks[bb.selectedBlk] || blocks[0];
-      const deckC = MV_BLK_COLORS[selBlk.key] || "#ef4444";
+      const deckC = MV_BLK_COLORS[selBlk.key] || "#f2f2f2";
       const mList = BB_MODELS[selBlk.key] || ["Default"];
       const curModel = Math.max(0, Math.min(mList.length - 1, bb.models[selBlk.id] || 0));
-      const curModelClean = (mList[curModel] || selBlk.label).replace(/^\d+\.\s*/, "");
       const knobSpec = BB_KNOBS[selBlk.key] || ["Level"];
       const knobLabels = Array.isArray(knobSpec[0]) ? (knobSpec[curModel] || knobSpec[0]) : knobSpec;
+      const chainPos = bb.chain.indexOf(selBlk.id);
       if (!Array.isArray(bb.knobs[selBlk.id])) bb.knobs[selBlk.id] = [50, 50, 50, 50, 50, 50];
       const isSelOn = !!bb.states[selBlk.id];
 
@@ -5828,70 +5942,46 @@
         });
       }
 
+      const chainItems = bb.chain.map((blkId) => {
+        const blk = blocks[blkId] || blocks[0];
+        const bList = BB_MODELS[blk.key] || [];
+        const bModel = (bList[bb.models[blk.id] || 0] || blk.label).replace(/^\d+\.\s*/, "");
+        return {
+          key: blk.key,
+          label: blk.label,
+          modelName: bModel,
+          on: !!bb.states[blk.id],
+          selected: bb.selectedBlk === blk.id,
+          attrVal: String(blk.id),
+        };
+      });
+
       const knobCards = knobLabels.map((kl, idx) => {
         const val = bb.knobs[selBlk.id][idx] ?? 50;
         return `
-          <div class="mv-kcell" data-kkey="${idx}" data-kmax="100" data-kval="${val}" style="--deck-c:${deckC};">
+          <div class="mv-kcell" data-kkey="${idx}" data-kmax="100" data-kval="${val}" data-kacc="${deckC}" style="--deck-c:${deckC};">
             ${mvRotaryKnobSvg(val, 100, deckC)}
             <span class="mv-kcell-lbl">${esc(kl)}</span>
+            <span class="mv-kcell-val">${Math.round(val)}</span>
           </div>`;
       }).join("");
 
-      const activeCount = bb.chain.filter((id) => !!bb.states[id]).length;
-
       wrap.innerHTML = `
-        <div class="mv-gp-chain-shell">
-          <div class="mv-gp-chain-meta">
-            <span class="mv-gp-chain-badge">
-              <span>SIGNAL CHAIN</span>
-              <span class="mv-gp-chain-count">${activeCount}/${nBlks} ON</span>
-            </span>
-            <span class="os-muted" style="font-family:var(--mono);font-size:10px;">${esc(prof.name)} · ${nBlks} bloques${prof.movable ? " · Movible" : " · Fija"}</span>
-          </div>
-          <div class="mv-gp-chain-scroll" id="mvGpChainScroll">
-            ${bb.chain.map((blkId, posIdx) => {
-              const blk = blocks[blkId] || blocks[0];
-              const isOn = !!bb.states[blk.id];
-              const isSel = bb.selectedBlk === blk.id;
-              const bc = MV_BLK_COLORS[blk.key] || "#ef4444";
-              const bList = BB_MODELS[blk.key] || [];
-              const bModel = (bList[bb.models[blk.id] || 0] || blk.label).replace(/^\d+\.\s*/, "");
-              return `
-                <div class="mv-gp-tile ${isOn ? "on" : ""} ${isSel ? "selected" : ""}" data-bbblk="${blk.id}" style="--blk-c:${bc};">
-                  <div class="mv-gp-tile-top">
-                    <span class="mv-gp-fam">${blk.label}</span>
-                    <button type="button" class="mv-gp-led ${isOn ? "on" : ""}" data-bbled="${blk.id}" aria-label="Activar ${blk.label}" title="Encender / Apagar"></button>
-                  </div>
-                  <div class="mv-gp-art">${mvPedalArtSvg(blk.key, bModel)}</div>
-                  <div class="mv-gp-name">${esc(bModel)}</div>
-                  ${prof.movable ? `
-                    <div class="mv-gp-move">
-                      <button type="button" class="mv-gp-mvbtn" data-bbmv="${blk.id}" data-dir="-1" ${posIdx === 0 ? "disabled" : ""}>◀</button>
-                      <button type="button" class="mv-gp-mvbtn" data-bbmv="${blk.id}" data-dir="1" ${posIdx === nBlks - 1 ? "disabled" : ""}>▶</button>
-                    </div>` : ""}
-                </div>`;
-            }).join("")}
-          </div>
-        </div>
+        ${mvBuildSCurveBoardHtml(chainItems, "data-bbblk", `${prof.name} · ${nBlks} BLOQUES`)}
 
-        <div class="mv-gp-inspector" style="--deck-c:${deckC};">
-          <div class="mv-gp-insp-head">
-            <span class="mv-gp-fam-pill" style="${isSelOn ? `background:${deckC};color:#090b0f;` : ""}">${selBlk.label}</span>
-            <select class="os-select" id="bbModelSel" style="flex:1;min-width:0;padding:8px 10px;background:#141821;border-color:rgba(255,255,255,0.1);font-weight:700;font-size:13px;">
+        <div class="mv-gp-card mv-deck-card" style="--deck-c:${deckC};">
+          <div class="mv-deck-head">
+            <span class="mv-deck-fam">${selBlk.label}</span>
+            <select class="mv-deck-sel" id="bbModelSel">
               ${mList.map((nm, idx) => `<option value="${idx}" ${idx === curModel ? "selected" : ""}>${esc(nm.replace(/^\d+\.\s*/, ""))}</option>`).join("")}
             </select>
-            <button type="button" class="os-switch ${isSelOn ? "on" : ""}" id="bbBlkToggle" style="${isSelOn ? `background:${deckC};` : ""}" aria-label="Activar bloque"></button>
+            ${prof.movable ? `
+              <button type="button" class="mv-deck-mv" id="bbMoveLeft" title="Mover bloque atrás" ${chainPos <= 0 ? "disabled" : ""}>◀</button>
+              <button type="button" class="mv-deck-mv" id="bbMoveRight" title="Mover bloque adelante" ${chainPos >= nBlks - 1 ? "disabled" : ""}>▶</button>
+            ` : ""}
+            <button type="button" class="mv-deck-bypass ${isSelOn ? "on" : ""}" id="bbBlkToggle">${isSelOn ? "● ON" : "○ OFF"}</button>
           </div>
-          <div class="mv-gp-insp-body">
-            <div class="mv-gp-showcase ${isSelOn ? "on" : ""}" id="bbPedalShowcase" title="Tocá para encender o apagar el pedal">
-              <div class="mv-gp-hero-svg">${mvPedalArtSvg(selBlk.key, curModelClean)}</div>
-              <span class="mv-gp-stomp-hint">
-                <span class="mv-gp-led ${isSelOn ? "on" : ""}" style="width:7px;height:7px;pointer-events:none;"></span>
-                <span>${isSelOn ? "ACTIVO" : "BYPASS"}</span>
-              </span>
-            </div>
-            <div class="mv-gp-knobs-rack">${knobCards}</div>
-          </div>
+          <div class="mv-gp-knobs-grid">${knobCards}</div>
         </div>
       `;
 
@@ -5899,23 +5989,27 @@
         haptic();
         bb.states[id] = !bb.states[id];
         const bObj = blocks[id];
-        if (bObj && (prof.proto === "kptpro" || prof.proto === "blackbox")) {
-          bbSendLiveParam(bObj.stateAddr, [bb.states[id] ? 1 : 0]);
-        } else if (bObj && MVAVE.bleConnected) {
+        if (bObj && (prof.proto === "kptpro" || prof.proto === "blackbox" || MVAVE.bleConnected)) {
           bbSendLiveParam(bObj.stateAddr, [bb.states[id] ? 1 : 0]);
         }
         renderMvToneEditor();
       };
 
-      wrap.querySelectorAll("[data-bbled]").forEach((led) => led.onclick = (e) => {
-        e.stopPropagation();
-        toggleBlk(Number(led.dataset.bbled));
+      wrap.querySelectorAll("[data-bbblk]").forEach((tile) => tile.onclick = () => {
+        haptic();
+        const id = Number(tile.dataset.bbblk);
+        if (bb.selectedBlk === id) toggleBlk(id);
+        else { bb.selectedBlk = id; renderMvToneEditor(); }
       });
-      wrap.querySelectorAll("[data-bbmv]").forEach((mv) => mv.onclick = (e) => {
-        e.stopPropagation();
-        const id = Number(mv.dataset.bbmv);
-        const delta = Number(mv.dataset.dir) || 0;
-        const i = bb.chain.indexOf(id);
+      wrap.querySelector("#bbBlkToggle")?.addEventListener("click", () => toggleBlk(selBlk.id));
+      wrap.querySelector("#bbModelSel")?.addEventListener("change", (e) => {
+        const m = Number(e.target.value) || 0;
+        bb.models[selBlk.id] = m;
+        bbSendLiveParam(selBlk.modelAddr, [m & 0xFF]);
+        renderMvToneEditor();
+      });
+      const moveChain = (delta) => {
+        const i = bb.chain.indexOf(selBlk.id);
         const j = i + delta;
         if (i < 0 || j < 0 || j >= nBlks) return;
         const tmp = bb.chain[i]; bb.chain[i] = bb.chain[j]; bb.chain[j] = tmp;
@@ -5923,33 +6017,19 @@
         bbSendLiveParam(0x02, wireChain);
         haptic();
         renderMvToneEditor();
-      });
-      wrap.querySelectorAll("[data-bbblk]").forEach((tile) => tile.onclick = (e) => {
-        if (e.target.closest("button")) return;
-        haptic();
-        const id = Number(tile.dataset.bbblk);
-        if (bb.selectedBlk === id) toggleBlk(id);
-        else { bb.selectedBlk = id; renderMvToneEditor(); }
-      });
-      wrap.querySelector("#bbBlkToggle")?.addEventListener("click", () => toggleBlk(selBlk.id));
-      wrap.querySelector("#bbPedalShowcase")?.addEventListener("click", () => toggleBlk(selBlk.id));
-      wrap.querySelector("#bbModelSel")?.addEventListener("change", (e) => {
-        const m = Number(e.target.value) || 0;
-        bb.models[selBlk.id] = m;
-        bbSendLiveParam(selBlk.modelAddr, [m & 0xFF]);
-        renderMvToneEditor();
-      });
+      };
+      wrap.querySelector("#bbMoveLeft")?.addEventListener("click", () => moveChain(-1));
+      wrap.querySelector("#bbMoveRight")?.addEventListener("click", () => moveChain(1));
       bindMvRotaryKnobs(wrap, (kkey, val) => {
         const kIdx = Number(kkey);
         bb.knobs[selBlk.id][kIdx] = val;
         mvSendKnobThrottled(selBlk.knobBase + kIdx * 2, val);
         return String(val);
       });
-      wrap.querySelector(".mv-gp-tile.selected")?.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
       return;
     }
 
-    // MODE B: TANK-G / TANK-B (21-BYTE FLASH ENGINE + GP-200 HARDWARE STUDIO UI)
+    // MODE B: TANK-G / TANK-B (21-BYTE FLASH ENGINE + EXACT GP-200 S-CURVE & GLYPH KNOB DECK)
     if (prof.proto === "tankg") {
       const slot = Math.max(0, Math.min(35, MVAVE.slot));
       const rec = MVAVE.tgBank[slot] || new Uint8Array(21);
@@ -5973,27 +6053,28 @@
         { id: "cab",  label: "CAB", name: (TG_CABS[rec[17]] || "CAB").replace(/^\d+\.\s*/, ""), on: rec[17] > 0, togIdx: -1 },
       ];
       const sel = tgChain.find((b) => b.id === MVAVE.tgSelectedBlk) || tgChain[1];
-      const deckC = MV_BLK_COLORS[sel.id] || "#ef4444";
+      const deckC = MV_BLK_COLORS[sel.id] || "#dc2626";
 
       const ringCard = (idx, lbl) => `
-        <div class="mv-kcell" data-kkey="${idx}" data-kmax="127" data-kval="${rec[idx]}" style="--deck-c:${deckC};">
+        <div class="mv-kcell" data-kkey="${idx}" data-kmax="127" data-kval="${rec[idx]}" data-kacc="${deckC}" style="--deck-c:${deckC};">
           ${mvRotaryKnobSvg(rec[idx], 127, deckC)}
           <span class="mv-kcell-lbl">${esc(lbl)}</span>
+          <span class="mv-kcell-val">${Math.round(rec[idx])}</span>
         </div>`;
 
-      let headSelect = `<span style="flex:1;font-weight:700;font-size:13.5px;color:#e2e8f0;">${esc(sel.name)}</span>`;
+      let headSelect = `<span style="flex:1;font-weight:700;font-size:13px;color:#f2f2f2;padding:0 4px;">${esc(sel.name)}</span>`;
       let knobsHtml = "";
       let extraHtml = "";
       if (sel.id === "gate") {
         knobsHtml = ringCard(4, "Gate");
       } else if (sel.id === "amp") {
-        headSelect = `<select class="os-select" id="tgAmpSel" style="flex:1;min-width:0;padding:8px 10px;background:#141821;border-color:rgba(255,255,255,0.1);font-weight:700;font-size:13px;">
+        headSelect = `<select class="mv-deck-sel" id="tgAmpSel">
           ${ampNames.map((n, i) => `<option value="${i}" ${rec[5] === i ? "selected" : ""}>${esc(n.replace(/^\d+\.\s*/, ""))}</option>`).join("")}
         </select>`;
         knobsHtml = ringCard(6, "Gain") + ringCard(10, "Level") + ringCard(9, "Bass") + ringCard(8, "Mid") + ringCard(7, "Treble");
         extraHtml = `
-          <div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:9px;">
-            <div class="os-muted" style="font-size:11px;margin-bottom:6px;">LED Footswitch</div>
+          <div style="border-top:1px solid #171717;padding-top:9px;">
+            <div class="mv-chain-eyebrow" style="margin-bottom:6px;">LED FOOTSWITCH</div>
             <div class="os-mv-led-row">
               ${TG_LED_COLORS.map((c, idx) => {
                 const active = Math.abs(rec[18] - c.r) < 35 && Math.abs(rec[19] - c.g) < 35 && Math.abs(rec[20] - c.b) < 35;
@@ -6008,66 +6089,36 @@
       } else if (sel.id === "rev") {
         knobsHtml = ringCard(15, rvbType) + ringCard(16, "Mix");
       } else if (sel.id === "cab") {
-        headSelect = `<select class="os-select" id="tgCabSel" style="flex:1;min-width:0;padding:8px 10px;background:#141821;border-color:rgba(255,255,255,0.1);font-weight:700;font-size:13px;">
+        headSelect = `<select class="mv-deck-sel" id="tgCabSel">
           ${TG_CABS.map((n, i) => `<option value="${i}" ${rec[17] === i ? "selected" : ""}>${esc(n.replace(/^\d+\.\s*/, ""))}</option>`).join("")}
         </select>`;
-        knobsHtml = `<div class="os-muted" style="font-size:12px;grid-column:1/-1;padding:8px 4px;">Gabinete IR interno (${esc(sel.name)}).</div>`;
+        knobsHtml = `<div class="os-muted" style="font-size:12px;grid-column:1/-1;padding:12px 4px;text-align:center;">Gabinete IR interno (${esc(sel.name)}).</div>`;
       }
 
-      const activeCnt = tgChain.filter((b) => b.on).length;
+      const tgItems = tgChain.map((blk) => ({
+        key: blk.id,
+        label: blk.label,
+        modelName: blk.name,
+        on: blk.on,
+        selected: sel.id === blk.id,
+        attrVal: blk.id,
+      }));
+
       wrap.innerHTML = `
-        <div class="mv-gp-chain-shell">
-          <div class="mv-gp-chain-meta">
-            <span class="mv-gp-chain-badge">
-              <span>SIGNAL CHAIN</span>
-              <span class="mv-gp-chain-count">${activeCnt}/6 ON</span>
-            </span>
-            <span class="os-muted" style="font-family:var(--mono);font-size:10px;">${esc(prof.name)} · 6 bloques · Fija</span>
-          </div>
-          <div class="mv-gp-chain-scroll">
-            ${tgChain.map((blk) => {
-              const bc = MV_BLK_COLORS[blk.id] || "#ef4444";
-              return `
-                <div class="mv-gp-tile ${blk.on ? "on" : ""} ${sel.id === blk.id ? "selected" : ""}" data-tgblk="${blk.id}" style="--blk-c:${bc};">
-                  <div class="mv-gp-tile-top">
-                    <span class="mv-gp-fam">${blk.label}</span>
-                    <button type="button" class="mv-gp-led ${blk.on ? "on" : ""}" data-tgledbtn="${blk.id}" aria-label="Activar ${blk.label}"></button>
-                  </div>
-                  <div class="mv-gp-art">${mvPedalArtSvg(blk.id, blk.name)}</div>
-                  <div class="mv-gp-name">${esc(blk.name)}</div>
-                </div>`;
-            }).join("")}
-          </div>
-        </div>
-        <div class="mv-gp-inspector" style="--deck-c:${deckC};">
-          <div class="mv-gp-insp-head">
-            <span class="mv-gp-fam-pill" style="${sel.on ? `background:${deckC};color:#090b0f;` : ""}">${sel.label}</span>
+        ${mvBuildSCurveBoardHtml(tgItems, "data-tgblk", `${prof.name} · 6 BLOQUES`)}
+
+        <div class="mv-gp-card mv-deck-card" style="--deck-c:${deckC};">
+          <div class="mv-deck-head">
+            <span class="mv-deck-fam">${sel.label}</span>
             ${headSelect}
-            ${sel.togIdx >= 0 ? `<button type="button" class="os-switch ${sel.on ? "on" : ""}" id="tgBlkToggle" style="${sel.on ? `background:${deckC};` : ""}"></button>` : ""}
+            ${sel.togIdx >= 0 ? `<button type="button" class="mv-deck-bypass ${sel.on ? "on" : ""}" id="tgBlkToggle">${sel.on ? "● ON" : "○ OFF"}</button>` : ""}
           </div>
-          <div class="mv-gp-insp-body">
-            <div class="mv-gp-showcase ${sel.on ? "on" : ""}" id="tgPedalShowcase">
-              <div class="mv-gp-hero-svg">${mvPedalArtSvg(sel.id, sel.name)}</div>
-              <span class="mv-gp-stomp-hint">
-                <span class="mv-gp-led ${sel.on ? "on" : ""}" style="width:7px;height:7px;pointer-events:none;"></span>
-                <span>${sel.on ? "ACTIVO" : "BYPASS"}</span>
-              </span>
-            </div>
-            <div class="mv-gp-knobs-rack">${knobsHtml}</div>
-          </div>
+          <div class="mv-gp-knobs-grid">${knobsHtml}</div>
           ${extraHtml}
         </div>
       `;
 
-      wrap.querySelectorAll("[data-tgledbtn]").forEach((led) => led.onclick = (e) => {
-        e.stopPropagation();
-        const blk = tgChain.find((x) => x.id === led.dataset.tgledbtn);
-        if (blk && blk.togIdx >= 0) {
-          haptic(); rec[blk.togIdx] = rec[blk.togIdx] ? 0 : 1; MVAVE.tgDirty = true; renderMvaveUi();
-        }
-      });
-      wrap.querySelectorAll("[data-tgblk]").forEach((b) => b.onclick = (e) => {
-        if (e.target.closest("button")) return;
+      wrap.querySelectorAll("[data-tgblk]").forEach((b) => b.onclick = () => {
         haptic();
         const id = b.dataset.tgblk;
         const blk = tgChain.find((x) => x.id === id);
@@ -6077,10 +6128,6 @@
         renderMvaveUi();
       });
       wrap.querySelector("#tgBlkToggle")?.addEventListener("click", () => {
-        if (sel.togIdx < 0) return;
-        haptic(); rec[sel.togIdx] = rec[sel.togIdx] ? 0 : 1; MVAVE.tgDirty = true; renderMvaveUi();
-      });
-      wrap.querySelector("#tgPedalShowcase")?.addEventListener("click", () => {
         if (sel.togIdx < 0) return;
         haptic(); rec[sel.togIdx] = rec[sel.togIdx] ? 0 : 1; MVAVE.tgDirty = true; renderMvaveUi();
       });
@@ -6104,13 +6151,10 @@
     if (volWrap) volWrap.innerHTML = "";
     const baseBank = Math.floor(MVAVE.slot / 4) * 4;
     wrap.innerHTML = `
-      <div class="mv-gp-chain-shell">
-        <div class="mv-gp-chain-meta">
-          <span class="mv-gp-chain-badge">
-            <span>MIDI FOOTSWITCH DECK</span>
-            <span class="mv-gp-chain-count">BANCO ${Math.floor(MVAVE.slot / 4) + 1}</span>
-          </span>
-          <span class="os-muted" style="font-family:var(--mono);font-size:10px;">Chocolate · 4 pulsadores</span>
+      <div class="mv-gp-card">
+        <div class="mv-chain-meta" style="padding:0;">
+          <span class="mv-chain-eyebrow">MIDI FOOTSWITCH DECK · BANCO ${Math.floor(MVAVE.slot / 4) + 1}</span>
+          <span class="mv-chain-eyebrow" style="color:#f2f2f2;">4 PULSADORES</span>
         </div>
         <div class="mv-gp-fs-grid">
           ${["A", "B", "C", "D"].map((ltr, i) => {
@@ -6121,7 +6165,7 @@
                 <span class="mv-gp-fs-led"></span>
                 <span class="mv-gp-fs-ring"></span>
                 <strong style="font-family:var(--mono);font-size:13px;">${ltr}</strong>
-                <span class="os-muted" style="font-family:var(--mono);font-size:10px;">PC #${pc}</span>
+                <span style="font-family:var(--mono);font-size:10px;color:#8c8c8c;">PC #${pc}</span>
               </button>`;
           }).join("")}
         </div>
@@ -6150,7 +6194,9 @@
     const anyConn = MVAVE.bleConnected || MVAVE.connected;
     const connLbl = MVAVE.bleConnected ? `BLE: ${MVAVE.devName}` : (MVAVE.connected ? `USB: ${MVAVE.devName}` : "Desconectado · BLE / USB");
     $("mvConnStatus").textContent = connLbl;
-    $("mvBtnBleLbl").textContent = MVAVE.bleConnected ? "ON" : (MVAVE.bleScanning ? "..." : "BLE");
+    $("mvBtnBleScan")?.classList.toggle("live", MVAVE.bleConnected);
+    $("mvBtnBleScan")?.classList.toggle("offline", !MVAVE.bleConnected);
+    $("mvBtnBleLbl").textContent = MVAVE.bleConnected ? "LIVE" : (MVAVE.bleScanning ? "..." : "BLE");
     $("mvBleScanToggle").textContent = MVAVE.bleScanning ? "Detener" : "Buscar";
     $("mvBtnConnect").textContent = MVAVE.connected ? "USB✓" : "USB";
     if ($("homeMvaveSub")) {
