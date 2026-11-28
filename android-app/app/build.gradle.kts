@@ -11,8 +11,8 @@ android {
         applicationId = "com.livestage.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "2.9.0"
+        versionCode = 13
+        versionName = "2.9.1"
     }
 
     buildTypes {
@@ -31,8 +31,5 @@ android {
 }
 
 dependencies {
-    implementation("androidx.credentials:credentials:1.3.0")
-    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
-    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("com.google.android.gms:play-services-auth:21.1.1")
 }

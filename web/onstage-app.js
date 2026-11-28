@@ -3560,7 +3560,7 @@
     try {
       const r = await CL.signInWithGoogle();
       if (r?.pendingNative) {
-        toast("Elegí tu cuenta de Google en el navegador...");
+        toast("Elegí tu cuenta de Google...");
         return;
       }
       renderSettings();

@@ -939,6 +939,10 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == NativeGoogleSignIn.REQUEST_CODE) {
+            nativeGoogle.handleActivityResult(resultCode, data)
+            return
+        }
         if (requestCode == FILE_CHOOSER_REQ) {
             val cb = fileChooserCallback
             fileChooserCallback = null

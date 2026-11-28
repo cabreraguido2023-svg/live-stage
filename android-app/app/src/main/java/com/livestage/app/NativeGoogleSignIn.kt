@@ -1,105 +1,126 @@
 package com.livestage.app
 
 import android.app.Activity
-import androidx.credentials.CredentialManager
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.GetCredentialException
-import androidx.credentials.exceptions.NoCredentialException
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInClient
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
+import com.google.android.gms.common.api.ApiException
 
 /**
- * Native Android Google Sign-In picker floating right over Live Stage (Credential Manager).
- * Returns the Google OAuth idToken directly to WebView Firebase Auth (signInWithCredential).
+ * Rock-solid native Android Google Account Picker floating directly over Live Stage
+ * using Google Play Services GoogleSignInClient + Activity.onActivityResult.
+ * Avoids Android 14 Credential Manager / HiddenActivity freezes and crashes on plain Activity.
  */
+@Suppress("DEPRECATION")
 class NativeGoogleSignIn(
     private val activity: Activity,
     private val onToken: (idToken: String) -> Unit,
     private val onError: (msg: String) -> Unit
 ) {
     companion object {
+        const val REQUEST_CODE = 205
         const val WEB_CLIENT_ID = "715680114318-lrds75m04nknqvcr0gg0cfqipsc4lcdt.apps.googleusercontent.com"
+        const val DEBUG_SHA1 = "71:39:7B:F1:B3:CD:62:96:FF:E7:D5:48:BD:BB:34:A0:F5:DD:5F:22"
     }
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val handler = Handler(Looper.getMainLooper())
+    @Volatile private var inFlight = false
+    private var timeoutRunnable: Runnable? = null
+
+    private fun buildClient(): GoogleSignInClient {
+        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken(WEB_CLIENT_ID)
+            .requestEmail()
+            .build()
+        return GoogleSignIn.getClient(activity, gso)
+    }
+
+    private fun clearTimeout() {
+        timeoutRunnable?.let { handler.removeCallbacks(it) }
+        timeoutRunnable = null
+    }
 
     fun signIn() {
-        val cm = CredentialManager.create(activity)
-        scope.launch {
-            try {
-                // Primary: Explicit "Elegir una cuenta" Google dialog directly over the app
-                val explicitOpt = GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).build()
-                val req = GetCredentialRequest.Builder()
-                    .addCredentialOption(explicitOpt)
-                    .build()
-                val res = cm.getCredential(context = activity, request = req)
-                handleCredential(res.credential)
-            } catch (e: GetCredentialCancellationException) {
-                onError("Inicio de sesión cancelado")
-            } catch (e: NoCredentialException) {
-                // Fallback: GetGoogleIdOption showing all Google accounts on device
-                try {
-                    val opt = GetGoogleIdOption.Builder()
-                        .setFilterByAuthorizedAccounts(false)
-                        .setServerClientId(WEB_CLIENT_ID)
-                        .setAutoSelectEnabled(false)
-                        .build()
-                    val req = GetCredentialRequest.Builder()
-                        .addCredentialOption(opt)
-                        .build()
-                    val res = cm.getCredential(context = activity, request = req)
-                    handleCredential(res.credential)
-                } catch (e2: GetCredentialCancellationException) {
-                    onError("Inicio de sesión cancelado")
-                } catch (e2: Exception) {
-                    onError(friendlyMsg(e2))
-                }
-            } catch (e: GetCredentialException) {
-                onError(friendlyMsg(e))
-            } catch (e: Exception) {
-                onError(friendlyMsg(e))
+        if (inFlight) return
+        try {
+            val avail = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(activity)
+            if (avail != ConnectionResult.SUCCESS) {
+                onError("Google Play Services no está disponible o necesita actualización (código $avail).")
+                return
             }
+            inFlight = true
+            clearTimeout()
+            val t = Runnable {
+                if (inFlight) {
+                    inFlight = false
+                    onError("Tiempo de espera agotado al abrir Google. Intentá de nuevo.")
+                }
+            }
+            timeoutRunnable = t
+            handler.postDelayed(t, 45000L)
+
+            val client = buildClient()
+            val launchPicker = {
+                try {
+                    activity.startActivityForResult(client.signInIntent, REQUEST_CODE)
+                } catch (e: Throwable) {
+                    inFlight = false
+                    clearTimeout()
+                    onError("No se pudo abrir el selector de Google: ${e.message ?: "error interno"}")
+                }
+            }
+
+            // Clear cached account so the dark "Elegir una cuenta" picker ALWAYS appears cleanly
+            try {
+                client.signOut().addOnCompleteListener(activity) { launchPicker() }
+            } catch (_: Throwable) {
+                launchPicker()
+            }
+        } catch (t: Throwable) {
+            inFlight = false
+            clearTimeout()
+            onError("Error iniciando Google Sign-In: ${t.message ?: t.javaClass.simpleName}")
         }
     }
 
-    private fun handleCredential(cred: androidx.credentials.Credential) {
-        if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-            val gCred = GoogleIdTokenCredential.createFrom(cred.data)
-            val idTok = gCred.idToken
+    fun handleActivityResult(resultCode: Int, data: Intent?) {
+        inFlight = false
+        clearTimeout()
+        if (data == null) {
+            onError(if (resultCode == Activity.RESULT_CANCELED) "Inicio de sesión cancelado" else "Google no devolvió datos de sesión")
+            return
+        }
+        try {
+            val task = GoogleSignIn.getSignedInAccountFromIntent(data)
+            val account = task.getResult(ApiException::class.java)
+            val idTok = account?.idToken ?: ""
             if (idTok.isNotBlank()) {
                 onToken(idTok)
             } else {
-                onError("Google no devolvió token de sesión")
+                onError("Google no devolvió idToken (verificá el Web Client ID y el SHA-1 en Firebase).")
             }
-        } else {
-            onError("Tipo de credencial no compatible (${cred.type})")
-        }
-    }
-
-    private fun friendlyMsg(e: Exception): String {
-        val raw = (e.message ?: "").trim()
-        val low = raw.lowercase()
-        return when {
-            low.contains("developer_error") || low.contains("10:") || low.contains("28444") ->
-                "Falta registrar la huella SHA-1 de Live Stage en Firebase Console → Configuración → App Android (com.livestage.app)."
-            low.contains("no credential") ->
-                "No se encontraron cuentas de Google configuradas en este teléfono."
-            low.contains("network") ->
-                "Sin conexión a internet para verificar la cuenta de Google."
-            raw.isNotEmpty() -> raw
-            else -> "No se pudo abrir el selector de cuentas de Google"
+        } catch (e: ApiException) {
+            val msg = when (e.statusCode) {
+                12501 -> "Inicio de sesión cancelado"
+                10 -> "Error 10 (SHA-1): Agregá la huella SHA-1 ($DEBUG_SHA1) en Firebase Console → Configuración → App Android com.livestage.app."
+                12500 -> "Error 12500: Falta configurar el correo de soporte en Firebase Console → Configuración del proyecto."
+                7 -> "Sin conexión a internet para verificar tu cuenta de Google."
+                12502 -> "Ya hay un inicio de sesión en curso. Probá de nuevo en un segundo."
+                else -> "Error de Google Sign-In (código ${e.statusCode}): ${e.message ?: ""}".trim()
+            }
+            onError(msg)
+        } catch (t: Throwable) {
+            onError("Error procesando cuenta de Google: ${t.message ?: t.javaClass.simpleName}")
         }
     }
 
     fun release() {
-        scope.cancel()
+        inFlight = false
+        clearTimeout()
     }
 }
