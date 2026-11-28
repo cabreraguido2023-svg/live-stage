@@ -392,7 +392,9 @@
     document.body.classList.remove("ch-style-pill", "ch-style-solid", "ch-style-minimal");
     document.body.classList.add("ch-style-" + (prefs.chordStyle || "pill"));
     document.body.classList.toggle("ui-compact", !!prefs.uiCompact);
-    document.documentElement.style.setProperty("--chord-pill-color", prefs.chordColor || "#e14b5a");
+    const rawChordCol = prefs.chordColor || "#e14b5a";
+    const effChordCol = (!prefs.darkMode && rawChordCol.toLowerCase() === "#f8fafc") ? "#1e293b" : rawChordCol;
+    document.documentElement.style.setProperty("--chord-pill-color", effChordCol);
     $("swDarkMode")?.classList.toggle("on", !!prefs.darkMode);
     $("swNotifs")?.classList.toggle("on", !!prefs.notifs);
     $("swUiCompact")?.classList.toggle("on", !!prefs.uiCompact);
@@ -1944,9 +1946,11 @@
       const m = sectionStyle(sec.label);
       return `<span class="se-ring-badge" style="--ring-c:${m.color};width:38px;height:38px;">${esc(m.code)}</span>`;
     }).join("");
+    const baseKey = ($("seKey").value || "").trim() || "C";
     $("spvSectionsWrap").innerHTML = secs.map((sec) => {
       const m = sectionStyle(sec.label);
-      const html = SE ? SE.renderSongSheetHtml((sec.lines || []).join("\n"), 0, { notation: prefs.notation }) : esc((sec.lines || []).join("\n"));
+      const rendered = SE ? SE.renderSongHtml((sec.lines || []).join("\n"), { semitones: 0, capo: 0, baseKey, viewMode: "both" }) : null;
+      const html = rendered ? rendered.html : esc((sec.lines || []).join("\n"));
       return `
         <div class="os-sec-card">
           <div class="os-sec-head">
@@ -1956,6 +1960,11 @@
           <div class="os-sheet-block" style="font-size:${prefs.fontSize}px;">${html}</div>
         </div>`;
     }).join("");
+    if (prefs.notation === "latin") {
+      $("spvSectionsWrap").querySelectorAll(".sb-ch[data-chord]").forEach((el) => {
+        el.textContent = formatChordDisplay(el.dataset.chord);
+      });
+    }
     openElAnim($("ovSongPreview"));
   });
   $("spvBtnClose")?.addEventListener("click", () => closeElAnim($("ovSongPreview")));
@@ -5850,7 +5859,7 @@
   const LS_ONBOARD_DONE = "os_onboarding_done_v1";
   const OB = { step: 1, photoData: "", avatarId: "" };
 
-  function renderOnboardingStep() {
+  function renderOnboardingStep(shouldAnim = false) {
     const s = OB.step;
     $("obStepLbl").textContent = `Paso ${s} de 4`;
     $("obBars").querySelectorAll(".os-ob-bar").forEach((bar, i) => bar.classList.toggle("done", i < s));
@@ -5858,7 +5867,11 @@
       const el = $(`obStep${i}`);
       if (!el) continue;
       el.classList.toggle("hidden", i !== s);
-      if (i === s) animatePane(el);
+      if (i === s && shouldAnim) animatePane(el);
+    }
+    if (shouldAnim) {
+      const obBody = $("ovOnboarding")?.querySelector(".os-ob-body");
+      if (obBody) obBody.scrollTop = 0;
     }
     $("obBtnPrev").classList.toggle("hidden", s === 1);
     $("obBtnNext").textContent = s < 4 ? "Siguiente" : "Empezar a usar Live Stage";
@@ -5882,36 +5895,37 @@
       $("obInstGrid").querySelectorAll("[data-obinst]").forEach((b) => b.onclick = () => {
         prefs.defInst = b.dataset.obinst;
         S.inst = b.dataset.obinst;
+        S.stInst = b.dataset.obinst;
         applyPrefs();
         haptic();
-        renderOnboardingStep();
+        renderOnboardingStep(false);
       });
       $("obSwPads").classList.toggle("on", !!prefs.padsEnabled);
       $("obSwMvave").classList.toggle("on", !!prefs.mvaveEnabled);
       $("obSwGp200").classList.toggle("on", !!prefs.gp200Enabled);
     } else if (s === 3) {
       $("obSwDark").classList.toggle("on", !!prefs.darkMode);
-      $("obAccentGrid").innerHTML = ACCENT_THEMES.map((t) => `
+      $("obAccentGrid").innerHTML = ACCENTS.map((t) => `
         <button type="button" class="os-swatch ${prefs.accent === t.id ? "active" : ""}" data-obacc="${t.id}">
-          <span class="os-swatch-dot" style="background:${t.c};"></span>
-          <span>${t.name}</span>
+          <span class="os-swatch-dot" style="background:${t.dot};"></span>
+          <span>${esc(t.label)}</span>
         </button>
       `).join("");
       $("obAccentGrid").querySelectorAll("[data-obacc]").forEach((b) => b.onclick = () => {
         prefs.accent = b.dataset.obacc;
         applyPrefs();
         haptic();
-        renderOnboardingStep();
+        renderOnboardingStep(false);
       });
       $("obChordStyleSeg").querySelectorAll("[data-obcs]").forEach((b) => b.classList.toggle("active", (prefs.chordStyle || "pill") === b.dataset.obcs));
       $("obChordColors").innerHTML = CHORD_COLORS.map((c) => `
-        <button type="button" class="os-swatch-btn ${(prefs.chordColor || "#e14b5a") === c.id ? "active" : ""}" data-obcc="${c.id}" style="background:${c.id};" title="${c.label}"></button>
+        <button type="button" class="os-swatch-btn ${(prefs.chordColor || "#e14b5a") === c.id ? "active" : ""}" data-obcc="${c.id}" style="background:${c.id};" title="${esc(c.label)}"></button>
       `).join("");
       $("obChordColors").querySelectorAll("[data-obcc]").forEach((b) => b.onclick = () => {
         prefs.chordColor = b.dataset.obcc;
         applyPrefs();
         haptic();
-        renderOnboardingStep();
+        renderOnboardingStep(false);
       });
     } else if (s === 4) {
       const isFb = CL?.isFirebaseActive?.();
@@ -5959,7 +5973,7 @@
     OB.step = 1;
     OB.photoData = u.photoData || "";
     OB.avatarId = u.avatarId || "";
-    renderOnboardingStep();
+    renderOnboardingStep(true);
     $("ovOnboarding").classList.remove("hidden");
   }
 
@@ -6017,12 +6031,12 @@
       box.querySelectorAll("[data-obavid]").forEach((b) => b.onclick = () => { OB.photoData = ""; OB.avatarId = b.dataset.obavid; closeModal(); renderOnboardingStep(); });
     });
   });
-  $("obSwPads")?.addEventListener("click", () => { prefs.padsEnabled = !prefs.padsEnabled; applyPrefs(); renderOnboardingStep(); });
-  $("obSwMvave")?.addEventListener("click", () => { prefs.mvaveEnabled = !prefs.mvaveEnabled; applyPrefs(); renderOnboardingStep(); });
-  $("obSwGp200")?.addEventListener("click", () => { prefs.gp200Enabled = !prefs.gp200Enabled; applyPrefs(); renderOnboardingStep(); });
-  $("obSwDark")?.addEventListener("click", () => { prefs.darkMode = !prefs.darkMode; applyPrefs(); renderOnboardingStep(); });
+  $("obSwPads")?.addEventListener("click", () => { prefs.padsEnabled = !prefs.padsEnabled; applyPrefs(); haptic(); renderOnboardingStep(false); });
+  $("obSwMvave")?.addEventListener("click", () => { prefs.mvaveEnabled = !prefs.mvaveEnabled; applyPrefs(); haptic(); renderOnboardingStep(false); });
+  $("obSwGp200")?.addEventListener("click", () => { prefs.gp200Enabled = !prefs.gp200Enabled; applyPrefs(); haptic(); renderOnboardingStep(false); });
+  $("obSwDark")?.addEventListener("click", () => { prefs.darkMode = !prefs.darkMode; applyPrefs(); haptic(); renderOnboardingStep(false); });
   $("obChordStyleSeg")?.querySelectorAll("[data-obcs]").forEach((b) => b.onclick = () => {
-    prefs.chordStyle = b.dataset.obcs; applyPrefs(); haptic(); renderOnboardingStep();
+    prefs.chordStyle = b.dataset.obcs; applyPrefs(); haptic(); renderOnboardingStep(false);
   });
   $("obBtnGoogle")?.addEventListener("click", async () => {
     await saveOnboardingProfileOnly();
@@ -6030,7 +6044,7 @@
       const r = await CL.signInWithGoogle();
       if (r?.pendingNative) {
         $("obAuthStatus").style.color = "var(--accent)";
-        $("obAuthStatus").textContent = "Elegí tu cuenta de Google en el navegador...";
+        $("obAuthStatus").textContent = "Elegí tu cuenta de Google...";
         return;
       }
       await finishOnboarding(false);
@@ -6063,11 +6077,11 @@
       $("obAuthStatus").textContent = e?.message || "Error creando cuenta";
     }
   });
-  $("obBtnPrev")?.addEventListener("click", () => { if (OB.step > 1) { OB.step--; haptic(); renderOnboardingStep(); } });
+  $("obBtnPrev")?.addEventListener("click", () => { if (OB.step > 1) { OB.step--; haptic(); renderOnboardingStep(true); } });
   $("obBtnNext")?.addEventListener("click", async () => {
     haptic();
     if (OB.step === 1) await saveOnboardingProfileOnly();
-    if (OB.step < 4) { OB.step++; renderOnboardingStep(); }
+    if (OB.step < 4) { OB.step++; renderOnboardingStep(true); }
     else await finishOnboarding(true);
   });
   $("obBtnSkip")?.addEventListener("click", () => finishOnboarding(true));
@@ -6076,7 +6090,7 @@
   window.__onAndroidBack = () => {
     if (!$("popMenu").classList.contains("hidden")) { hidePopMenu(); return true; }
     if (!$("ovOnboarding").classList.contains("hidden")) {
-      if (OB.step > 1) { OB.step--; renderOnboardingStep(); return true; }
+      if (OB.step > 1) { OB.step--; renderOnboardingStep(true); return true; }
       finishOnboarding(true);
       return true;
     }

@@ -829,9 +829,9 @@ body.light-mode .os-batch-bar {
 /* ==================== PERSONALIZATION SWATCHES & PREFS POLISH ==================== */
 .os-swatch-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .os-swatch-btn {
-  width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent;
+  width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent;
   cursor: pointer; transition: transform 0.12s, border-color 0.12s;
-  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 0 0 1.5px rgba(128, 128, 128, 0.42);
 }
 .os-swatch-btn.active { border-color: var(--fg); transform: scale(1.14); }
 .os-pref-row {
@@ -955,7 +955,7 @@ body.light-mode .os-msg-quote { background: rgba(15, 23, 42, 0.06); }
 
 /* ONE-TIME WELCOME ONBOARDING WIZARD */
 .os-onboard {
-  position: fixed; inset: 0; z-index: 9400; background: var(--bg);
+  position: fixed; inset: 0; z-index: 120; background: var(--bg);
   display: flex; flex-direction: column; max-width: 960px; margin: 0 auto; overflow: hidden;
 }
 .os-ob-top {
