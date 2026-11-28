@@ -2920,8 +2920,12 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         $("svGpChip").textContent = slTxt ? `🎛 GP-200: ${slTxt}` : "🎛 Vincular preset GP-200";
         if (slTxt) {
           try {
-            const fw = $("gp200EditorFrame")?.contentWindow;
-            if (fw && typeof fw.__selectGpSlot === "function") fw.__selectGpSlot(s.gpSlot);
+            if (HAS_ANDROID && typeof ANDROID.selectGp200PresetSlot === "function") {
+              ANDROID.selectGp200PresetSlot(s.gpSlot);
+            } else {
+              const fw = $("gp200EditorFrame")?.contentWindow;
+              if (fw && typeof fw.__selectGpSlot === "function") fw.__selectGpSlot(s.gpSlot);
+            }
           } catch {}
         }
       }
@@ -3691,6 +3695,77 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     if (S.activeGroupId && !$("ovTeamChat").classList.contains("hidden")) renderTeamChat();
   }
 
+  function findLocalSongMatch(shared) {
+    if (!shared) return null;
+    const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const tk = norm(shared.title);
+    return S.songs.find((x) => (shared.id && x.id === shared.id) || (tk && norm(x.title) === tk)) || null;
+  }
+
+  function importSharedSong(shared, extraNote = "") {
+    if (!shared || !shared.title) return null;
+    const existing = findLocalSongMatch(shared);
+    if (existing) return existing;
+    const imported = {
+      id: "my_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+      title: decodeHtmlEntities(String(shared.title || "Canción").trim()),
+      artist: decodeHtmlEntities(String(shared.artist || "").trim()),
+      key: String(shared.key || "").trim() || (SE ? SE.detectKeyFromText(shared.body || "") : "G"),
+      bpm: Number(shared.bpm) || 80,
+      capo: Number(shared.capo) || 0,
+      setlist: shared.setlist || "Compartidas",
+      notes: extraNote || shared.notes || "",
+      fav: false,
+      body: decodeHtmlEntities(String(shared.body || "")),
+      updatedAt: Date.now(),
+    };
+    S.songs.unshift(imported);
+    persistSongs();
+    renderSongsList();
+    renderHome();
+    return imported;
+  }
+
+  function serializeSharedSong(s) {
+    return {
+      id: s.id,
+      title: s.title,
+      artist: s.artist || "",
+      key: s.key || "G",
+      bpm: Number(s.bpm) || 80,
+      capo: Number(s.capo) || 0,
+      setlist: s.setlist || "",
+      notes: s.notes || "",
+      body: s.body || "",
+    };
+  }
+
+  function openFriendSongPicker(friend) {
+    if (!friend) return;
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="fsCl">✕</button><strong>Enviar a @${esc(friend.username)}</strong><span></span></div>
+      <input type="search" class="os-input" id="fsQ" placeholder="Buscar canción...">
+      <div id="fsList" style="display:flex;flex-direction:column;gap:7px;max-height:48dvh;overflow-y:auto;"></div>
+    `, (box) => {
+      box.querySelector("#fsCl").onclick = closeModal;
+      const draw = () => {
+        const q = (box.querySelector("#fsQ").value || "").trim().toLowerCase();
+        const arr = S.songs.filter((s) => !q || `${s.title} ${s.artist}`.toLowerCase().includes(q)).slice(0, 40);
+        const list = box.querySelector("#fsList");
+        list.innerHTML = arr.map((s) => `<div class="os-song-card" style="padding:10px 12px;" data-fsid="${esc(s.id)}"><div><strong style="font-size:14px;">${esc(s.title)}</strong><div class="os-muted" style="font-size:12px;">${esc(s.artist || "")} · ${esc(s.key || "G")}</div></div><span style="color:var(--accent);font-weight:800;">Enviar</span></div>`).join("");
+        list.querySelectorAll("[data-fsid]").forEach((el) => el.onclick = async () => {
+          const s = S.songs.find((x) => x.id === el.dataset.fsid);
+          if (!s) return;
+          await CL.shareSongWithFriend(friend, serializeSharedSong(s), "");
+          closeModal();
+          toast(`✓ "${s.title}" enviada a @${friend.username}`);
+        });
+      };
+      box.querySelector("#fsQ").oninput = draw;
+      draw();
+    });
+  }
+
   function renderChatsUi() {
     const q = ($("osChatSearch").value || "").trim().toLowerCase();
 
@@ -3753,36 +3828,56 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     $("osFriendReqsList").querySelectorAll("[data-fno]").forEach((b) => b.onclick = async () => { await CL.respondFriendRequest(b.dataset.fno, false); refreshSocialAndChats(); });
 
     $("osFriendsList").innerHTML = S.friends.length ? S.friends.map((f) => `
-      <div class="os-between">
+      <div class="os-between" style="padding:4px 0;">
         <div class="os-row"><span class="os-avatar os-avatar-sm">${esc(initials(f.displayName))}</span><div><strong>${esc(f.displayName)}</strong><div class="os-muted">@${esc(f.username)}</div></div></div>
-        <span style="color:var(--ok);font-size:12px;font-weight:700;">Amigo</span>
+        <button type="button" class="os-btn os-btn-sm" data-sendfr="${esc(f.uid)}">🎵 Enviar</button>
       </div>
     `).join("") : `<div class="os-muted">Buscá compañeros por @usuario arriba para agendarlos.</div>`;
+    $("osFriendsList").querySelectorAll("[data-sendfr]").forEach((b) => b.onclick = () => {
+      const f = S.friends.find((x) => x.uid === b.dataset.sendfr);
+      if (f) openFriendSongPicker(f);
+    });
 
-    // Direct Shares Inbox
-    $("osDirectSharesList").innerHTML = S.directShares.length ? S.directShares.map((sh) => `
-      <div class="os-between" style="padding:8px 0;border-bottom:1px solid var(--border);">
-        <div>
-          <strong>${esc(sh.song?.title || "Canción")}</strong>
-          <div class="os-muted">De @${esc(sh.fromUsername)}${sh.note ? " · " + esc(sh.note) : ""}</div>
+    // Direct Shares Inbox (Shortcut if already in repertoire, or 1-tap Open + Import!)
+    $("osDirectSharesList").innerHTML = S.directShares.length ? S.directShares.map((sh) => {
+      const localMatch = findLocalSongMatch(sh.song);
+      return `
+        <div class="os-song-card" style="padding:11px 12px;gap:10px;align-items:center;" data-dcard="${esc(sh.id)}">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🎵 ${esc(sh.song?.title || "Canción")}</div>
+            <div class="os-muted" style="font-size:12px;">De @${esc(sh.fromUsername)} · Key ${esc(sh.song?.key || "G")}${sh.note ? " · " + esc(sh.note) : ""}</div>
+            ${localMatch ? `<div style="font-size:11px;font-weight:700;color:var(--ok);margin-top:2px;">✓ En tu repertorio · Acceso directo</div>` : `<div style="font-size:11px;font-weight:700;color:var(--amber);margin-top:2px;">No está en tu repertorio</div>`}
+          </div>
+          <div class="os-row" style="gap:5px;flex-shrink:0;">
+            ${localMatch
+              ? `<button type="button" class="os-btn os-btn-primary os-btn-sm" data-dopen="${esc(sh.id)}">Abrir ›</button>`
+              : `<button type="button" class="os-btn os-btn-sm" data-dopen="${esc(sh.id)}">Ver</button>
+                 <button type="button" class="os-btn os-btn-primary os-btn-sm" data-dsave="${esc(sh.id)}">⬇ Importar</button>`}
+            <button type="button" class="os-btn os-btn-sm" data-ddel="${esc(sh.id)}" title="Quitar">✕</button>
+          </div>
         </div>
-        <div class="os-row">
-          <button type="button" class="os-btn os-btn-primary os-btn-sm" data-dsave="${esc(sh.id)}">Guardar</button>
-          <button type="button" class="os-btn os-btn-sm" data-ddel="${esc(sh.id)}">✕</button>
-        </div>
-      </div>
-    `).join("") : `<div class="os-muted">No tenés canciones recibidas.</div>`;
-    $("osDirectSharesList").querySelectorAll("[data-dsave]").forEach((b) => b.onclick = async () => {
+      `;
+    }).join("") : `<div class="os-muted">No tenés canciones recibidas.</div>`;
+    $("osDirectSharesList").querySelectorAll("[data-dopen]").forEach((b) => b.onclick = (e) => {
+      e.stopPropagation();
+      const sh = S.directShares.find((x) => x.id === b.dataset.dopen);
+      if (!sh?.song) return;
+      openSongViewer(findLocalSongMatch(sh.song) || sh.song);
+    });
+    $("osDirectSharesList").querySelectorAll("[data-dsave]").forEach((b) => b.onclick = async (e) => {
+      e.stopPropagation();
       const sh = S.directShares.find((x) => x.id === b.dataset.dsave);
       if (sh?.song) {
-        S.songs.unshift({ ...sh.song, id: "my_" + Date.now(), notes: sh.note || sh.song.notes || "" });
-        persistSongs(); renderSongsList();
+        const saved = importSharedSong(sh.song, sh.note || "");
+        toast(`✓ "${saved?.title || sh.song.title}" importada a tu repertorio`);
       }
-      await CL.dismissDirectShare(b.dataset.dsave);
-      toast("✓ Guardada en tu biblioteca");
+      renderChatsUi();
+    });
+    $("osDirectSharesList").querySelectorAll("[data-ddel]").forEach((b) => b.onclick = async (e) => {
+      e.stopPropagation();
+      await CL.dismissDirectShare(b.dataset.ddel);
       refreshSocialAndChats();
     });
-    $("osDirectSharesList").querySelectorAll("[data-ddel]").forEach((b) => b.onclick = async () => { await CL.dismissDirectShare(b.dataset.ddel); refreshSocialAndChats(); });
 
     // Admin Catalog Proposals
     const isAdmin = CL.getUser()?.role === "admin";
@@ -3910,9 +4005,25 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       if (raw.startsWith("__SONG__:")) {
         try {
           const s = JSON.parse(raw.slice(9));
-          contentHtml = `<div class="os-song-card" style="background:var(--bg);padding:9px 11px;margin-top:4px;" data-csong="${idx}">
-            <div><strong style="font-size:14px;">🎵 ${esc(s.title)}</strong><div class="os-muted" style="font-size:12px;">${esc(s.artist || "")} · Key ${esc(s.key || "G")}</div></div>
-            <span style="color:var(--accent);font-weight:800;">Ver ›</span>
+          const localMatch = findLocalSongMatch(s);
+          contentHtml = `<div class="os-song-card" style="background:var(--bg);padding:10px 11px;margin-top:4px;flex-direction:column;align-items:stretch;gap:8px;" data-csong="${idx}">
+            <div class="os-between" style="gap:8px;">
+              <div style="min-width:0;flex:1;">
+                <strong style="font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🎵 ${esc(s.title)}</strong>
+                <div class="os-muted" style="font-size:12px;">${esc(s.artist || "Adoración")} · Key ${esc(s.key || "G")}</div>
+              </div>
+              <span class="os-key-chip" style="flex-shrink:0;">${esc(formatChordDisplay(s.key || "G"))}</span>
+            </div>
+            <div class="os-between" style="gap:6px;padding-top:6px;border-top:1px solid var(--border);">
+              ${localMatch
+                ? `<span style="font-size:11.5px;font-weight:700;color:var(--ok);">✓ En tu repertorio</span>
+                   <button type="button" class="os-btn os-btn-primary os-btn-sm" data-copen="${idx}">Abrir ›</button>`
+                : `<span style="font-size:11.5px;font-weight:700;color:var(--amber);">Nueva para vos</span>
+                   <div class="os-row" style="gap:5px;">
+                     <button type="button" class="os-btn os-btn-sm" data-copen="${idx}">Ver</button>
+                     <button type="button" class="os-btn os-btn-primary os-btn-sm" data-cimp="${idx}">⬇ Importar</button>
+                   </div>`}
+            </div>
           </div>`;
         } catch (_) {}
       } else if (raw.startsWith("__POLL__:")) {
@@ -3932,12 +4043,27 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         </div>
       `;
     }).join("");
+    wrap.querySelectorAll("[data-copen]").forEach((el) => el.onclick = (e) => {
+      e.stopPropagation();
+      try {
+        const s = JSON.parse(notes[Number(el.dataset.copen)].text.slice(9));
+        openSongViewer(findLocalSongMatch(s) || s);
+      } catch (_) {}
+    });
+    wrap.querySelectorAll("[data-cimp]").forEach((el) => el.onclick = (e) => {
+      e.stopPropagation();
+      try {
+        const s = JSON.parse(notes[Number(el.dataset.cimp)].text.slice(9));
+        const saved = importSharedSong(s);
+        haptic();
+        toast(`✓ "${saved?.title || s.title}" importada a tu repertorio`);
+        renderTeamChat();
+      } catch (_) {}
+    });
     wrap.querySelectorAll("[data-csong]").forEach((el) => el.onclick = () => {
       try {
-        const raw = notes[Number(el.dataset.csong)].text.slice(9);
-        const s = JSON.parse(raw);
-        const local = S.songs.find((x) => x.id === s.id) || s;
-        openSongViewer(local);
+        const s = JSON.parse(notes[Number(el.dataset.csong)].text.slice(9));
+        openSongViewer(findLocalSongMatch(s) || s);
       } catch (_) {}
     });
     wrap.scrollTop = wrap.scrollHeight;
@@ -3978,9 +4104,9 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         list.querySelectorAll("[data-csid]").forEach((el) => el.onclick = async () => {
           const s = S.songs.find((x) => x.id === el.dataset.csid);
           if (!s || !S.activeGroupId) return;
-          const payload = { id: s.id, title: s.title, artist: s.artist || "", key: s.key || "G", bpm: s.bpm || 80, body: s.body || "" };
+          const payload = serializeSharedSong(s);
           await CL.postGroupNote(S.activeGroupId, "__SONG__:" + JSON.stringify(payload));
-          await CL.addSongToGroup(S.activeGroupId, s, "");
+          await CL.addSongToGroup(S.activeGroupId, payload, "");
           closeModal();
           await refreshSocialAndChats();
           toast("✓ Canción enviada al equipo");
@@ -4052,16 +4178,16 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     `, (box) => {
       box.querySelector("#ssCl").onclick = closeModal;
       box.querySelectorAll("[data-sg]").forEach((b) => b.onclick = async () => {
-        const payload = { id: song.id, title: song.title, artist: song.artist || "", key: song.key || "G", bpm: song.bpm || 80, body: song.body || "" };
+        const payload = serializeSharedSong(song);
         await CL.postGroupNote(b.dataset.sg, "__SONG__:" + JSON.stringify(payload));
-        await CL.addSongToGroup(b.dataset.sg, song, "");
+        await CL.addSongToGroup(b.dataset.sg, payload, "");
         closeModal();
         toast("✓ Enviada al chat del equipo");
       });
       box.querySelectorAll("[data-sf]").forEach((b) => b.onclick = async () => {
         const f = S.friends.find((x) => x.uid === b.dataset.sf);
         if (!f) return;
-        await CL.shareSongWithFriend(f, song, "");
+        await CL.shareSongWithFriend(f, serializeSharedSong(song), "");
         closeModal();
         toast(`✓ Enviada a @${f.username}`);
       });
@@ -4754,9 +4880,13 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   }
   $("rowDefInst").addEventListener("click", openInstrumentPicker);
 
-  // Connections, Valeton GP-200 Rig & OTA Overlay
+  // Connections, Valeton GP-200 Rig (Native Fullscreen WebView on Android + Iframe Fallback on Web)
   let gp200Loaded = false;
   function openGp200Editor() {
+    if (HAS_ANDROID && typeof ANDROID.openGp200Editor === "function") {
+      ANDROID.openGp200Editor();
+      return;
+    }
     const frame = $("gp200EditorFrame");
     if (!gp200Loaded && frame) {
       gp200Loaded = true;
@@ -4764,7 +4894,10 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     }
     $("ovGp200Editor").classList.remove("hidden");
   }
-  window.__closeGp200Editor = () => $("ovGp200Editor").classList.add("hidden");
+  window.__closeGp200Editor = () => {
+    if (HAS_ANDROID && typeof ANDROID.closeGp200Editor === "function") ANDROID.closeGp200Editor();
+    $("ovGp200Editor").classList.add("hidden");
+  };
 
   // Forward Android native GP-200 USB/Wi-Fi/Discovery/BT callbacks into the embedded editor iframe
   ["__onNativeResponse", "__onUsbConnectResult", "__onPcDiscovered", "__onBtConnectResult", "__onBtState"].forEach(fnName => {

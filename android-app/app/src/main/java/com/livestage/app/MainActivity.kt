@@ -63,6 +63,7 @@ import kotlin.math.sqrt
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
+    private var gp200WebView: WebView? = null
     private lateinit var rootContainer: FrameLayout
     private var browserPanel: LinearLayout? = null
     private var browserWebView: WebView? = null
@@ -527,15 +528,108 @@ class MainActivity : Activity() {
         } catch (_: Exception) { "1.2.0" }
     }
 
-    private fun loadAppEntry() {
+    private fun resolveAppUrl(fileName: String): String {
         val prefs = getSharedPreferences("ls_ota", Context.MODE_PRIVATE)
         val vc = currentVersionCode()
         val otaForVc = prefs.getLong("ota_for_vc", -1L)
-        val otaHtml = File(filesDir, "www/mobile.html")
-        if (otaHtml.exists() && otaForVc == vc) {
-            webView.loadUrl("file://${otaHtml.absolutePath}")
+        val otaFile = File(filesDir, "www/$fileName")
+        return if (otaFile.exists() && otaForVc == vc) {
+            "file://${otaFile.absolutePath}"
         } else {
-            webView.loadUrl("file:///android_asset/www/mobile.html")
+            "file:///android_asset/www/$fileName"
+        }
+    }
+
+    private fun loadAppEntry() {
+        webView.loadUrl(resolveAppUrl("mobile.html"))
+        gp200WebView?.loadUrl(resolveAppUrl("gp200-editor.html"))
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun ensureGp200WebView(): WebView {
+        gp200WebView?.let { return it }
+        val gv = WebView(this)
+        gv.setBackgroundColor(0xFF000000.toInt())
+        gv.visibility = View.GONE
+        gv.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val url = request?.url?.toString() ?: return false
+                if (url.startsWith("http://") || url.startsWith("https://")) {
+                    openExternalBrowser(url)
+                    return true
+                }
+                return false
+            }
+            @Deprecated("Deprecated in Java")
+            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
+                if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+                    openExternalBrowser(url)
+                    return true
+                }
+                return false
+            }
+        }
+        gv.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest?) {
+                runOnUiThread { request?.grant(request.resources) }
+            }
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                fileChooserCallback?.onReceiveValue(null)
+                fileChooserCallback = filePathCallback
+                return try {
+                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                    }
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(Intent.createChooser(intent, "Elegir archivo"), FILE_CHOOSER_REQ)
+                    true
+                } catch (_: Exception) {
+                    fileChooserCallback = null
+                    false
+                }
+            }
+        }
+        val ws: WebSettings = gv.settings
+        ws.javaScriptEnabled = true
+        ws.domStorageEnabled = true
+        ws.textZoom = 100
+        ws.allowFileAccess = true
+        @Suppress("DEPRECATION")
+        ws.allowUniversalAccessFromFileURLs = true
+        @Suppress("DEPRECATION")
+        ws.allowFileAccessFromFileURLs = true
+        ws.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+        ws.mediaPlaybackRequiresUserGesture = false
+        ws.cacheMode = WebSettings.LOAD_DEFAULT
+        gv.addJavascriptInterface(LiveStageBridge(), "GP200Android")
+        rootContainer.addView(
+            gv,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        )
+        gv.loadUrl(resolveAppUrl("gp200-editor.html"))
+        gp200WebView = gv
+        return gv
+    }
+
+    private fun openGp200EditorInternal() {
+        runOnUiThread {
+            val gv = ensureGp200WebView()
+            gv.visibility = View.VISIBLE
+            gv.bringToFront()
+            gv.onResume()
+            gv.requestFocus()
+        }
+    }
+
+    private fun closeGp200EditorInternal() {
+        runOnUiThread {
+            gp200WebView?.visibility = View.GONE
+            webView.requestFocus()
         }
     }
 
@@ -560,6 +654,15 @@ class MainActivity : Activity() {
         val bv = browserWebView
         if (panel != null && panel.visibility == View.VISIBLE) {
             if (bv != null && bv.canGoBack()) bv.goBack() else closeSongWebBrowser()
+            return
+        }
+        val gv = gp200WebView
+        if (gv != null && gv.visibility == View.VISIBLE) {
+            gv.evaluateJavascript("window.__onAndroidBack ? window.__onAndroidBack() : false") { res ->
+                if (res != "true") {
+                    closeGp200EditorInternal()
+                }
+            }
             return
         }
         webView.evaluateJavascript("window.__onAndroidBack ? window.__onAndroidBack() : false") { res ->
@@ -759,7 +862,18 @@ class MainActivity : Activity() {
     }
 
     private fun evalJs(script: String) {
-        runOnUiThread { webView.evaluateJavascript(script, null) }
+        runOnUiThread {
+            val gv = gp200WebView
+            if (gv != null) {
+                val isGpEvent = script.contains("__onNativeResponse") || script.contains("__onUsbConnectResult") || script.contains("__onPcDiscovered")
+                val isTunerInGp = gv.visibility == View.VISIBLE && script.contains("__onNativeTuner")
+                if (isGpEvent || isTunerInGp) {
+                    gv.evaluateJavascript(script, null)
+                    if (isTunerInGp) return@runOnUiThread
+                }
+            }
+            webView.evaluateJavascript(script, null)
+        }
     }
 
     private fun downloadBytes(urlStr: String): ByteArray {
@@ -977,7 +1091,24 @@ class MainActivity : Activity() {
             }
         }
 
-        /* ---------- OPTIONAL VALETON GP-200 HARDWARE RIG BRIDGE (USB-C OTG + WI-FI PC) ---------- */
+        /* ---------- OPTIONAL VALETON GP-200 HARDWARE RIG BRIDGE (NATIVE FULLSCREEN WEBVIEW + USB-C OTG + WI-FI PC) ---------- */
+        @JavascriptInterface
+        fun openGp200Editor() {
+            this@MainActivity.openGp200EditorInternal()
+        }
+
+        @JavascriptInterface
+        fun closeGp200Editor() {
+            this@MainActivity.closeGp200EditorInternal()
+        }
+
+        @JavascriptInterface
+        fun selectGp200PresetSlot(slot: Int) {
+            runOnUiThread {
+                gp200WebView?.evaluateJavascript("window.__selectGpSlot && window.__selectGpSlot($slot);", null)
+            }
+        }
+
         @JavascriptInterface
         fun discoverPc() {
             ioPool.execute {
