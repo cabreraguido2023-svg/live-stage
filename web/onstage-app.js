@@ -1149,8 +1149,8 @@
         const mvSl = Number.isFinite(Number(s.mvSlot)) && Number(s.mvSlot) >= 0 ? Number(s.mvSlot) : -1;
         const mvTxt = mvSl >= 0 ? mvaveSlotLabel(mvSl) : "";
         $("svMvaveChip").innerHTML = `${ico("sliders")} <span>${mvTxt ? `M-VAVE: ${mvTxt}` : "Preset M-VAVE"}</span>`;
-        if (mvSl >= 0 && MVAVE.connected && HAS_ANDROID && typeof ANDROID.mvaveSendPc === "function") {
-          ANDROID.mvaveSendPc(prefs.mvaveChan || 0, mvSl);
+        if (mvSl >= 0 && (MVAVE.bleConnected || MVAVE.connected)) {
+          mvSelectPreset(mvSl, true);
         }
       }
       if (prefs.padsEnabled) {
@@ -3195,9 +3195,54 @@
     applyAvatarEl($("setTeamInitials"), u, u.displayName || "GC");
     $("setCloudBadge").textContent = isFb ? "NUBE" : "LOCAL";
     $("setCloudBadge").style.color = isFb ? "var(--ok)" : "var(--muted)";
-    $("setCloudSub").textContent = isFb ? (u.email || "Conectado a live-stage-e29de") : "live-stage-e29de · Tocá para iniciar sesión";
+    $("setCloudSub").textContent = isFb ? (u.email || "Conectado a live-stage-e29de") : "live-stage-e29de · Correo, contraseña o respaldo";
     $("setRoleLabel").textContent = u.role === "admin" ? "PROPIETARIO" : "MIEMBRO";
+    if ($("setGoogleTitle")) {
+      $("setGoogleTitle").textContent = isFb ? "Cuenta vinculada en la nube" : "Respaldo y Sincronización";
+      $("setGoogleSub").textContent = isFb
+        ? `${u.email || u.displayName} · Tus canciones y eventos están listos para sincronizar`
+        : "Vinculá tu cuenta de Google para guardar canciones, eventos y grupos en la nube";
+      $("btnSettingsLinkGoogle").classList.toggle("hidden", !!isFb);
+      $("setGoogleQuickRow").classList.toggle("hidden", !isFb);
+    }
   }
+
+  $("btnSettingsLinkGoogle")?.addEventListener("click", async () => {
+    const canWebGoogle = !HAS_ANDROID && location.protocol !== "file:";
+    if (canWebGoogle) {
+      try {
+        await CL.signInWithGoogle();
+        renderSettings();
+        renderHome();
+        toast("✓ Cuenta de Google vinculada");
+        return;
+      } catch (e) {
+        if (e?.message) toast(e.message, true);
+      }
+    }
+    openCloudAccountModal();
+  });
+  $("btnSettingsQuickBackup")?.addEventListener("click", async () => {
+    try {
+      toast("Guardando datos en la nube...");
+      const r = await CL.backupAllSongsToCloud(S.songs, S.events);
+      toast(`✓ Datos guardados (${r.songCount} canciones y eventos)`);
+    } catch (e) { toast(e.message, true); }
+  });
+  $("btnSettingsQuickRestore")?.addEventListener("click", async () => {
+    try {
+      toast("Restaurando datos desde tu cuenta...");
+      const r = await CL.restoreAllSongsFromCloud();
+      const added = mergeSongs(r.songs);
+      if (r.setlists?.length) {
+        const names = new Set(S.events.map((x) => x.name));
+        r.setlists.forEach((sl) => { if (sl?.name && !names.has(sl.name)) S.events.push({ id: sl.id || "ev_" + Date.now(), name: sl.name, date: sl.date || "", time: sl.time || "19:00", songIds: sl.songIds || [] }); });
+        persistEvents();
+      }
+      renderSongsList(); renderEvents(); renderHome();
+      toast(`✓ Datos restaurados (+${added} canciones nuevas)`);
+    } catch (e) { toast(e.message, true); }
+  });
 
   $("swDarkMode").addEventListener("click", () => { prefs.darkMode = !prefs.darkMode; applyPrefs(); });
   $("swNotifs").addEventListener("click", () => { prefs.notifs = !prefs.notifs; applyPrefs(); });
@@ -3755,105 +3800,776 @@
     else startWorshipPad(k);
   });
 
-  /* ==================== OPTIONAL MODULE 3: M-VAVE / M-EFCS USB-MIDI STUDIO ==================== */
+  /* ==================== OPTIONAL MODULE 3: M-VAVE / M-EFCS BLUETOOTH LE + USB-MIDI LIVE EDITOR ==================== */
   const MVAVE_PROFILES = {
-    tankg: { name: "M-VAVE Tank-G", banks: 9, perBank: 4 },
-    blackbox: { name: "M-VAVE Blackbox", banks: 20, perBank: 4 },
-    chocolate: { name: "M-VAVE Chocolate / Plus", banks: 8, perBank: 4 },
-    cubebaby: { name: "M-VAVE Cube Baby / MK-300", banks: 12, perBank: 3 },
-    generic: { name: "USB-MIDI Genérico", banks: 32, perBank: 4 },
+    blackbox: { name: "M-VAVE Blackbox / Tank-Mini", banks: 20, perBank: 4, proto: "blackbox" },
+    tankg:    { name: "M-VAVE Tank-G", banks: 9, perBank: 4, proto: "tankg" },
+    tankb:    { name: "M-VAVE Tank-B (Bajo)", banks: 9, perBank: 4, proto: "tankg" },
+    chocolate:{ name: "M-VAVE Chocolate / Plus", banks: 8, perBank: 4, proto: "midi" },
+    cubebaby: { name: "M-VAVE Cube Baby / MK-300", banks: 12, perBank: 3, proto: "blackbox" },
   };
-  const MVAVE_FX = [
-    { id: "nr", label: "NOISE GATE", cc: 20, on: true },
-    { id: "amp", label: "AMP / PRE", cc: 21, on: true },
-    { id: "mod", label: "MOD", cc: 22, on: false },
-    { id: "dly", label: "DELAY", cc: 23, on: true },
-    { id: "rvb", label: "REVERB", cc: 24, on: true },
-    { id: "ir", label: "IR CAB", cc: 25, on: true },
+
+  // Blackbox / Tank-Mini real DSP model names & knob addresses (verified from M-EFCS.apk + memory_map)
+  const BB_BLOCKS = [
+    { id: 0, key: "fx",  label: "FX",  stateAddr: 0x08, modelAddr: 0x0E, dumpModelIdx: 14, knobBase: 0x14 },
+    { id: 1, key: "amp", label: "AMP", stateAddr: 0x09, modelAddr: 0x0F, dumpModelIdx: 15, knobBase: 0x20 },
+    { id: 2, key: "mod", label: "MOD", stateAddr: 0x0A, modelAddr: 0x10, dumpModelIdx: 16, knobBase: 0x2C },
+    { id: 3, key: "dly", label: "DLY", stateAddr: 0x0B, modelAddr: 0x11, dumpModelIdx: 17, knobBase: 0x38 },
+    { id: 4, key: "rev", label: "REV", stateAddr: 0x0C, modelAddr: 0x12, dumpModelIdx: 18, knobBase: 0x44 },
+    { id: 5, key: "cab", label: "CAB", stateAddr: 0x0D, modelAddr: 0x13, dumpModelIdx: 19, knobBase: 0x50 },
   ];
-  const MVAVE = { connected: false, devName: "", bank: 0, slot: 0 };
+  const BB_MODELS = {
+    fx:  ["NoiseGate++", "Boost", "Compress", "AIGate MS"],
+    amp: ["1. Twin Clean", "2. Deluxe Clean", "3. AC30 Chime", "4. J120 Clean", "5. Plexi Crunch", "6. JCM800 Drive", "7. JCM900 Lead", "8. JVM HighGain", "9. Mesa LoneStar", "10. Dual Recto", "11. 5150 Lead", "12. Soldano SLO", "13. Engl Powerball", "14. Diezel VH4", "15. Friedman BE", "16. Orange Rocker", "17. Bogner Uberschall", "18. Bass SVT", "19. Bass B7K", "20. Acoustic Pre"],
+    mod: ["Chorus", "Phaser", "Tremolo", "Flanger", "Vibrato", "Univibe", "AutoFilter"],
+    dly: ["Analog", "Duck", "Dtape", "Dual", "Lofi"],
+    rev: ["Room", "Hall", "Swell", "Spring", "Shimmer", "Cloud"],
+    cab: ["1. AC-SeVin 2x10", "2. JVM 1960 4x12", "3. Mesa 4x12 V30", "4. Wangs 1x12", "5. Vox AC30 2x12", "6. HiFi 2x10", "7. Engl 4x12 V30", "8. V30 1x12 MD421", "9. Fender Twin 2x12", "10. Greenback 4x12", "11. Bogner 4x12", "12. Orange 4x12", "13. Recto 1x12", "14. Marshall 2x12", "15. EVH 4x12", "16. Matchless 2x12", "17. Ampeg 8x10", "18. Hartke 4x10", "19. Acoustic Dread", "20. User IR 20"],
+  };
+  const BB_KNOBS = {
+    fx:  [["Gate"], ["Gate", "Gain"], ["Gate", "Sustain", "Attack", "Level"], ["Gate", "Bias"]],
+    amp: ["Gain", "Level", "Bass", "Mid", "Treble"],
+    mod: [["Speed", "Depth", "Mix"], ["Speed", "Depth", "Mix", "Feedback"], ["Speed", "Depth", "Bias"], ["Speed", "Depth", "Res", "Mix"], ["Speed", "Depth"], ["Speed", "Depth", "Mix"], ["Sens", "Depth", "Peak", "Mix", "Feedback"]],
+    dly: [["Time", "Feedback", "Mix", "Phaser", "Pitch"], ["Time", "Feedback", "Mix", "Unpack", "Speed", "Depth"], ["Time", "Feedback", "Mix", "Grit", "Speed", "Depth"], ["Time", "Feedback", "Mix", "T-Mode", "Speed", "Depth"], ["Time", "Feedback", "Mix", "Grit", "Speed", "Depth"]],
+    rev: [["Decay", "Mix", "High Pass", "Low Pass", "Depth"], ["Decay", "Mix", "High Pass", "Low Pass", "Depth"], ["Decay", "Mix", "High Pass", "Low Pass", "Rise-T"], ["Decay", "Mix", "High Pass", "Low Pass", "Combs"], ["Decay", "Mix", "Tone", "Pitch", "Amount"], ["Decay", "Mix", "High Pass", "Low Pass", "Diffusion"]],
+    cab: ["Level", "Low Cut", "High Cut"],
+  };
+
+  // Tank-G / Tank-B 21-byte preset architecture (verified from M-EFCS + tankg-control-center)
+  const TG_AMPS = ["0. J120 Clean", "1. J900 Clean", "2. Vave TS OD", "3. RAT Fuzz/OD", "4. Vave HTS Lead", "5. Vave DS Metal", "6. MS Guv'nor", "7. J900 Heavy", "8. MS Bluesbreaker"];
+  const TB_AMPS = ["0. Clean Studio", "1. Vintage Tube", "2. SVT Classic", "3. Modern Punch", "4. Warm Jazz", "5. Drive B7K", "6. Overdrive Bass", "7. Slap HiFi", "8. Fuzz Bass"];
+  const TG_CABS = ["0. Sin CAB (Directo)", "1. AC-SeVin 2x10", "2. JVM 4x12 (SM57)", "3. MESA 4x12", "4. WANGS 1x12", "5. VOX AC30 2x12", "6. HiFi Yamaha 2x10", "7. ENGL 4x12 (V30)", "8. V30 1x12 (MD421)"];
+  const TG_LED_COLORS = [
+    { name: "Azul", r: 0, g: 160, b: 255 },
+    { name: "Cian", r: 0, g: 240, b: 220 },
+    { name: "Verde", r: 30, g: 220, b: 90 },
+    { name: "Amarillo", r: 255, g: 210, b: 0 },
+    { name: "Naranja", r: 255, g: 110, b: 0 },
+    { name: "Rojo", r: 255, g: 25, b: 35 },
+    { name: "Violeta", r: 175, g: 60, b: 255 },
+    { name: "Blanco", r: 255, g: 255, b: 255 },
+  ];
+  const TG_FACTORY_NAMES = ["Limpio cristalino","Lead suave","Metal con gate","Distorsión eco","Limpio oscuro","Limpio sala","Overdrive TS","Crunch británico","Limpio chorus","RAT grueso","Rock chorus","Hard rock","Limpio phaser","Ambiente nube","Blues saturado","Fuzz espacial","Crunch Vox","Limpio Mesa","Trémolo vintage","Phaser 70s","Directo","Drive suave","Metal brillante","Metal con eco","Limpio spring","Blues medios","Crunch Guv'nor","Lead Guv'nor","Limpio Hi-Fi","Trémolo sat.","Bluesbreaker","Lead británico","Limpio brillante","RAT al máx.","Crunch spring","Solo con eco"];
+
+  function makeDefaultBbState() {
+    const knobs = {};
+    for (let a = 0x14; a <= 0x5A; a += 2) knobs[a] = 50;
+    knobs[0x20] = 45; knobs[0x22] = 75; knobs[0x24] = 55; knobs[0x26] = 55; knobs[0x28] = 60;
+    knobs[0x50] = 80; knobs[0x52] = 15; knobs[0x54] = 85;
+    return {
+      patchVol: 75,
+      chain: [0, 1, 2, 3, 4, 5],
+      states: [true, true, false, true, true, true],
+      models: [0, 2, 0, 2, 5, 4],
+      knobs,
+      raw92: null,
+      selectedBlk: 1,
+    };
+  }
+  function makeDefaultTgBank() {
+    // 36 presets × 21 bytes default playable worship/rock bank
+    return Array.from({ length: 36 }, (_, idx) => {
+      const rec = new Uint8Array([1, 0, idx % 2 === 1 ? 1 : 0, 1, 12, idx % 9, 48, 66, 60, 62, 92, 20, 35, 25, 55, 42, 36, (idx % 8) + 1, 0, 160, 255]);
+      return rec;
+    });
+  }
+
+  const MVAVE = {
+    connected: false,       // USB-MIDI connected
+    bleConnected: false,    // Bluetooth LE connected
+    bleMode: "none",        // "ae40" | "midi" | "none"
+    bleScanning: false,
+    bleAddress: "",
+    devName: "",
+    bank: 0,
+    slot: 0,
+    tab: "presets",
+    bleDevices: new Map(),  // address -> {name, address, rssi, bonded, detectedModel, isMvave, hasAe40, hasMidi}
+    bb: makeDefaultBbState(),
+    tgBank: makeDefaultTgBank(),
+    tgDirty: false,
+    bleBuf: [],
+    bleWaiters: [],
+    knobTimers: {},
+  };
+
+  /* ---------- UNIFIED M-VAVE BLE FRAMING (00 59 PROTOCOL FOR BLACKBOX & TANK-G/B) ---------- */
+  function mvHexToBytes(h) {
+    const clean = String(h || "").replace(/[^0-9a-fA-F]/g, "");
+    const out = [];
+    for (let i = 0; i + 1 < clean.length; i += 2) out.push(parseInt(clean.slice(i, i + 2), 16));
+    return out;
+  }
+  function mvBytesToHex(arr) {
+    return Array.from(arr, (b) => (b & 0xFF).toString(16).padStart(2, "0")).join("");
+  }
+  function mvLe32(v) {
+    return [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF];
+  }
+  function mvBleFrame(cmd, space, addr, len, data = [], mem = 4) {
+    const f1 = mvLe32(((addr & 0xFFFFFF) << 8) | (mem & 0xFF));
+    const f2 = mvLe32(((len & 0xFFFFFF) << 8) | ((space & 0x0F) << 4));
+    const payload = [...f1, ...f2, ...data];
+    let sum = 0;
+    for (let i = 0; i < payload.length; i++) sum += payload[i];
+    const ck = (0xFF - (sum & 0xFF)) & 0xFF;
+    return [0x00, 0x59, cmd & 0xFF, payload.length & 0xFF, (payload.length >>> 8) & 0xFF, 0x00, ...payload, ck];
+  }
+  function mvBlePushBytes(bytes) {
+    MVAVE.bleBuf.push(...bytes);
+    const out = [];
+    for (;;) {
+      let start = -1;
+      for (let i = 0; i < MVAVE.bleBuf.length - 1; i++) {
+        if (MVAVE.bleBuf[i] === 0x00 && MVAVE.bleBuf[i + 1] === 0x59) { start = i; break; }
+      }
+      if (start < 0) { MVAVE.bleBuf = MVAVE.bleBuf.slice(-1); return out; }
+      if (start > 0) MVAVE.bleBuf = MVAVE.bleBuf.slice(start);
+      if (MVAVE.bleBuf.length < 6) return out;
+      const plen = MVAVE.bleBuf[3] | (MVAVE.bleBuf[4] << 8);
+      const total = 6 + plen + 1;
+      if (total > 4096) { MVAVE.bleBuf = MVAVE.bleBuf.slice(2); continue; }
+      if (MVAVE.bleBuf.length < total) return out;
+      const frame = MVAVE.bleBuf.slice(0, total);
+      MVAVE.bleBuf = MVAVE.bleBuf.slice(total);
+      const payload = frame.slice(6, -1);
+      let sum = 0;
+      for (let i = 0; i < payload.length; i++) sum += payload[i];
+      const expectedCk = (0xFF - (sum & 0xFF)) & 0xFF;
+      if (expectedCk === frame[total - 1]) {
+        out.push({ cmd: frame[2], payload, raw: frame });
+      }
+    }
+  }
+  function mvBleSendFrame(frameBytes) {
+    if (!HAS_ANDROID || typeof ANDROID.bleWriteHex !== "function" || !MVAVE.bleConnected || MVAVE.bleMode !== "ae40") return false;
+    return !!ANDROID.bleWriteHex(mvBytesToHex(frameBytes));
+  }
+  function mvBleTransact(frameBytes, acceptFn, timeoutMs = 2400) {
+    return new Promise((resolve) => {
+      const waiter = { accept: acceptFn, resolve };
+      MVAVE.bleWaiters.push(waiter);
+      const tmr = setTimeout(() => {
+        const idx = MVAVE.bleWaiters.indexOf(waiter);
+        if (idx >= 0) { MVAVE.bleWaiters.splice(idx, 1); resolve(null); }
+      }, timeoutMs);
+      waiter.timer = tmr;
+      if (!mvBleSendFrame(frameBytes)) {
+        clearTimeout(tmr);
+        const idx = MVAVE.bleWaiters.indexOf(waiter);
+        if (idx >= 0) MVAVE.bleWaiters.splice(idx, 1);
+        resolve(null);
+      }
+    });
+  }
+  async function mvBleRead(space, addr, len, retries = 3, mem = 4) {
+    const frame = mvBleFrame(0x23, space, addr, len, [], mem);
+    const echo = frame.slice(6, 14);
+    for (let r = 0; r < retries; r++) {
+      const data = await mvBleTransact(frame, (f) => {
+        if (f.cmd === 0x23 && f.payload.length >= 8 + len && echo.every((b, j) => f.payload[j] === b)) {
+          return f.payload.slice(8, 8 + len);
+        }
+        return null;
+      }, 1700);
+      if (data) return data;
+    }
+    return null;
+  }
+  async function mvBleWrite(space, addr, data, mem = 4, waitAck = true) {
+    const frame = mvBleFrame(0x22, space, addr, data.length, data, mem);
+    if (!waitAck) return mvBleSendFrame(frame);
+    const ok = await mvBleTransact(frame, (f) => (f.cmd === 0x00 && f.payload.length >= 1 && f.payload[0] === 0x00 ? true : null), 1600);
+    return !!ok;
+  }
+
+  /* ---------- BLACKBOX / TANK-MINI LIVE PROTOCOL OPS ---------- */
+  function bbDecodeDump92(d92) {
+    if (!d92 || d92.length < 92) return;
+    const bb = MVAVE.bb;
+    bb.raw92 = Array.from(d92.slice(0, 92));
+    bb.patchVol = Math.max(0, Math.min(100, d92[0] | (d92[1] << 8)));
+    const ch = d92.slice(2, 8);
+    if (new Set(ch).size === 6 && ch.every((x) => x >= 0 && x <= 5)) bb.chain = Array.from(ch);
+    for (let i = 0; i < 6; i++) bb.states[i] = d92[8 + i] !== 0;
+    for (let i = 0; i < 6; i++) bb.models[i] = d92[14 + i] || 0;
+    // Knobs: 6 blocks × 6 16-bit LE values starting at dump index 20 (Write Addr = dumpIdx + 2? No, dumpIdx 0x14=20 -> WriteAddr 0x14!)
+    for (let a = 0x14; a <= 0x5A; a += 2) {
+      if (a + 1 < d92.length) {
+        bb.knobs[a] = Math.max(0, Math.min(100, d92[a] | (d92[a + 1] << 8)));
+      }
+    }
+  }
+  function bbEncodeDump92() {
+    const bb = MVAVE.bb;
+    const d = bb.raw92 ? Array.from(bb.raw92) : new Array(92).fill(0);
+    d[0] = bb.patchVol & 0xFF; d[1] = (bb.patchVol >>> 8) & 0xFF;
+    for (let i = 0; i < 6; i++) d[2 + i] = bb.chain[i] ?? i;
+    for (let i = 0; i < 6; i++) d[8 + i] = bb.states[i] ? 1 : 0;
+    for (let i = 0; i < 6; i++) d[14 + i] = bb.models[i] || 0;
+    for (let a = 0x14; a <= 0x5A; a += 2) {
+      const v = Math.max(0, Math.min(100, Math.round(bb.knobs[a] ?? 50)));
+      d[a] = v & 0xFF; d[a + 1] = (v >>> 8) & 0xFF;
+    }
+    return d;
+  }
+  async function bbReadLiveRam(silent = false) {
+    if (!MVAVE.bleConnected || MVAVE.bleMode !== "ae40") {
+      if (!silent) toast("Conectá tu pedal M-VAVE por Bluetooth primero", true);
+      return false;
+    }
+    const d92 = await mvBleRead(0x01, 0x00, 0x5C, 3, 4);
+    if (!d92) {
+      if (!silent) toast("El pedal no devolvió el estado RAM (verificá el modelo)", true);
+      return false;
+    }
+    bbDecodeDump92(d92);
+    renderMvaveUi();
+    if (!silent) toast("✓ Estado en vivo leído del pedal");
+    return true;
+  }
+  function bbSendLiveParam(addr, bytes) {
+    if (MVAVE.bleConnected && MVAVE.bleMode === "ae40") {
+      mvBleSendFrame(mvBleFrame(0x22, 0x01, addr, bytes.length, bytes, 4));
+    }
+  }
+  async function bbSaveFlash(slot) {
+    if (!MVAVE.bleConnected || MVAVE.bleMode !== "ae40") return toast("Conectá tu pedal por Bluetooth para guardar en Flash", true);
+    const d92 = bbEncodeDump92();
+    toast(`Guardando en Flash (${mvaveSlotLabel(slot)})...`);
+    const ok = await mvBleWrite(0x00, slot * 92, d92, 4, true);
+    await mvBleWrite(0x0F, 0, [], 4, false);
+    toast(ok ? `✓ Preset ${mvaveSlotLabel(slot)} guardado en el pedal` : "Error escribiendo Flash del pedal", !ok);
+  }
+
+  /* ---------- TANK-G / TANK-B LIVE PROTOCOL OPS (758-BYTE BANK / 21-BYTE RECORD) ---------- */
+  async function tgReadFullBank(silent = false) {
+    if (!MVAVE.bleConnected || MVAVE.bleMode !== "ae40") {
+      if (!silent) toast("Conectá tu Tank-G / Tank-B por Bluetooth primero", true);
+      return false;
+    }
+    if (!silent) toast("Leyendo los 36 presets por Bluetooth...");
+    const bytes = [];
+    for (let addr = 0; addr < 758; addr += 200) {
+      const chunkLen = Math.min(200, 758 - addr);
+      const chunk = await mvBleRead(0x00, addr, chunkLen, 3, 4);
+      if (!chunk) {
+        if (!silent) toast("Error leyendo banco Tank-G por Bluetooth", true);
+        return false;
+      }
+      bytes.push(...chunk);
+    }
+    if (bytes[0] !== 0xA5 || bytes[1] !== 0x5A) {
+      if (!silent) toast("Respuesta recibida, pero la firma no coincide con Tank-G (probá modo Blackbox)", true);
+      return false;
+    }
+    for (let s = 0; s < 36; s++) {
+      const off = 2 + s * 21;
+      MVAVE.tgBank[s] = Uint8Array.from(bytes.slice(off, off + 21));
+    }
+    MVAVE.tgDirty = false;
+    renderMvaveUi();
+    if (!silent) toast("✓ 36 presets sincronizados desde el pedal");
+    return true;
+  }
+  async function tgSaveSlot(slot, silent = false) {
+    if (!MVAVE.bleConnected || MVAVE.bleMode !== "ae40") {
+      if (!silent) toast("Conectá tu Tank-G / Tank-B por Bluetooth primero", true);
+      return false;
+    }
+    const rec = Array.from(MVAVE.tgBank[slot] || new Uint8Array(21));
+    const ok1 = await mvBleWrite(0x00, 2 + 21 * slot, rec, 4, true);
+    const ok2 = ok1 ? await mvBleWrite(0x0F, 0, [], 4, true) : false;
+    if (ok1 && ok2) {
+      MVAVE.tgDirty = false;
+      if (!silent) toast(`✓ Preset ${mvaveSlotLabel(slot)} guardado en la pedalera`);
+      return true;
+    }
+    if (!silent) toast("La pedalera no confirmó el guardado", true);
+    return false;
+  }
+
+  /* ---------- UNIFIED PRESET SELECTOR (BLE AE40 + BLE-MIDI + USB-MIDI) ---------- */
+  async function mvSelectPreset(pc, silent = false) {
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
+    const maxSlots = prof.banks * prof.perBank;
+    const slot = Math.max(0, Math.min(maxSlots - 1, Number(pc) || 0));
+    MVAVE.slot = slot;
+    MVAVE.bank = Math.floor(slot / prof.perBank);
+
+    if (MVAVE.bleConnected && MVAVE.bleMode === "ae40") {
+      mvBleSendFrame(mvBleFrame(0x22, 0x0E, slot, 1, [0x01], 4));
+      if (prof.proto === "blackbox") {
+        setTimeout(() => {
+          mvBleSendFrame(mvBleFrame(0x22, 0x0F, 0, 0, [], 4));
+          setTimeout(() => bbReadLiveRam(true), 220);
+        }, 70);
+      }
+    } else if (MVAVE.bleConnected && MVAVE.bleMode === "midi" && HAS_ANDROID && typeof ANDROID.bleSendMidi === "function") {
+      ANDROID.bleSendMidi(0xC0 | ((prefs.mvaveChan || 0) & 0x0F), slot & 0x7F, 0);
+    } else if (MVAVE.connected && HAS_ANDROID && typeof ANDROID.mvaveSendPc === "function") {
+      ANDROID.mvaveSendPc(prefs.mvaveChan || 0, slot);
+    }
+    renderMvaveUi();
+    if (!silent) toast(`M-VAVE → ${mvaveSlotLabel(slot)}`);
+  }
 
   function mvaveSlotLabel(pc) {
-    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.tankg;
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
+    if (prof.proto === "tankg") {
+      const b = Math.floor(pc / 4) + 1;
+      const ch = ["A", "B", "C", "D"][pc % 4] || "A";
+      return `${b}${ch}`;
+    }
+    if (prof.proto === "blackbox") {
+      return `P${String(pc + 1).padStart(2, "0")}`;
+    }
     const b = Math.floor(pc / prof.perBank) + 1;
     const ch = ["A", "B", "C", "D"][pc % prof.perBank] || "A";
     return `${String(b).padStart(2, "0")}-${ch}`;
   }
 
+  function mvSendKnobThrottled(addr, val) {
+    const k = String(addr);
+    clearTimeout(MVAVE.knobTimers[k]);
+    MVAVE.knobTimers[k] = setTimeout(() => {
+      const v = Math.max(0, Math.min(100, Math.round(val)));
+      bbSendLiveParam(addr, [v & 0xFF, (v >>> 8) & 0xFF]);
+    }, 45);
+  }
+
+  function renderMvBleDevices() {
+    const wrap = $("mvBleDevList");
+    if (!wrap) return;
+    const list = Array.from(MVAVE.bleDevices.values()).sort((a, b) => {
+      if (a.address === MVAVE.bleAddress && MVAVE.bleConnected) return -1;
+      if (b.address === MVAVE.bleAddress && MVAVE.bleConnected) return 1;
+      if (a.isMvave !== b.isMvave) return a.isMvave ? -1 : 1;
+      return (b.rssi || -100) - (a.rssi || -100);
+    });
+    if (!list.length) {
+      wrap.innerHTML = `<div class="os-muted" style="font-size:12px;text-align:center;padding:6px 0;">
+        ${MVAVE.bleScanning ? "Escaneando pedales Bluetooth cercanos..." : "Encendé tu pedal M-VAVE y tocá <strong>Buscar</strong> para conectarlo por Bluetooth."}
+      </div>`;
+      return;
+    }
+    const modelLabel = (m) => ({ blackbox: "BLACKBOX", tankg: "TANK-G", tankb: "TANK-B", chocolate: "BLE-MIDI", unknown: "BLE" }[m] || "BLE");
+    wrap.innerHTML = list.map((d) => {
+      const isConn = MVAVE.bleConnected && MVAVE.bleAddress === d.address;
+      const badgeCls = d.detectedModel === "chocolate" || d.hasMidi ? "os-ble-badge midi" : "os-ble-badge";
+      return `
+        <div class="os-ble-dev ${isConn ? "connected" : ""}">
+          <div style="min-width:0;flex:1;">
+            <div class="os-row" style="gap:6px;flex-wrap:wrap;">
+              <strong style="font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(d.name)}</strong>
+              <span class="${badgeCls}">${modelLabel(d.detectedModel)}</span>
+            </div>
+            <div class="os-muted" style="font-size:11px;font-family:var(--mono);">${esc(d.address)}${d.bonded ? " · Vinculado" : ""}${d.rssi ? ` · ${d.rssi} dBm` : ""}</div>
+          </div>
+          <button type="button" class="os-btn os-btn-sm ${isConn ? "os-btn-danger" : "os-btn-primary"}" data-bleconn="${esc(d.address)}" data-blename="${esc(d.name)}" data-blemod="${esc(d.detectedModel)}" style="flex-shrink:0;">
+            ${isConn ? "Salir" : "Conectar"}
+          </button>
+        </div>
+      `;
+    }).join("");
+    wrap.querySelectorAll("[data-bleconn]").forEach((btn) => btn.onclick = () => {
+      haptic();
+      const addr = btn.dataset.bleconn;
+      if (MVAVE.bleConnected && MVAVE.bleAddress === addr) {
+        if (HAS_ANDROID && typeof ANDROID.bleDisconnect === "function") ANDROID.bleDisconnect();
+        return;
+      }
+      const mod = btn.dataset.blemod;
+      if (mod && MVAVE_PROFILES[mod]) {
+        prefs.mvaveModel = mod;
+        applyPrefs();
+      }
+      MVAVE.bleAddress = addr;
+      if (HAS_ANDROID && typeof ANDROID.bleConnect === "function") {
+        ANDROID.bleConnect(addr, btn.dataset.blename || "M-VAVE");
+      } else {
+        toast("Conexión BLE disponible desde el APK de Android", true);
+      }
+    });
+  }
+
+  function renderMvToneEditor() {
+    const wrap = $("mvToneEditorWrap");
+    if (!wrap) return;
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
+
+    // MODE A: BLACKBOX / TANK-MINI / MK-300 LIVE 6-BLOCK CHAIN EDITOR
+    if (prof.proto === "blackbox") {
+      const bb = MVAVE.bb;
+      const selBlk = BB_BLOCKS[bb.selectedBlk] || BB_BLOCKS[1];
+      const mList = BB_MODELS[selBlk.key] || [];
+      const curModel = Math.max(0, Math.min(mList.length - 1, bb.models[selBlk.id] || 0));
+      const knobSpec = BB_KNOBS[selBlk.key];
+      const knobLabels = Array.isArray(knobSpec[0]) ? (knobSpec[curModel] || knobSpec[0]) : knobSpec;
+      const chainPos = bb.chain.indexOf(selBlk.id);
+
+      wrap.innerHTML = `
+        <div class="os-between" style="gap:8px;">
+          <strong style="font-size:14.5px;">Cadena de señal (${mvaveSlotLabel(MVAVE.slot)})</strong>
+          <span class="os-muted" style="font-family:var(--mono);font-size:11.5px;">${MVAVE.bleConnected ? "BLE LIVE" : "VISTA PREVIA"}</span>
+        </div>
+
+        <div class="os-mv-knob-card">
+          <div class="os-between">
+            <span style="font-size:12.5px;font-weight:700;">Volumen Maestro del Preset</span>
+            <strong id="bbMasterVal" style="font-family:var(--mono);font-size:12.5px;color:var(--accent);">${bb.patchVol}%</strong>
+          </div>
+          <input type="range" class="os-slider" id="bbMasterSlider" min="0" max="100" value="${bb.patchVol}">
+        </div>
+
+        <div class="os-mv-chain" id="bbChainGrid">
+          ${bb.chain.map((blkId, pos) => {
+            const blk = BB_BLOCKS[blkId] || BB_BLOCKS[0];
+            const isOn = !!bb.states[blk.id];
+            const isSel = bb.selectedBlk === blk.id;
+            const modName = (BB_MODELS[blk.key] || [])[bb.models[blk.id] || 0] || "";
+            return `
+              <button type="button" class="os-mv-blk ${isOn ? "on" : ""} ${isSel ? "selected" : ""}" data-bbblk="${blk.id}">
+                <span class="os-mv-fx-led"></span>
+                <span class="os-mv-blk-name">${pos + 1}. ${blk.label}</span>
+                <span class="os-mv-blk-sub">${esc(modName.replace(/^\d+\.\s*/, ""))}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;flex-direction:column;gap:10px;">
+          <div class="os-between" style="gap:8px;flex-wrap:wrap;">
+            <div class="os-row" style="gap:8px;">
+              <strong style="font-size:15px;">Bloque ${selBlk.label}</strong>
+              <button type="button" class="os-switch ${bb.states[selBlk.id] ? "on" : ""}" id="bbBlkToggle" aria-label="Activar bloque"></button>
+            </div>
+            <div class="os-row" style="gap:5px;">
+              <button type="button" class="os-btn os-btn-sm" id="bbMoveLeft" ${chainPos <= 0 ? "disabled style='opacity:0.4;'" : ""}>◀ Mover</button>
+              <button type="button" class="os-btn os-btn-sm" id="bbMoveRight" ${chainPos >= 5 ? "disabled style='opacity:0.4;'" : ""}>Mover ▶</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="os-muted" style="font-size:11.5px;">Modelo de ${selBlk.label}</label>
+            <select class="os-select" id="bbModelSel" style="margin-top:4px;">
+              ${mList.map((nm, idx) => `<option value="${idx}" ${idx === curModel ? "selected" : ""}>${esc(nm)}</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="os-mv-knob-grid">
+            ${knobLabels.map((kl, idx) => {
+              const addr = selBlk.knobBase + idx * 2;
+              const val = bb.knobs[addr] ?? 50;
+              return `
+                <div class="os-mv-knob-card">
+                  <div class="os-between">
+                    <span style="font-size:12.5px;font-weight:700;">${esc(kl)}</span>
+                    <strong data-bbkval="${addr}" style="font-family:var(--mono);font-size:12.5px;color:var(--accent);">${val}</strong>
+                  </div>
+                  <input type="range" class="os-slider" data-bbknob="${addr}" min="0" max="100" value="${val}">
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+
+      wrap.querySelector("#bbMasterSlider")?.addEventListener("input", (e) => {
+        bb.patchVol = Number(e.target.value);
+        const vEl = wrap.querySelector("#bbMasterVal");
+        if (vEl) vEl.textContent = `${bb.patchVol}%`;
+        mvSendKnobThrottled(0x00, bb.patchVol);
+      });
+      wrap.querySelectorAll("[data-bbblk]").forEach((b) => b.onclick = () => {
+        haptic();
+        bb.selectedBlk = Number(b.dataset.bbblk);
+        renderMvToneEditor();
+      });
+      wrap.querySelector("#bbBlkToggle")?.addEventListener("click", () => {
+        haptic();
+        bb.states[selBlk.id] = !bb.states[selBlk.id];
+        bbSendLiveParam(selBlk.stateAddr, [bb.states[selBlk.id] ? 1 : 0]);
+        renderMvToneEditor();
+      });
+      wrap.querySelector("#bbModelSel")?.addEventListener("change", (e) => {
+        const m = Number(e.target.value) || 0;
+        bb.models[selBlk.id] = m;
+        bbSendLiveParam(selBlk.modelAddr, [m & 0xFF]);
+        renderMvToneEditor();
+      });
+      const moveChain = (delta) => {
+        const i = bb.chain.indexOf(selBlk.id);
+        const j = i + delta;
+        if (i < 0 || j < 0 || j >= 6) return;
+        const tmp = bb.chain[i]; bb.chain[i] = bb.chain[j]; bb.chain[j] = tmp;
+        bbSendLiveParam(0x02, bb.chain);
+        haptic();
+        renderMvToneEditor();
+      };
+      wrap.querySelector("#bbMoveLeft")?.addEventListener("click", () => moveChain(-1));
+      wrap.querySelector("#bbMoveRight")?.addEventListener("click", () => moveChain(1));
+      wrap.querySelectorAll("[data-bbknob]").forEach((sl) => sl.addEventListener("input", (e) => {
+        const addr = Number(sl.dataset.bbknob);
+        const val = Number(e.target.value);
+        bb.knobs[addr] = val;
+        const lbl = wrap.querySelector(`[data-bbkval="${addr}"]`);
+        if (lbl) lbl.textContent = String(val);
+        mvSendKnobThrottled(addr, val);
+      }));
+      return;
+    }
+
+    // MODE B: TANK-G / TANK-B COMPLETE 21-BYTE PRESET EDITOR
+    if (prof.proto === "tankg") {
+      const slot = Math.max(0, Math.min(35, MVAVE.slot));
+      const rec = MVAVE.tgBank[slot] || new Uint8Array(21);
+      const isBass = prefs.mvaveModel === "tankb";
+      const ampNames = isBass ? TB_AMPS : TG_AMPS;
+      const modType = rec[11] < 43 ? "Chorus" : (rec[11] < 85 ? "Phaser" : "Tremolo");
+      const dlyType = rec[13] < 43 ? "Analog" : (rec[13] < 85 ? "Tape" : "Dual");
+      const rvbType = rec[15] < 43 ? "Room" : (rec[15] < 85 ? "Spring" : "Cloud");
+
+      const sliderHtml = (idx, label, max = 127, extra = "") => `
+        <div class="os-mv-knob-card">
+          <div class="os-between">
+            <span style="font-size:12.5px;font-weight:700;">${label}${extra ? ` <span class="os-muted">(${extra})</span>` : ""}</span>
+            <strong data-tgval="${idx}" style="font-family:var(--mono);font-size:12.5px;color:var(--accent);">${rec[idx]}</strong>
+          </div>
+          <input type="range" class="os-slider" data-tgbyte="${idx}" min="0" max="${max}" value="${rec[idx]}">
+        </div>
+      `;
+
+      wrap.innerHTML = `
+        <div class="os-between" style="gap:8px;">
+          <strong style="font-size:14.5px;">Preset ${mvaveSlotLabel(slot)} · ${esc(TG_FACTORY_NAMES[slot] || "Usuario")}</strong>
+          <span class="os-muted" style="font-family:var(--mono);font-size:11px;color:${MVAVE.tgDirty ? "var(--amber)" : "var(--ok)"};">${MVAVE.tgDirty ? "SIN GUARDAR" : "SINCRONIZADO"}</span>
+        </div>
+
+        <div class="os-mv-grid">
+          ${[["AMP", 0], ["MOD", 1], ["DELAY", 2], ["REVERB", 3]].map(([lbl, bi]) => `
+            <button type="button" class="os-mv-fx ${rec[bi] ? "on" : ""}" data-tgtog="${bi}">
+              <span class="os-mv-fx-led"></span>
+              <span>${lbl}</span>
+            </button>
+          `).join("")}
+        </div>
+
+        <div class="os-row" style="gap:8px;">
+          <div style="flex:1;min-width:0;">
+            <label class="os-muted" style="font-size:11.5px;">Amplificador (AMP)</label>
+            <select class="os-select" id="tgAmpSel" style="margin-top:4px;">
+              ${ampNames.map((n, i) => `<option value="${i}" ${rec[5] === i ? "selected" : ""}>${esc(n)}</option>`).join("")}
+            </select>
+          </div>
+          <div style="flex:1;min-width:0;">
+            <label class="os-muted" style="font-size:11.5px;">Gabinete (IR CAB)</label>
+            <select class="os-select" id="tgCabSel" style="margin-top:4px;">
+              ${TG_CABS.map((n, i) => `<option value="${i}" ${rec[17] === i ? "selected" : ""}>${esc(n)}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+
+        <div class="os-mv-knob-grid">
+          ${sliderHtml(4, "Noise Gate")}
+          ${sliderHtml(6, "Gain")}
+          ${sliderHtml(9, "Bass")}
+          ${sliderHtml(8, "Middle")}
+          ${sliderHtml(7, "Treble")}
+          ${sliderHtml(10, "Volume")}
+          ${sliderHtml(11, "Mod FX", 127, modType)}
+          ${sliderHtml(12, "Mod Speed")}
+          ${sliderHtml(13, "Delay Mix", 127, dlyType)}
+          ${sliderHtml(14, "Delay Time")}
+          ${sliderHtml(15, "Reverb Decay", 127, rvbType)}
+          ${sliderHtml(16, "Reverb Mix")}
+        </div>
+
+        <div>
+          <label class="os-muted" style="font-size:11.5px;display:block;margin-bottom:6px;">Color LED del Footswitch</label>
+          <div class="os-mv-led-row">
+            ${TG_LED_COLORS.map((c, idx) => {
+              const active = Math.abs(rec[18] - c.r) < 35 && Math.abs(rec[19] - c.g) < 35 && Math.abs(rec[20] - c.b) < 35;
+              return `<button type="button" class="os-mv-led-swatch ${active ? "active" : ""}" data-tgled="${idx}" style="background:rgb(${c.r},${c.g},${c.b});color:rgb(${c.r},${c.g},${c.b});" title="${c.name}"></button>`;
+            }).join("")}
+          </div>
+        </div>
+
+        <button type="button" class="os-btn os-btn-primary" id="tgBtnApplySave" style="width:100%;height:44px;">
+          Aplicar y guardar ${mvaveSlotLabel(slot)} en el pedal
+        </button>
+      `;
+
+      wrap.querySelectorAll("[data-tgtog]").forEach((b) => b.onclick = () => {
+        const bi = Number(b.dataset.tgtog);
+        rec[bi] = rec[bi] ? 0 : 1;
+        MVAVE.tgDirty = true;
+        haptic();
+        renderMvToneEditor();
+      });
+      wrap.querySelector("#tgAmpSel")?.addEventListener("change", (e) => { rec[5] = Number(e.target.value) || 0; MVAVE.tgDirty = true; });
+      wrap.querySelector("#tgCabSel")?.addEventListener("change", (e) => { rec[17] = Number(e.target.value) || 0; MVAVE.tgDirty = true; });
+      wrap.querySelectorAll("[data-tgbyte]").forEach((sl) => sl.addEventListener("input", (e) => {
+        const idx = Number(sl.dataset.tgbyte);
+        rec[idx] = Number(e.target.value);
+        MVAVE.tgDirty = true;
+        const vEl = wrap.querySelector(`[data-tgval="${idx}"]`);
+        if (vEl) vEl.textContent = String(rec[idx]);
+      }));
+      wrap.querySelectorAll("[data-tgled]").forEach((b) => b.onclick = () => {
+        const c = TG_LED_COLORS[Number(b.dataset.tgled)];
+        if (!c) return;
+        rec[18] = c.r; rec[19] = c.g; rec[20] = c.b;
+        MVAVE.tgDirty = true;
+        haptic();
+        renderMvToneEditor();
+      });
+      wrap.querySelector("#tgBtnApplySave")?.addEventListener("click", () => tgSaveSlot(slot));
+      return;
+    }
+
+    // MODE C: CHOCOLATE / BLE-MIDI
+    wrap.innerHTML = `
+      <div class="os-empty" style="padding:18px 8px;">
+        <strong>M-VAVE Chocolate / Footswitch BLE-MIDI</strong>
+        <p>Este controlador envía señales inalámbricas BLE-MIDI para controlar Live Stage con los pies (cambiar canciones, auto-scroll y pads). Abrí la pestaña <strong>Footswitch</strong> para ver los comandos recibidos en vivo.</p>
+      </div>
+    `;
+  }
+
   function renderMvaveUi() {
-    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.tankg;
-    $("mvModelSel").value = prefs.mvaveModel || "tankg";
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
+    if ($("mvModelSel")) $("mvModelSel").value = prefs.mvaveModel || "blackbox";
     const cSel = $("mvChanSel");
-    if (!cSel.options.length) {
+    if (cSel && !cSel.options.length) {
       cSel.innerHTML = Array.from({ length: 16 }, (_, i) => `<option value="${i}">Ch ${i + 1}</option>`).join("");
     }
-    cSel.value = String(prefs.mvaveChan || 0);
-    $("mvConnStatus").textContent = MVAVE.connected ? `Conectado: ${MVAVE.devName}` : "Desconectado · Conectá por USB-C OTG";
-    $("mvBtnConnect").textContent = MVAVE.connected ? "Desconectar" : "Conectar USB";
-    if ($("homeMvaveSub")) $("homeMvaveSub").textContent = MVAVE.connected ? `Conectado: ${MVAVE.devName} · ${mvaveSlotLabel(MVAVE.slot)}` : "Tank-G · Blackbox · Chocolate · USB-MIDI";
+    if (cSel) cSel.value = String(prefs.mvaveChan || 0);
+
+    const anyConn = MVAVE.bleConnected || MVAVE.connected;
+    const connLbl = MVAVE.bleConnected
+      ? `Bluetooth: ${MVAVE.devName} (${MVAVE.bleMode === "ae40" ? "BLE Live" : "BLE-MIDI"})`
+      : (MVAVE.connected ? `USB-MIDI: ${MVAVE.devName}` : "Desconectado · BLE / USB");
+    $("mvConnStatus").textContent = connLbl;
+    $("mvBtnBleLbl").textContent = MVAVE.bleConnected ? "BLE ON" : (MVAVE.bleScanning ? "Buscando..." : "Bluetooth");
+    $("mvBleScanToggle").textContent = MVAVE.bleScanning ? "Detener" : "Buscar";
+    $("mvBtnConnect").textContent = MVAVE.connected ? "USB ON" : "USB";
+    if ($("homeMvaveSub")) {
+      $("homeMvaveSub").textContent = anyConn
+        ? `${connLbl} · ${mvaveSlotLabel(MVAVE.slot)}`
+        : "Tank-G · Tank-B · Blackbox · Chocolate · Bluetooth BLE";
+    }
+
+    $("mvTabs").querySelectorAll("[data-mvt]").forEach((b) => b.classList.toggle("active", b.dataset.mvt === MVAVE.tab));
+    ["presets", "tone", "foot"].forEach((t) => $(`mvPane-${t}`)?.classList.toggle("hidden", MVAVE.tab !== t));
+    $("mvSyncRow")?.classList.toggle("hidden", prof.proto === "midi");
 
     MVAVE.bank = Math.max(0, Math.min(prof.banks - 1, MVAVE.bank));
     $("mvBankLbl").textContent = `B${String(MVAVE.bank + 1).padStart(2, "0")}`;
-    $("mvActivePresetLbl").textContent = `Preset: ${mvaveSlotLabel(MVAVE.slot)} (PC #${MVAVE.slot})`;
+    const activeExtra = prof.proto === "tankg" && TG_FACTORY_NAMES[MVAVE.slot] ? ` · ${TG_FACTORY_NAMES[MVAVE.slot]}` : "";
+    $("mvActivePresetLbl").textContent = `Preset: ${mvaveSlotLabel(MVAVE.slot)}${activeExtra}`;
 
     const sGrid = $("mvSlotGrid");
     sGrid.style.gridTemplateColumns = `repeat(${prof.perBank}, minmax(0, 1fr))`;
     sGrid.innerHTML = Array.from({ length: prof.perBank }, (_, i) => {
       const pc = MVAVE.bank * prof.perBank + i;
       const lbl = mvaveSlotLabel(pc);
-      return `<button type="button" class="os-mv-slot ${MVAVE.slot === pc ? "active" : ""}" data-mvpc="${pc}"><span>${lbl}</span><span class="os-muted" style="font-size:10px;">PC ${pc}</span></button>`;
+      const sub = prof.proto === "tankg" ? (TG_FACTORY_NAMES[pc] || `Slot ${pc + 1}`).slice(0, 11) : `PC ${pc}`;
+      return `<button type="button" class="os-mv-slot ${MVAVE.slot === pc ? "active" : ""}" data-mvpc="${pc}"><span>${lbl}</span><span class="os-muted" style="font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92%;">${esc(sub)}</span></button>`;
     }).join("");
     sGrid.querySelectorAll("[data-mvpc]").forEach((b) => b.onclick = () => {
       haptic();
-      const pc = Number(b.dataset.mvpc);
-      MVAVE.slot = pc;
-      if (HAS_ANDROID && typeof ANDROID.mvaveSendPc === "function" && MVAVE.connected) {
-        ANDROID.mvaveSendPc(prefs.mvaveChan || 0, pc);
-      }
-      renderMvaveUi();
-      toast(`M-VAVE → ${mvaveSlotLabel(pc)} (PC #${pc})`);
+      mvSelectPreset(Number(b.dataset.mvpc), false);
     });
 
-    const fGrid = $("mvFxGrid");
-    fGrid.innerHTML = MVAVE_FX.map((fx, idx) => `
-      <button type="button" class="os-mv-fx ${fx.on ? "on" : ""}" data-mvfx="${idx}">
-        <span class="os-mv-fx-led"></span>
-        <span>${fx.label}</span>
-        <span class="os-muted" style="font-size:9.5px;">CC ${fx.cc}</span>
-      </button>
-    `).join("");
-    fGrid.querySelectorAll("[data-mvfx]").forEach((b) => b.onclick = () => {
-      haptic();
-      const fx = MVAVE_FX[Number(b.dataset.mvfx)];
-      fx.on = !fx.on;
-      if (HAS_ANDROID && typeof ANDROID.mvaveSendCc === "function" && MVAVE.connected) {
-        ANDROID.mvaveSendCc(prefs.mvaveChan || 0, fx.cc, fx.on ? 127 : 0);
-      }
-      renderMvaveUi();
-    });
+    renderMvBleDevices();
+    if (MVAVE.tab === "tone") renderMvToneEditor();
   }
 
-  function openMvaveOverlay() { renderMvaveUi(); $("ovMvaveRig").classList.remove("hidden"); }
+  function startMvBleScan() {
+    if (!HAS_ANDROID || typeof ANDROID.bleStartScan !== "function") {
+      return toast("El escáner Bluetooth nativo funciona desde el APK de Android");
+    }
+    if (MVAVE.bleScanning) {
+      ANDROID.bleStopScan();
+      MVAVE.bleScanning = false;
+      renderMvaveUi();
+      return;
+    }
+    MVAVE.bleDevices.clear();
+    // Seed bonded devices immediately
+    try {
+      const bonded = JSON.parse(ANDROID.bleBondedList() || "[]");
+      bonded.forEach((d) => { if (d?.address && d.isMvave) MVAVE.bleDevices.set(d.address, d); });
+    } catch {}
+    const res = ANDROID.bleStartScan();
+    if (res === "BT_OFF") return toast("Activá el Bluetooth del teléfono para buscar pedales M-VAVE", true);
+    if (res === "NO_BLUETOOTH" || res === "NO_SCANNER") return toast("Este dispositivo no soporta Bluetooth LE", true);
+    MVAVE.bleScanning = true;
+    renderMvaveUi();
+    if (res === "REQUESTING_PERM") toast("Aceptá el permiso de Bluetooth para escanear pedales M-VAVE");
+  }
+
+  function openMvaveOverlay() {
+    renderMvaveUi();
+    $("ovMvaveRig").classList.remove("hidden");
+    // Auto-load bonded M-VAVE devices if permissions already granted
+    if (HAS_ANDROID && typeof ANDROID.bleHasPermissions === "function" && ANDROID.bleHasPermissions() && !MVAVE.bleDevices.size) {
+      try {
+        const bonded = JSON.parse(ANDROID.bleBondedList() || "[]");
+        bonded.forEach((d) => { if (d?.address && d.isMvave) MVAVE.bleDevices.set(d.address, d); });
+        renderMvBleDevices();
+      } catch {}
+    }
+  }
   $("homeMvaveCard").addEventListener("click", openMvaveOverlay);
   $("cnBtnOpenMvave").addEventListener("click", () => { $("ovConnections").classList.add("hidden"); openMvaveOverlay(); });
-  $("mvBtnBack").addEventListener("click", () => $("ovMvaveRig").classList.add("hidden"));
+  $("mvBtnBack").addEventListener("click", () => {
+    if (MVAVE.bleScanning && HAS_ANDROID && typeof ANDROID.bleStopScan === "function") ANDROID.bleStopScan();
+    $("ovMvaveRig").classList.add("hidden");
+  });
+  $("mvBtnBleScan").addEventListener("click", () => { haptic(); startMvBleScan(); });
+  $("mvBleScanToggle").addEventListener("click", () => { haptic(); startMvBleScan(); });
+  $("mvTabs").querySelectorAll("[data-mvt]").forEach((b) => b.onclick = () => {
+    MVAVE.tab = b.dataset.mvt;
+    haptic();
+    renderMvaveUi();
+  });
   $("mvModelSel").addEventListener("change", (e) => { prefs.mvaveModel = e.target.value; MVAVE.bank = 0; applyPrefs(); renderMvaveUi(); });
   $("mvChanSel").addEventListener("change", (e) => { prefs.mvaveChan = Number(e.target.value) || 0; applyPrefs(); });
   $("mvBankPrev").addEventListener("click", () => { MVAVE.bank = Math.max(0, MVAVE.bank - 1); haptic(); renderMvaveUi(); });
   $("mvBankNext").addEventListener("click", () => { MVAVE.bank++; haptic(); renderMvaveUi(); });
+  $("mvBtnReadPedal").addEventListener("click", () => {
+    haptic();
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
+    if (prof.proto === "tankg") tgReadFullBank(false);
+    else bbReadLiveRam(false);
+  });
+  $("mvBtnSaveFlash").addEventListener("click", () => {
+    haptic();
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
+    if (prof.proto === "tankg") tgSaveSlot(MVAVE.slot, false);
+    else bbSaveFlash(MVAVE.slot);
+  });
   $("mvVolSlider").addEventListener("input", (e) => {
     const v = Number(e.target.value);
     $("mvVolVal").textContent = String(v);
-    if (HAS_ANDROID && typeof ANDROID.mvaveSendCc === "function" && MVAVE.connected) ANDROID.mvaveSendCc(prefs.mvaveChan || 0, 7, v);
+    if (MVAVE.bleConnected && MVAVE.bleMode === "midi" && HAS_ANDROID && typeof ANDROID.bleSendMidi === "function") {
+      ANDROID.bleSendMidi(0xB0 | ((prefs.mvaveChan || 0) & 0x0F), 7, v);
+    } else if (HAS_ANDROID && typeof ANDROID.mvaveSendCc === "function" && MVAVE.connected) {
+      ANDROID.mvaveSendCc(prefs.mvaveChan || 0, 7, v);
+    }
   });
   $("mvBtnTap").addEventListener("click", () => {
     haptic();
-    if (HAS_ANDROID && typeof ANDROID.mvaveSendCc === "function" && MVAVE.connected) ANDROID.mvaveSendCc(prefs.mvaveChan || 0, 64, 127);
+    if (MVAVE.bleConnected && MVAVE.bleMode === "midi" && HAS_ANDROID) ANDROID.bleSendMidi(0xB0 | ((prefs.mvaveChan || 0) & 0x0F), 64, 127);
+    else if (HAS_ANDROID && typeof ANDROID.mvaveSendCc === "function" && MVAVE.connected) ANDROID.mvaveSendCc(prefs.mvaveChan || 0, 64, 127);
     toast("Tap Tempo enviado (CC 64)");
   });
   $("mvBtnTunerCc").addEventListener("click", () => {
     haptic();
-    if (HAS_ANDROID && typeof ANDROID.mvaveSendCc === "function" && MVAVE.connected) ANDROID.mvaveSendCc(prefs.mvaveChan || 0, 68, 127);
+    if (MVAVE.bleConnected && MVAVE.bleMode === "midi" && HAS_ANDROID) ANDROID.bleSendMidi(0xB0 | ((prefs.mvaveChan || 0) & 0x0F), 68, 127);
+    else if (HAS_ANDROID && typeof ANDROID.mvaveSendCc === "function" && MVAVE.connected) ANDROID.mvaveSendCc(prefs.mvaveChan || 0, 68, 127);
     toast("Toggle afinador enviado (CC 68)");
   });
   $("swMvaveFootswitch").addEventListener("click", () => { prefs.mvaveFootswitch = !prefs.mvaveFootswitch; applyPrefs(); });
@@ -3861,7 +4577,7 @@
     prefs.mvaveEnabled = !prefs.mvaveEnabled;
     applyPrefs();
     renderHome();
-    toast(prefs.mvaveEnabled ? "M-VAVE / M-EFCS activado en Inicio" : "M-VAVE / M-EFCS oculto");
+    toast(prefs.mvaveEnabled ? "M-VAVE Bluetooth activado en Inicio" : "M-VAVE oculto");
   });
   $("mvBtnConnect").addEventListener("click", () => {
     if (!HAS_ANDROID || typeof ANDROID.mvaveConnectAsync !== "function") {
@@ -3869,19 +4585,90 @@
     }
     if (MVAVE.connected) {
       ANDROID.mvaveDisconnect();
-      MVAVE.connected = false; MVAVE.devName = "";
+      MVAVE.connected = false;
+      if (!MVAVE.bleConnected) MVAVE.devName = "";
       renderMvaveUi();
-      toast("M-VAVE desconectado");
+      toast("USB M-VAVE desconectado");
       return;
     }
     toast("Buscando pedal M-VAVE por USB-MIDI...");
     ANDROID.mvaveConnectAsync(-1);
   });
+
+  // Native BLE Callbacks from MvaveBleDriver.kt
+  window.__onBleDeviceFound = (jsonStr) => {
+    try {
+      const d = JSON.parse(jsonStr);
+      if (!d?.address) return;
+      MVAVE.bleDevices.set(d.address, d);
+      renderMvBleDevices();
+    } catch {}
+  };
+  window.__onBlePermResult = (ok) => {
+    if (!ok) {
+      MVAVE.bleScanning = false;
+      renderMvaveUi();
+      toast("Permiso de Bluetooth denegado", true);
+    }
+  };
+  window.__onBleState = (st, detail, mode, devName) => {
+    if (st === "scanning") {
+      MVAVE.bleScanning = true;
+      renderMvaveUi();
+    } else if (st === "scan_stopped") {
+      MVAVE.bleScanning = false;
+      renderMvaveUi();
+    } else if (st === "connecting") {
+      $("mvConnStatus").textContent = detail || "Conectando por Bluetooth...";
+    } else if (st === "ready") {
+      MVAVE.bleConnected = true;
+      MVAVE.bleMode = mode || "ae40";
+      MVAVE.devName = devName || "M-VAVE BLE";
+      MVAVE.bleBuf = [];
+      renderMvaveUi();
+      toast(`✓ Conectado por Bluetooth: ${MVAVE.devName}`);
+      if (MVAVE.bleMode === "ae40") {
+        const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
+        setTimeout(() => {
+          if (prof.proto === "tankg") tgReadFullBank(false);
+          else bbReadLiveRam(false);
+        }, 320);
+      }
+    } else if (st === "disconnected") {
+      MVAVE.bleConnected = false;
+      MVAVE.bleMode = "none";
+      if (!MVAVE.connected) MVAVE.devName = "";
+      renderMvaveUi();
+      toast("Pedal M-VAVE Bluetooth desconectado");
+    } else if (st === "error" || st === "scan_error") {
+      MVAVE.bleConnected = false;
+      MVAVE.bleScanning = false;
+      renderMvaveUi();
+      toast(detail || "Error Bluetooth BLE", true);
+    }
+  };
+  window.__onBleData = (hexStr) => {
+    const bytes = mvHexToBytes(hexStr);
+    if (!bytes.length) return;
+    const frames = mvBlePushBytes(bytes);
+    for (const f of frames) {
+      for (const w of [...MVAVE.bleWaiters]) {
+        const res = w.accept(f);
+        if (res !== undefined && res !== null) {
+          clearTimeout(w.timer);
+          const idx = MVAVE.bleWaiters.indexOf(w);
+          if (idx >= 0) MVAVE.bleWaiters.splice(idx, 1);
+          w.resolve(res);
+        }
+      }
+    }
+  };
   window.__onMvaveConnectResult = (ok, msg) => {
     MVAVE.connected = !!ok;
-    MVAVE.devName = ok ? String(msg || "M-VAVE USB-MIDI") : "";
+    if (ok) MVAVE.devName = String(msg || "M-VAVE USB-MIDI");
+    else if (!MVAVE.bleConnected) MVAVE.devName = "";
     renderMvaveUi();
-    toast(ok ? `Conectado a ${MVAVE.devName}` : String(msg || "No se pudo conectar"), !ok);
+    toast(ok ? `Conectado por USB: ${MVAVE.devName}` : String(msg || "No se pudo conectar"), !ok);
   };
   window.__onMidiMessage = (st, d1, d2) => {
     const type = st & 0xF0;
@@ -3898,11 +4685,12 @@
   };
   $("svMvaveChip").addEventListener("click", () => {
     if (!S.activeSong) return;
-    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.tankg;
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.blackbox;
     const total = prof.banks * prof.perBank;
     let opts = `<button type="button" class="os-row-item" data-mvs="-1"><span>Sin preset M-VAVE vinculado</span><span>${(S.activeSong.mvSlot ?? -1) < 0 ? "✓" : ""}</span></button>`;
     for (let i = 0; i < total; i++) {
-      opts += `<button type="button" class="os-row-item" data-mvs="${i}"><span style="font-family:var(--mono);font-weight:700;">${mvaveSlotLabel(i)} (PC #${i})</span><span>${S.activeSong.mvSlot === i ? "✓" : ""}</span></button>`;
+      const extra = prof.proto === "tankg" && TG_FACTORY_NAMES[i] ? ` · ${esc(TG_FACTORY_NAMES[i])}` : "";
+      opts += `<button type="button" class="os-row-item" data-mvs="${i}"><span style="font-family:var(--mono);font-weight:700;">${mvaveSlotLabel(i)}${extra}</span><span>${S.activeSong.mvSlot === i ? "✓" : ""}</span></button>`;
     }
     openModal(`
       <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="mvCl">✕</button><strong>Preset M-VAVE</strong><span></span></div>
@@ -3917,41 +4705,6 @@
         toast(S.activeSong.mvSlot >= 0 ? `Vinculada a M-VAVE ${mvaveSlotLabel(S.activeSong.mvSlot)}` : "Vínculo M-VAVE quitado");
       });
     });
-  });
-
-  /* ==================== ACCOUNT SYNC GATE (GOOGLE / FIREBASE) ==================== */
-  $("agGoogleBtn").addEventListener("click", async () => {
-    if (location.protocol === "file:") {
-      $("agEmail").focus();
-      toast("En Android ingresá tu correo de Google y contraseña abajo para sincronizar");
-      return;
-    }
-    try {
-      await CL.signInWithGoogle();
-      $("ovAuthGate").classList.add("hidden");
-      toast("Sesión iniciada con Google");
-    } catch (e) { toast(e.message, true); }
-  });
-  $("agSignIn").addEventListener("click", async () => {
-    try {
-      await CL.signInWithEmail($("agEmail").value, $("agPass").value);
-      $("ovAuthGate").classList.add("hidden");
-      toast("Sesión iniciada y sincronizada");
-    } catch (e) { toast(e.message, true); }
-  });
-  $("agSignUp").addEventListener("click", async () => {
-    try {
-      const em = $("agEmail").value.trim();
-      const base = em.split("@")[0] || "musico";
-      await CL.signUpWithEmail(em, $("agPass").value, base, base, INST_SHORT[prefs.defInst] || "Guitarra");
-      $("ovAuthGate").classList.add("hidden");
-      toast("Cuenta creada y conectada a la nube");
-    } catch (e) { toast(e.message, true); }
-  });
-  $("agSkipBtn").addEventListener("click", () => {
-    prefs.authSkipped = true;
-    applyPrefs();
-    $("ovAuthGate").classList.add("hidden");
   });
 
   $("rowConnections").addEventListener("click", () => $("ovConnections").classList.remove("hidden"));
@@ -4091,7 +4844,6 @@
     CL.onEvent((ev) => {
       renderSettings();
       renderHome();
-      if (CL.isFirebaseActive()) $("ovAuthGate")?.classList.add("hidden");
       if (ev === "sync_ready") refreshSocialAndChats();
     });
   }
@@ -4104,6 +4856,7 @@
     renderHome();
     renderSongsList();
     renderEvents();
+    renderSettings();
     if (CL) {
       await CL.initFirebaseIfConfigured();
       await refreshSocialAndChats();
@@ -4111,9 +4864,6 @@
     const elapsed = Date.now() - _splashStart;
     setTimeout(() => {
       $("osSplash")?.classList.add("done");
-      if (CL && !CL.isFirebaseActive() && !prefs.authSkipped) {
-        $("ovAuthGate")?.classList.remove("hidden");
-      }
     }, Math.max(0, 950 - elapsed));
     setTimeout(() => checkCloudOta(false), 3200);
   })();

@@ -16,34 +16,6 @@
     </div>
   </div>
 
-  <!-- ==================== ACCOUNT SYNC GATE (GOOGLE / FIREBASE) ==================== -->
-  <div class="os-auth-gate hidden" id="ovAuthGate">
-    <div class="os-auth-card">
-      <div class="os-row" style="justify-content:center;gap:12px;margin-bottom:4px;">
-        <img src="icon.svg" alt="Live Stage" style="width:44px;height:44px;border-radius:13px;">
-        <div>
-          <strong style="font-size:21px;display:block;line-height:1.1;">Live Stage</strong>
-          <span class="os-muted" style="font-size:12px;">Tu banda y repertorio en la nube</span>
-        </div>
-      </div>
-      <div class="os-muted" style="text-align:center;font-size:13px;line-height:1.45;">
-        Iniciá sesión con tu cuenta para mantener sincronizadas tus canciones, setlists, grupos y perfil en todos tus dispositivos.
-      </div>
-      <button type="button" class="os-google-btn" id="agGoogleBtn">
-        <svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>
-        <span>Continuar con Google</span>
-      </button>
-      <div class="os-muted" style="text-align:center;font-size:11.5px;">o con tu correo de Google y contraseña</div>
-      <input type="email" class="os-input" id="agEmail" placeholder="Tu correo (ej: tu@gmail.com)">
-      <input type="password" class="os-input" id="agPass" placeholder="Contraseña (mín. 6 caracteres)">
-      <div class="os-row" style="gap:8px;">
-        <button type="button" class="os-btn os-btn-primary" id="agSignIn" style="flex:1;height:44px;">Entrar</button>
-        <button type="button" class="os-btn" id="agSignUp" style="flex:1;height:44px;">Crear cuenta</button>
-      </div>
-      <button type="button" id="agSkipBtn" style="background:transparent;border:none;color:var(--muted);font-size:12px;cursor:pointer;padding:4px;">Continuar sin cuenta por ahora (modo local)</button>
-    </div>
-  </div>
-
   <div class="os-app">
     <main class="os-main" id="osMainScroll">
 
@@ -141,7 +113,7 @@
                 <span class="os-rig-led"></span>
                 <strong style="font-size:15.5px;color:#fff;">M-VAVE / M-EFCS</strong>
               </div>
-              <div id="homeMvaveSub" style="font-size:12px;color:#99b5ae;margin-top:2px;">Tank-G · Blackbox · Chocolate · USB-MIDI</div>
+              <div id="homeMvaveSub" style="font-size:12px;color:#99b5ae;margin-top:2px;">Tank-G · Tank-B · Blackbox · Chocolate · Bluetooth BLE</div>
             </div>
           </div>
           <span style="padding:7px 12px;border-radius:999px;background:rgba(255,255,255,0.12);color:#fff;font-size:12px;font-weight:700;flex-shrink:0;">Abrir ›</span>
@@ -339,17 +311,36 @@
           </div>
         </div>
 
-        <!-- Cuenta & Nube -->
+        <!-- Cuenta Google & Respaldo en la Nube -->
+        <div class="os-google-card" id="setGoogleCard">
+          <div class="os-between" style="gap:8px;">
+            <div style="min-width:0;">
+              <strong style="font-size:15px;display:block;" id="setGoogleTitle">Respaldo y Sincronización</strong>
+              <span class="os-muted" id="setGoogleSub" style="font-size:12px;">Vinculá tu cuenta de Google para guardar canciones, eventos y grupos en la nube</span>
+            </div>
+            <span class="os-bento-pill" id="setCloudBadge" style="flex-shrink:0;">LOCAL</span>
+          </div>
+          <button type="button" class="os-google-btn" id="btnSettingsLinkGoogle">
+            <svg width="19" height="19" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.3C.5 8.2 0 10.1 0 12s.5 3.8 1.3 5.4l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>
+            <span id="btnSettingsLinkGoogleLbl">Vincular con Google para guardar datos</span>
+          </button>
+          <div class="os-row hidden" id="setGoogleQuickRow" style="gap:8px;">
+            <button type="button" class="os-btn os-btn-primary os-btn-sm" id="btnSettingsQuickBackup" style="flex:1;">Guardar en la nube</button>
+            <button type="button" class="os-btn os-btn-sm" id="btnSettingsQuickRestore" style="flex:1;">Restaurar datos</button>
+          </div>
+        </div>
+
+        <!-- Cuenta & Roles -->
         <div class="os-group">
           <button type="button" class="os-row-item" id="rowCloudAccount">
             <span class="os-row-left">
               <svg class="os-ico" style="color:var(--accent);" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
               <span>
-                <span style="display:block;font-weight:600;">Cuenta en la Nube</span>
-                <span class="os-muted" id="setCloudSub" style="font-size:12px;">live-stage-e29de · Tocar para iniciar sesión</span>
+                <span style="display:block;font-weight:600;">Administrar Cuenta en la Nube</span>
+                <span class="os-muted" id="setCloudSub" style="font-size:12px;">live-stage-e29de · Correo, contraseña o cierre de sesión</span>
               </span>
             </span>
-            <span class="os-row-right"><span id="setCloudBadge">LOCAL</span> ›</span>
+            <span class="os-row-right">›</span>
           </button>
           <button type="button" class="os-row-item" id="rowRolesPerms">
             <span class="os-row-left">
@@ -882,7 +873,7 @@
             <svg class="os-ico" style="color:#34d399;" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><circle cx="6.5" cy="12" r="1.3"/><circle cx="10.2" cy="12" r="1.3"/><circle cx="13.8" cy="12" r="1.3"/><circle cx="17.5" cy="12" r="1.3"/></svg>
             <span>
               <span style="display:block;font-weight:700;">M-VAVE / M-EFCS</span>
-              <span class="os-muted" style="font-size:12px;">Tank-G, Blackbox, Chocolate, Cube Baby (USB-MIDI y control manos libres)</span>
+              <span class="os-muted" style="font-size:12px;">Editor completo Bluetooth BLE + USB para Tank-G, Tank-B, Blackbox, Tank-Mini y Chocolate</span>
             </span>
           </span>
           <button type="button" class="os-switch" id="swMvaveRig" aria-label="Activar M-VAVE"></button>
@@ -1016,75 +1007,125 @@
     </div>
   </div>
 
-  <!-- ==================== FULLSCREEN OVERLAY: M-VAVE / M-EFCS USB-MIDI STUDIO ==================== -->
+  <!-- ==================== FULLSCREEN OVERLAY: M-VAVE / M-EFCS BLUETOOTH LE LIVE EDITOR ==================== -->
   <div class="os-overlay hidden" id="ovMvaveRig" style="z-index:97;">
     <div class="os-ov-head">
-      <div class="os-row" style="gap:8px;min-width:0;">
+      <div class="os-row" style="gap:8px;min-width:0;flex:1;">
         <button type="button" class="os-circle-btn" id="mvBtnBack" style="background:transparent;">
           <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
         <div style="min-width:0;">
-          <strong style="font-size:16.5px;display:block;">M-VAVE / M-EFCS</strong>
-          <span id="mvConnStatus" class="os-muted" style="font-size:11.5px;">Desconectado · USB-C OTG</span>
+          <strong style="font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">M-VAVE Bluetooth</strong>
+          <span id="mvConnStatus" class="os-muted" style="font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Desconectado · BLE / USB</span>
         </div>
       </div>
-      <button type="button" class="os-btn os-btn-primary os-btn-sm" id="mvBtnConnect">Conectar USB</button>
+      <div class="os-row" style="gap:6px;flex-shrink:0;">
+        <button type="button" class="os-btn os-btn-primary os-btn-sm" id="mvBtnBleScan">
+          <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
+          <span id="mvBtnBleLbl">Bluetooth</span>
+        </button>
+        <button type="button" class="os-btn os-btn-sm" id="mvBtnConnect" title="Conectar por USB-C OTG">USB</button>
+      </div>
     </div>
+
     <div class="os-ov-body">
+      <!-- Bluetooth LE Scanner & Connected Pedal Card -->
+      <div class="os-card" id="mvBlePanel" style="gap:10px;">
+        <div class="os-between" style="gap:8px;">
+          <div style="min-width:0;">
+            <strong style="font-size:14.5px;display:block;">Conexión Bluetooth (BLE)</strong>
+            <span id="mvBleHint" class="os-muted" style="font-size:11.5px;">Compatible con Blackbox, Tank-G, Tank-B, Tank-Mini y Chocolate</span>
+          </div>
+          <button type="button" class="os-btn os-btn-sm" id="mvBleScanToggle" style="flex-shrink:0;">Buscar</button>
+        </div>
+        <div id="mvBleDevList" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
+
+      <!-- Model Picker + Live Read / Flash Save Actions -->
       <div class="os-card" style="gap:10px;">
         <div class="os-row" style="gap:8px;">
-          <div style="flex:1.6;">
-            <label class="os-muted" style="font-size:11.5px;">Modelo M-VAVE</label>
+          <div style="flex:1.6;min-width:0;">
+            <label class="os-muted" style="font-size:11.5px;">Pedal M-VAVE</label>
             <select class="os-select" id="mvModelSel" style="margin-top:4px;">
-              <option value="tankg">M-VAVE Tank-G (36 Presets · 9 Bancos)</option>
-              <option value="blackbox">M-VAVE Blackbox (80 Presets · 20 Bancos)</option>
-              <option value="chocolate">M-VAVE Chocolate / Plus (MIDI)</option>
-              <option value="cubebaby">M-VAVE Cube Baby / MK-300</option>
-              <option value="generic">Pedal USB-MIDI Genérico (128 PC)</option>
+              <option value="blackbox">Blackbox / Tank-Mini (80 Presets · BLE Live)</option>
+              <option value="tankg">Tank-G (36 Presets · 9 Bancos · BLE Live)</option>
+              <option value="tankb">Tank-B Bajo (36 Presets · BLE Live)</option>
+              <option value="chocolate">Chocolate / Plus (Footswitch BLE-MIDI)</option>
+              <option value="cubebaby">Cube Baby / MK-300 / Genérico</option>
             </select>
           </div>
-          <div style="width:88px;">
-            <label class="os-muted" style="font-size:11.5px;">Canal MIDI</label>
+          <div style="width:82px;flex-shrink:0;">
+            <label class="os-muted" style="font-size:11.5px;">Canal</label>
             <select class="os-select" id="mvChanSel" style="margin-top:4px;"></select>
           </div>
         </div>
-        <div class="os-between">
-          <span class="os-muted" id="mvActivePresetLbl" style="font-family:var(--mono);font-size:12.5px;font-weight:800;color:var(--fg);">Preset: 01-A (PC #0)</span>
-          <div class="os-row" style="gap:6px;">
-            <button type="button" class="os-btn os-btn-sm" id="mvBankPrev">‹ Banco</button>
-            <strong id="mvBankLbl" style="font-family:var(--mono);font-size:13px;min-width:34px;text-align:center;">B01</strong>
-            <button type="button" class="os-btn os-btn-sm" id="mvBankNext">Banco ›</button>
+        <div class="os-row" style="gap:8px;" id="mvSyncRow">
+          <button type="button" class="os-btn os-btn-sm" id="mvBtnReadPedal" style="flex:1;">
+            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Leer pedal
+          </button>
+          <button type="button" class="os-btn os-btn-primary os-btn-sm" id="mvBtnSaveFlash" style="flex:1;">
+            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Guardar en pedal
+          </button>
+        </div>
+      </div>
+
+      <!-- Editor Tabs -->
+      <div class="os-seg" id="mvTabs">
+        <button type="button" class="active" data-mvt="presets">Presets</button>
+        <button type="button" data-mvt="tone">Cadena y Tono</button>
+        <button type="button" data-mvt="foot">Footswitch</button>
+      </div>
+
+      <!-- TAB 1: PRESETS -->
+      <div id="mvPane-presets" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="os-card" style="gap:10px;">
+          <div class="os-between" style="gap:8px;">
+            <span class="os-muted" id="mvActivePresetLbl" style="font-family:var(--mono);font-size:12.5px;font-weight:800;color:var(--fg);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Preset: 01-A</span>
+            <div class="os-row" style="gap:5px;flex-shrink:0;">
+              <button type="button" class="os-btn os-btn-sm" id="mvBankPrev">‹</button>
+              <strong id="mvBankLbl" style="font-family:var(--mono);font-size:13px;min-width:34px;text-align:center;">B01</strong>
+              <button type="button" class="os-btn os-btn-sm" id="mvBankNext">›</button>
+            </div>
+          </div>
+          <div class="os-mv-grid" id="mvSlotGrid"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: LIVE SIGNAL CHAIN & TONE EDITOR (BLACKBOX + TANK-G/B) -->
+      <div id="mvPane-tone" class="hidden" style="display:flex;flex-direction:column;gap:11px;">
+        <div class="os-card" id="mvToneEditorWrap" style="gap:11px;"></div>
+      </div>
+
+      <!-- TAB 3: FOOTSWITCH & MIDI MONITOR (CHOCOLATE / LIVE STAGE CONTROL) -->
+      <div id="mvPane-foot" class="hidden" style="display:flex;flex-direction:column;gap:11px;">
+        <div class="os-card" style="gap:10px;">
+          <div class="os-slider-row">
+            <div class="os-between"><span style="font-size:13px;font-weight:700;">Volumen / Expresión (CC 7)</span><span id="mvVolVal" class="os-muted" style="font-family:var(--mono);font-size:12px;">100</span></div>
+            <input type="range" class="os-slider" id="mvVolSlider" min="0" max="127" value="100">
+          </div>
+          <div class="os-row" style="gap:8px;">
+            <button type="button" class="os-btn" id="mvBtnTap" style="flex:1;">Tap Tempo (CC 64)</button>
+            <button type="button" class="os-btn" id="mvBtnTunerCc" style="flex:1;">Afinador (CC 68)</button>
           </div>
         </div>
-        <div class="os-mv-grid" id="mvSlotGrid"></div>
-      </div>
 
-      <div class="os-sec-lbl">Cadena de efectos (MIDI CC)</div>
-      <div class="os-mv-grid" id="mvFxGrid" style="grid-template-columns:repeat(3,minmax(0,1fr));"></div>
-
-      <div class="os-card" style="gap:10px;">
-        <div class="os-slider-row">
-          <div class="os-between"><span style="font-size:13px;font-weight:700;">Volumen / Expresión (CC 7)</span><span id="mvVolVal" class="os-muted" style="font-family:var(--mono);font-size:12px;">100</span></div>
-          <input type="range" class="os-slider" id="mvVolSlider" min="0" max="127" value="100">
-        </div>
-        <div class="os-row" style="gap:8px;">
-          <button type="button" class="os-btn" id="mvBtnTap" style="flex:1;">Tap Tempo (CC 64)</button>
-          <button type="button" class="os-btn" id="mvBtnTunerCc" style="flex:1;">Afinador Pedal (CC 68)</button>
-        </div>
-      </div>
-
-      <div class="os-sec-lbl">Control de Live Stage desde pedalera (Chocolate)</div>
-      <div class="os-group">
-        <div class="os-row-item" style="cursor:default;">
-          <span>
-            <span style="display:block;font-weight:700;">Pasar canciones / Scroll por MIDI</span>
-            <span class="os-muted" style="font-size:12px;">PC 0: Ant. · PC 1: Sig. · PC 2: Scroll · PC 3: Pad ON/OFF</span>
-          </span>
-          <button type="button" class="os-switch on" id="swMvaveFootswitch"></button>
-        </div>
-        <div class="os-row-item" style="cursor:default;">
-          <span class="os-muted" style="font-size:12px;">Último mensaje MIDI recibido</span>
-          <span id="mvLastMidi" style="font-family:var(--mono);font-size:12px;font-weight:800;color:var(--accent);">—</span>
+        <div class="os-sec-lbl">Control manos libres (Chocolate / BLE-MIDI)</div>
+        <div class="os-group">
+          <div class="os-row-item" style="cursor:default;">
+            <span class="os-row-left">
+              <span>
+                <span style="display:block;font-weight:700;">Pasar canciones / Scroll por pedal</span>
+                <span class="os-muted" style="font-size:12px;">PC 0 / CC 20: Ant. · PC 1 / CC 21: Sig. · PC 2 / CC 22: Scroll · PC 3 / CC 23: Pad</span>
+              </span>
+            </span>
+            <button type="button" class="os-switch on" id="swMvaveFootswitch"></button>
+          </div>
+          <div class="os-row-item" style="cursor:default;">
+            <span class="os-muted" style="font-size:12px;">Último mensaje MIDI / BLE recibido</span>
+            <span id="mvLastMidi" style="font-family:var(--mono);font-size:12px;font-weight:800;color:var(--accent);">—</span>
+          </div>
         </div>
       </div>
     </div>
@@ -1130,7 +1171,7 @@
       <button type="button" class="os-circle-btn" id="wsBtnSettingsBot" title="Ajustes de búsqueda" style="width:40px;height:40px;">
         <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
-      <div class="os-search-wrap" style="flex:1;height:42px;padding:0 12px;">
+      <div class="os-search-wrap" style="flex:1;min-width:0;height:42px;padding:0 12px;">
         <input type="text" id="wsQueryInput" placeholder="Ej: Marco Barrientos - Hosanna">
         <button type="button" id="wsBtnClear" style="border:none;background:transparent;color:var(--muted);cursor:pointer;padding:4px;display:inline-flex;">
           <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>

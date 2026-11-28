@@ -77,11 +77,14 @@ class MainActivity : Activity() {
     private var pendingExtractRunnable: Runnable? = null
     private lateinit var usbMidi: Gp200UsbMidi
     private lateinit var mvaveMidi: MvaveUsbMidi
+    private lateinit var mvaveBle: MvaveBleDriver
     private val ioPool = Executors.newCachedThreadPool()
 
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private val FILE_CHOOSER_REQ = 202
     private val MIC_PERM_REQ = 203
+    private val BLE_PERM_REQ = 204
+    private var pendingBleScanAfterPerm = false
     @Volatile private var tunerRunning: Boolean = false
     @Volatile private var tunerRecord: AudioRecord? = null
     private val tunerSessionId = AtomicLong(0L)
@@ -103,6 +106,21 @@ class MainActivity : Activity() {
         mvaveMidi = MvaveUsbMidi(this) { st, d1, d2 ->
             evalJs("window.__onMidiMessage && window.__onMidiMessage($st, $d1, $d2);")
         }
+        mvaveBle = MvaveBleDriver(
+            context = this,
+            onState = { st, detail, mode, devName ->
+                evalJs("window.__onBleState && window.__onBleState(${JSONObject.quote(st)}, ${JSONObject.quote(detail)}, ${JSONObject.quote(mode)}, ${JSONObject.quote(devName)});")
+            },
+            onDataHex = { hex ->
+                evalJs("window.__onBleData && window.__onBleData(${JSONObject.quote(hex)});")
+            },
+            onMidiMsg = { st, d1, d2 ->
+                evalJs("window.__onMidiMessage && window.__onMidiMessage($st, $d1, $d2);")
+            },
+            onDeviceFound = { devJson ->
+                evalJs("window.__onBleDeviceFound && window.__onBleDeviceFound(${JSONObject.quote(devJson)});")
+            }
+        )
 
         webView = WebView(this)
         webView.setBackgroundColor(0xFF000000.toInt())
@@ -688,6 +706,17 @@ class MainActivity : Activity() {
             }
             return
         }
+        if (requestCode == BLE_PERM_REQ) {
+            val allOk = grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }
+            evalJs("window.__onBlePermResult && window.__onBlePermResult($allOk);")
+            if (allOk && pendingBleScanAfterPerm) {
+                pendingBleScanAfterPerm = false
+                mvaveBle.startScan(12000L)
+            } else {
+                pendingBleScanAfterPerm = false
+            }
+            return
+        }
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
@@ -707,6 +736,7 @@ class MainActivity : Activity() {
         stopNativeTunerInternal()
         try { usbMidi.disconnect() } catch (_: Exception) {}
         try { mvaveMidi.disconnect() } catch (_: Exception) {}
+        try { mvaveBle.release() } catch (_: Exception) {}
         ioPool.shutdownNow()
         super.onDestroy()
     }
@@ -1139,6 +1169,60 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun mvaveSendSysex(hexStr: String): Boolean = mvaveMidi.sendSysexHex(hexStr)
+
+        /* ---------- NATIVE M-VAVE BLUETOOTH LE BRIDGE (AE40/AE41/AE42 + BLE-MIDI) ---------- */
+        @JavascriptInterface
+        fun bleHasPermissions(): Boolean = mvaveBle.hasPermissions()
+
+        @JavascriptInterface
+        fun bleIsEnabled(): Boolean = mvaveBle.isBluetoothEnabled()
+
+        @JavascriptInterface
+        fun bleRequestPermissions(autoScan: Boolean) {
+            val missing = mvaveBle.missingPermissions()
+            if (missing.isEmpty()) {
+                evalJs("window.__onBlePermResult && window.__onBlePermResult(true);")
+                if (autoScan) mvaveBle.startScan(12000L)
+                return
+            }
+            pendingBleScanAfterPerm = autoScan
+            runOnUiThread {
+                requestPermissions(missing.toTypedArray(), BLE_PERM_REQ)
+            }
+        }
+
+        @JavascriptInterface
+        fun bleBondedList(): String = mvaveBle.bondedDevicesJson()
+
+        @JavascriptInterface
+        fun bleStartScan(): String {
+            if (!mvaveBle.hasPermissions()) {
+                bleRequestPermissions(true)
+                return "REQUESTING_PERM"
+            }
+            return mvaveBle.startScan(12000L)
+        }
+
+        @JavascriptInterface
+        fun bleStopScan() {
+            mvaveBle.stopScan()
+        }
+
+        @JavascriptInterface
+        fun bleConnect(address: String, name: String) {
+            mvaveBle.connect(address, name)
+        }
+
+        @JavascriptInterface
+        fun bleDisconnect() {
+            mvaveBle.disconnect()
+        }
+
+        @JavascriptInterface
+        fun bleWriteHex(hexStr: String): Boolean = mvaveBle.writeHex(hexStr)
+
+        @JavascriptInterface
+        fun bleSendMidi(status: Int, d1: Int, d2: Int): Boolean = mvaveBle.sendBleMidi(status, d1, d2)
 
         @JavascriptInterface
         fun discoverPc() {
