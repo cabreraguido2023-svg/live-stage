@@ -292,8 +292,9 @@
               <span id="songsTitleWord">Canciones</span>
               <svg class="os-ico os-ico-sm" style="color:var(--muted);" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
             </h1>
-            <button type="button" class="os-circle-btn" id="btnSongsSyncSheet" style="width:34px;height:34px;background:transparent;color:var(--muted);" title="Sincronizar biblioteca">
+            <button type="button" class="os-circle-btn hidden" id="btnSongsSyncSheet" style="width:34px;height:34px;background:transparent;color:var(--accent);" title="Sincronizar biblioteca principal">
               <svg class="os-ico" viewBox="0 0 24 24"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+              <span class="os-notif-dot" id="songsSyncDot" style="background:var(--accent);top:4px;right:4px;"></span>
             </button>
           </div>
           <button type="button" class="os-circle-btn" id="btnSongsAddMenu" title="Añadir o importar canción">
@@ -1151,125 +1152,112 @@
     </div>
   </div>
 
-  <!-- ==================== FULLSCREEN OVERLAY: M-VAVE / M-EFCS BLUETOOTH LE LIVE EDITOR ==================== -->
+  <!-- ==================== FULLSCREEN OVERLAY: M-VAVE / M-EFCS LIVE STUDIO CONSOLE ==================== -->
   <div class="os-overlay hidden" id="ovMvaveRig" style="z-index:97;">
     <div class="os-ov-head">
-      <div class="os-row" style="gap:8px;min-width:0;flex:1;">
+      <div class="os-row" style="gap:6px;min-width:0;flex:1;">
         <button type="button" class="os-circle-btn" id="mvBtnBack" style="background:transparent;">
           <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
         <div style="min-width:0;">
-          <strong style="font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">M-VAVE Bluetooth</strong>
-          <span id="mvConnStatus" class="os-muted" style="font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Desconectado · BLE / USB</span>
+          <strong style="font-size:15.5px;display:block;letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">M-EFCS Studio</strong>
+          <span id="mvConnStatus" class="os-muted" style="font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Desconectado · BLE / USB</span>
         </div>
       </div>
-      <div class="os-row" style="gap:6px;flex-shrink:0;">
-        <button type="button" class="os-btn os-btn-primary os-btn-sm" id="mvBtnBleScan">
-          <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
-          <span id="mvBtnBleLbl">Bluetooth</span>
+      <div class="os-row" style="gap:5px;flex-shrink:0;">
+        <select class="os-select" id="mvModelSel" style="width:auto;max-width:118px;padding:6px 8px;font-size:11.5px;font-weight:800;border-radius:10px;background:#141922;border-color:rgba(255,255,255,0.12);">
+          <option value="blackbox">Blackbox</option>
+          <option value="tankg">Tank-G</option>
+          <option value="tankb">Tank-B</option>
+          <option value="chocolate">Chocolate</option>
+          <option value="cubebaby">MK-300</option>
+        </select>
+        <button type="button" class="os-btn os-btn-primary os-btn-sm" id="mvBtnBleScan" style="padding:6px 10px;min-height:32px;font-size:11.5px;">
+          <svg class="os-ico os-ico-sm" style="width:14px;height:14px;" viewBox="0 0 24 24"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
+          <span id="mvBtnBleLbl">BLE</span>
         </button>
-        <button type="button" class="os-btn os-btn-sm" id="mvBtnConnect" title="Conectar por USB-C OTG">USB</button>
+        <button type="button" class="os-btn os-btn-sm" id="mvBtnConnect" style="padding:6px 9px;min-height:32px;font-size:11.5px;background:#141922;" title="Conectar por USB-C OTG">USB</button>
       </div>
     </div>
 
     <div class="os-ov-body">
-      <!-- Bluetooth LE Scanner & Connected Pedal Card -->
-      <div class="os-card" id="mvBlePanel" style="gap:10px;">
+      <!-- COLLAPSIBLE BLUETOOTH LE SCANNER DRAWER -->
+      <div class="os-card hidden" id="mvBlePanel" style="gap:10px;background:#0d1118;border-color:rgba(16,185,129,0.32);">
         <div class="os-between" style="gap:8px;">
           <div style="min-width:0;">
-            <strong style="font-size:14.5px;display:block;">Conexión Bluetooth (BLE)</strong>
-            <span id="mvBleHint" class="os-muted" style="font-size:11.5px;">Compatible con Blackbox, Tank-G, Tank-B, Tank-Mini y Chocolate</span>
+            <strong style="font-size:14px;display:block;color:#f8fafc;">Pedales Bluetooth (BLE)</strong>
+            <span id="mvBleHint" class="os-muted" style="font-size:11.5px;">Blackbox · Tank-G · Tank-B · Tank-Mini · Chocolate</span>
           </div>
-          <button type="button" class="os-btn os-btn-sm" id="mvBleScanToggle" style="flex-shrink:0;">Buscar</button>
+          <div class="os-row" style="gap:6px;flex-shrink:0;">
+            <button type="button" class="os-btn os-btn-primary os-btn-sm" id="mvBleScanToggle">Buscar</button>
+            <button type="button" class="os-circle-btn" id="mvBlePanelClose" style="width:32px;height:32px;background:#171c26;">✕</button>
+          </div>
         </div>
         <div id="mvBleDevList" style="display:flex;flex-direction:column;gap:7px;"></div>
       </div>
 
-      <!-- Model Picker + Live Read / Flash Save Actions -->
-      <div class="os-card" style="gap:10px;">
-        <div class="os-row" style="gap:8px;">
-          <div style="flex:1.6;min-width:0;">
-            <label class="os-muted" style="font-size:11.5px;">Pedal M-VAVE</label>
-            <select class="os-select" id="mvModelSel" style="margin-top:4px;">
-              <option value="blackbox">Blackbox / Tank-Mini (80 Presets · BLE Live)</option>
-              <option value="tankg">Tank-G (36 Presets · 9 Bancos · BLE Live)</option>
-              <option value="tankb">Tank-B Bajo (36 Presets · BLE Live)</option>
-              <option value="chocolate">Chocolate / Plus (Footswitch BLE-MIDI)</option>
-              <option value="cubebaby">Cube Baby / MK-300 / Genérico</option>
-            </select>
+      <!-- OLED HARDWARE PRESET DISPLAY (LIVE STUDIO / GP-200 STYLE) -->
+      <div class="mv-oled">
+        <div class="mv-oled-top">
+          <button type="button" class="mv-oled-nav" id="mvPresetPrev" aria-label="Preset anterior">◀</button>
+          <div class="mv-oled-screen" id="mvOledOpenGrid" title="Tocá para ver todos los presets">
+            <div class="mv-oled-code" id="mvOledCode">P01</div>
+            <div class="mv-oled-name" id="mvActivePresetLbl">Preset 01</div>
+            <div class="mv-oled-meta">
+              <span class="mv-led-dot" id="mvOledLed"></span>
+              <span id="mvOledModeLbl">MODO LOCAL</span>
+              <span>·</span>
+              <span id="mvBankLbl">B01</span>
+            </div>
           </div>
-          <div style="width:82px;flex-shrink:0;">
-            <label class="os-muted" style="font-size:11.5px;">Canal</label>
-            <select class="os-select" id="mvChanSel" style="margin-top:4px;"></select>
-          </div>
+          <button type="button" class="mv-oled-nav" id="mvPresetNext" aria-label="Preset siguiente">▶</button>
         </div>
-        <div class="os-row" style="gap:8px;" id="mvSyncRow">
-          <button type="button" class="os-btn os-btn-sm" id="mvBtnReadPedal" style="flex:1;">
-            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-            Leer pedal
-          </button>
-          <button type="button" class="os-btn os-btn-primary os-btn-sm" id="mvBtnSaveFlash" style="flex:1;">
-            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-            Guardar en pedal
-          </button>
+
+        <div class="mv-oled-bar" id="mvSyncRow">
+          <button type="button" class="mv-hw-btn active" data-mvt="tone" id="mvTabTone">Pedalera</button>
+          <button type="button" class="mv-hw-btn" data-mvt="presets" id="mvTabPresets">Bancos</button>
+          <button type="button" class="mv-hw-btn" id="mvBtnReadPedal">Leer</button>
+          <button type="button" class="mv-hw-btn" id="mvBtnSaveFlash">Guardar</button>
         </div>
       </div>
 
-      <!-- Editor Tabs -->
-      <div class="os-seg" id="mvTabs">
-        <button type="button" class="active" data-mvt="presets">Presets</button>
-        <button type="button" data-mvt="tone">Cadena y Tono</button>
-        <button type="button" data-mvt="foot">Footswitch</button>
+      <!-- VIEW 1 (DEFAULT): IMMERSIVE LIVE STUDIO PEDALBOARD + ROTARY KNOB DECK -->
+      <div id="mvPane-tone" style="display:flex;flex-direction:column;gap:10px;">
+        <div id="mvToneEditorWrap" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
 
-      <!-- TAB 1: PRESETS -->
-      <div id="mvPane-presets" style="display:flex;flex-direction:column;gap:10px;">
-        <div class="os-card" style="gap:10px;">
+      <!-- VIEW 2: BANK & PRESET MATRIX -->
+      <div id="mvPane-presets" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="os-card" style="gap:10px;background:#0d1118;">
           <div class="os-between" style="gap:8px;">
-            <span class="os-muted" id="mvActivePresetLbl" style="font-family:var(--mono);font-size:12.5px;font-weight:800;color:var(--fg);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Preset: 01-A</span>
-            <div class="os-row" style="gap:5px;flex-shrink:0;">
-              <button type="button" class="os-btn os-btn-sm" id="mvBankPrev">‹</button>
-              <strong id="mvBankLbl" style="font-family:var(--mono);font-size:13px;min-width:34px;text-align:center;">B01</strong>
-              <button type="button" class="os-btn os-btn-sm" id="mvBankNext">›</button>
+            <strong style="font-size:13.5px;font-family:var(--mono);color:#e2e8f0;">SELECTOR DE BANCOS</strong>
+            <div class="os-row" style="gap:6px;">
+              <button type="button" class="os-btn os-btn-sm" id="mvBankPrev" style="background:#151a24;">‹ Banco</button>
+              <button type="button" class="os-btn os-btn-sm" id="mvBankNext" style="background:#151a24;">Banco ›</button>
             </div>
           </div>
           <div class="os-mv-grid" id="mvSlotGrid"></div>
         </div>
       </div>
 
-      <!-- TAB 2: LIVE SIGNAL CHAIN & TONE EDITOR (BLACKBOX + TANK-G/B) -->
-      <div id="mvPane-tone" class="hidden" style="display:flex;flex-direction:column;gap:11px;">
-        <div class="os-card" id="mvToneEditorWrap" style="gap:11px;"></div>
-      </div>
-
-      <!-- TAB 3: FOOTSWITCH & MIDI MONITOR (CHOCOLATE / LIVE STAGE CONTROL) -->
-      <div id="mvPane-foot" class="hidden" style="display:flex;flex-direction:column;gap:11px;">
-        <div class="os-card" style="gap:10px;">
-          <div class="os-slider-row">
-            <div class="os-between"><span style="font-size:13px;font-weight:700;">Volumen / Expresión (CC 7)</span><span id="mvVolVal" class="os-muted" style="font-family:var(--mono);font-size:12px;">100</span></div>
-            <input type="range" class="os-slider" id="mvVolSlider" min="0" max="127" value="100">
-          </div>
-          <div class="os-row" style="gap:8px;">
-            <button type="button" class="os-btn" id="mvBtnTap" style="flex:1;">Tap Tempo (CC 64)</button>
-            <button type="button" class="os-btn" id="mvBtnTunerCc" style="flex:1;">Afinador (CC 68)</button>
+      <!-- VIEW 3: FOOTSWITCH & BLE-MIDI STAGE CONTROLLER -->
+      <div class="os-card" id="mvFootCard" style="gap:10px;background:#0d1118;">
+        <div class="os-between">
+          <strong style="font-size:12px;font-family:var(--mono);letter-spacing:0.08em;color:#94a3b8;">FOOTSWITCH · MIDI LIVE</strong>
+          <div class="os-row" style="gap:6px;">
+            <select class="os-select" id="mvChanSel" style="width:auto;padding:4px 8px;font-size:11px;border-radius:8px;background:#141922;"></select>
+            <span id="mvLastMidi" style="font-family:var(--mono);font-size:11px;font-weight:800;color:#34d399;">—</span>
           </div>
         </div>
-
-        <div class="os-sec-lbl">Control manos libres (Chocolate / BLE-MIDI)</div>
-        <div class="os-group">
-          <div class="os-row-item" style="cursor:default;">
-            <span class="os-row-left">
-              <span>
-                <span style="display:block;font-weight:700;">Pasar canciones / Scroll por pedal</span>
-                <span class="os-muted" style="font-size:12px;">PC 0 / CC 20: Ant. · PC 1 / CC 21: Sig. · PC 2 / CC 22: Scroll · PC 3 / CC 23: Pad</span>
-              </span>
-            </span>
-            <button type="button" class="os-switch on" id="swMvaveFootswitch"></button>
-          </div>
-          <div class="os-row-item" style="cursor:default;">
-            <span class="os-muted" style="font-size:12px;">Último mensaje MIDI / BLE recibido</span>
-            <span id="mvLastMidi" style="font-family:var(--mono);font-size:12px;font-weight:800;color:var(--accent);">—</span>
-          </div>
+        <div class="mv-foot-pad">
+          <button type="button" class="mv-foot-sw" id="mvFootTap"><span class="mv-stomp-foot"></span><span>TAP</span></button>
+          <button type="button" class="mv-foot-sw" id="mvFootTuner"><span class="mv-stomp-foot"></span><span>TUNER</span></button>
+          <button type="button" class="mv-foot-sw" id="mvFootPrevSong"><span class="mv-stomp-foot"></span><span>ANT.</span></button>
+          <button type="button" class="mv-foot-sw" id="mvFootNextSong"><span class="mv-stomp-foot"></span><span>SIG.</span></button>
+        </div>
+        <div class="os-between" style="padding-top:4px;border-top:1px solid rgba(255,255,255,0.07);">
+          <span style="font-size:12px;color:#cbd5e1;">Controlar canciones/scroll con Chocolate BLE-MIDI</span>
+          <button type="button" class="os-switch on" id="swMvaveFootswitch"></button>
         </div>
       </div>
     </div>
