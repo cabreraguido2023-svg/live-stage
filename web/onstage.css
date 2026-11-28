@@ -454,13 +454,29 @@ body.light-mode .os-pop-menu { background: #ffffff; border-color: rgba(15, 23, 4
 .os-bar-cell .sb-ch {
   appearance: none; -webkit-appearance: none;
   display: inline-block; padding: 1px 7px; margin: 0 1px; border-radius: 7px;
-  background: color-mix(in srgb, var(--sb-root-color, #e14b5a) 15%, var(--bg));
-  border: 1px solid color-mix(in srgb, var(--sb-root-color, #e14b5a) 44%, transparent);
+  background: color-mix(in srgb, var(--chord-pill-color, var(--sb-root-color, #e14b5a)) 15%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--chord-pill-color, var(--sb-root-color, #e14b5a)) 44%, transparent);
   font-family: var(--mono); font-size: 0.94em; font-weight: 900;
-  color: color-mix(in srgb, var(--sb-root-color, #f87171) 82%, var(--fg));
+  color: color-mix(in srgb, var(--chord-pill-color, var(--sb-root-color, #f87171)) 82%, var(--fg));
   cursor: pointer; line-height: 1.28; letter-spacing: 0.01em;
   transition: transform 0.1s, background 0.12s, color 0.12s;
 }
+body.ch-style-solid .os-sheet-block .sb-ch,
+body.ch-style-solid .os-bar-cell .sb-ch {
+  background: var(--chord-pill-color, var(--accent));
+  border-color: var(--chord-pill-color, var(--accent));
+  color: #0b0d12;
+}
+body.ch-style-minimal .os-sheet-block .sb-ch,
+body.ch-style-minimal .os-bar-cell .sb-ch {
+  background: transparent; border-color: transparent; padding: 0 2px;
+  color: var(--chord-pill-color, var(--accent));
+}
+body.sb-font-modern .os-sheet-block .sb-lyric { font-family: var(--font); letter-spacing: -0.01em; }
+body.sb-font-compact .os-sheet-block { line-height: 1.34; }
+body.sb-font-compact .os-sheet-block .sb-chord-line { margin-top: 4px; }
+body.ui-compact .os-card { padding: 11px 12px; border-radius: 14px; }
+body.ui-compact .os-song-card { padding: 9px 12px; }
 .os-sheet-block .sb-ch:active,
 .os-bar-cell .sb-ch:active {
   transform: scale(0.94);
@@ -751,6 +767,114 @@ body.light-mode .os-batch-bar {
   max-height: 40dvh; overflow-y: auto; padding: 12px; border-radius: 14px;
   background: var(--bg); border: 1px solid var(--border); font-size: 13.5px;
 }
+
+/* ==================== PROFILE PHOTO & BUILT-IN SVG AVATARS ==================== */
+.os-avatar { overflow: hidden; position: relative; }
+.os-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.os-avatar > svg { width: 62%; height: 62%; display: block; }
+.os-av-wrap { position: relative; display: inline-flex; cursor: pointer; }
+.os-av-cam {
+  position: absolute; right: -2px; bottom: -2px; width: 28px; height: 28px;
+  border-radius: 50%; background: var(--accent); color: var(--accent-ink);
+  border: 2.5px solid var(--bg); display: inline-flex; align-items: center; justify-content: center;
+}
+.os-av-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+}
+.os-av-opt {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 10px 6px; border-radius: 14px; border: 1.5px solid var(--border);
+  background: var(--s1); color: var(--fg); cursor: pointer; font-size: 11px; font-weight: 700;
+}
+.os-av-opt.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--s1)); }
+
+/* ==================== PERSONALIZATION SWATCHES & PREFS POLISH ==================== */
+.os-swatch-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.os-swatch-btn {
+  width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent;
+  cursor: pointer; transition: transform 0.12s, border-color 0.12s;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25);
+}
+.os-swatch-btn.active { border-color: var(--fg); transform: scale(1.14); }
+.os-pref-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px; background: var(--s1); min-height: 50px;
+}
+.os-pref-row + .os-pref-row,
+.os-group > .os-pref-row + .os-row-item,
+.os-group > .os-row-item + .os-pref-row { border-top: 1px solid var(--border); }
+.os-pref-ico {
+  width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+  background: var(--s2); color: var(--muted);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+/* ==================== TELEGRAM / WHATSAPP MESSAGING ENGINE ==================== */
+.os-chat-wall.wall-plain { background-image: none !important; background-color: var(--bg); }
+.os-chat-wall.wall-midnight {
+  background-image: radial-gradient(circle at 20% 15%, rgba(59, 130, 246, 0.14), transparent 55%),
+    radial-gradient(circle at 80% 85%, rgba(168, 85, 247, 0.12), transparent 55%) !important;
+}
+.os-chat-wall.wall-warm {
+  background-image: radial-gradient(circle at 20% 10%, rgba(245, 158, 11, 0.14), transparent 55%),
+    radial-gradient(circle at 80% 90%, rgba(239, 68, 68, 0.1), transparent 55%) !important;
+}
+.os-date-pill {
+  align-self: center; padding: 4px 12px; border-radius: 999px; margin: 6px 0 4px;
+  background: color-mix(in srgb, var(--s2) 86%, transparent); backdrop-filter: blur(8px);
+  border: 1px solid var(--border); font-size: 11px; font-weight: 700; color: var(--muted);
+}
+.os-msg {
+  max-width: 85%; padding: 9px 12px 7px; border-radius: 16px 16px 16px 4px;
+  background: var(--s1); border: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 4px; align-self: flex-start;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+.os-msg.me {
+  align-self: flex-end; border-radius: 16px 16px 4px 16px;
+  background: color-mix(in srgb, var(--accent) 22%, var(--s1));
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+}
+.os-msg-quote {
+  padding: 5px 8px; border-radius: 8px; border-left: 3px solid var(--accent);
+  background: rgba(0, 0, 0, 0.22); font-size: 12px; color: var(--muted);
+  display: flex; flex-direction: column; gap: 1px;
+}
+body.light-mode .os-msg-quote { background: rgba(15, 23, 42, 0.06); }
+.os-msg-meta {
+  display: flex; align-items: center; justify-content: flex-end; gap: 4px;
+  font-size: 10.5px; color: var(--muted); margin-top: 1px;
+}
+.os-msg-acts {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 2px;
+}
+.os-react-bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.os-react-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--fg);
+  font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.os-react-pill.mine {
+  border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, var(--bg)); color: var(--accent);
+}
+.os-reply-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 14px; background: var(--s1); border-top: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent); font-size: 12.5px;
+}
+.os-poll-opt {
+  position: relative; overflow: hidden; width: 100%; text-align: left;
+  padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--fg); cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 13px; font-weight: 600;
+}
+.os-poll-opt.voted { border-color: var(--accent); }
+.os-poll-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 22%, transparent); transition: width 0.25s;
+}
+.os-poll-opt > span { position: relative; z-index: 1; }
 
 /* FLOATING ANNOTATION / LIVE BAR AT BOTTOM OF SONG VIEWER */
 .os-annot-dock {

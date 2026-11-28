@@ -58,6 +58,10 @@
     activeTeamId: "",
     gp200Enabled: false,
     tocCompact: false,
+    chordStyle: "pill",
+    chordColor: "#e14b5a",
+    chatWall: "doodle",
+    uiCompact: false,
     wsType: "chords",
     wsSite: "",
     wsExclude: "",
@@ -77,6 +81,13 @@
     songLimit: 120,
     multiSelect: false,
     selectedIds: new Set(),
+    activeChatMode: "group", // "group" | "dm"
+    activeDmFriend: null,
+    dmMessages: [],
+    replyDraft: null,
+    chatPollTimer: 0,
+    draftPhotoData: undefined,
+    draftAvatarId: undefined,
     activeSong: null,
     transpose: 0,
     capo: 0,
@@ -257,19 +268,116 @@
     }
   });
 
+  /* ==================== CRISP SVG ICON LIBRARY & BUILT-IN MUSICIAN AVATARS ==================== */
+  const SVG_PATHS = {
+    globe: `<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>`,
+    music: `<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>`,
+    sliders: `<line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2.2"/>`,
+    search: `<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>`,
+    clock: `<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>`,
+    calendar: `<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>`,
+    users: `<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>`,
+    send: `<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>`,
+    star: `<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>`,
+    heart: `<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>`,
+    flame: `<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>`,
+    thumbUp: `<path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>`,
+    poll: `<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>`,
+    pin: `<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>`,
+    key: `<path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>`,
+    reply: `<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>`,
+    download: `<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>`,
+    edit: `<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>`,
+    sparkles: `<path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/>`,
+    check: `<polyline points="20 6 9 17 4 12"/>`,
+    checkDbl: `<path d="M18 6L7 17l-5-5"/><path d="M22 10l-7.5 7.5L13 16"/>`,
+    mic: `<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/>`,
+    stop: `<rect x="6" y="6" width="12" height="12" rx="2"/>`,
+    chat: `<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>`,
+    plus: `<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>`,
+    trash: `<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>`,
+    camera: `<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>`,
+    smile: `<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>`,
+    list: `<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>`,
+    link: `<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>`,
+    fileText: `<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>`,
+    cloud: `<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>`,
+  };
+  function ico(name, extraStyle = "") {
+    return `<svg class="os-ico os-ico-sm" ${extraStyle ? `style="${extraStyle}"` : ""} viewBox="0 0 24 24">${SVG_PATHS[name] || ""}</svg>`;
+  }
+
+  const APP_AVATARS = [
+    { id: "guitar", label: "Guitarra", bg: "linear-gradient(135deg,#2563eb,#1d4ed8)", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 3l2 2-6.5 6.5"/><path d="M11.5 9.5a5 5 0 1 0 3 3l-3-3z"/><circle cx="8.5" cy="15.5" r="1.5"/><path d="M16 4l4 4"/></svg>` },
+    { id: "piano", label: "Teclas", bg: "linear-gradient(135deg,#7c3aed,#4f46e5)", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/><path d="M7 5v8M13 5v8M17 5v8" stroke-width="3"/></svg>` },
+    { id: "vocal", label: "Voz", bg: "linear-gradient(135deg,#ec4899,#be185d)", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>` },
+    { id: "drums", label: "Batería", bg: "linear-gradient(135deg,#f59e0b,#b45309)", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="10" rx="8" ry="3.5"/><path d="M4 10v6c0 1.9 3.6 3.5 8 3.5s8-1.6 8-3.5v-6"/><line x1="6" y1="4" x2="11" y2="9"/><line x1="18" y1="4" x2="13" y2="9"/></svg>` },
+    { id: "bass", label: "Bajo", bg: "linear-gradient(135deg,#10b981,#047857)", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 15c1.5-4 4-6 8-6"/><circle cx="9.5" cy="14.5" r="2"/><circle cx="15.5" cy="9.5" r="1.5"/></svg>` },
+    { id: "rig", label: "Pedalboard", bg: "linear-gradient(135deg,#ef4444,#991b1b)", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8" cy="10" r="1.5"/><circle cx="12" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/><line x1="7" y1="15" x2="17" y2="15"/></svg>` },
+    { id: "worship", label: "Director", bg: "linear-gradient(135deg,#06b6d4,#0369a1)", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>` },
+    { id: "wave", label: "Sonido", bg: "linear-gradient(135deg,#8b5cf6,#6d28d9)", svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/></svg>` },
+  ];
+
+  const CHORD_COLORS = [
+    { id: "#e14b5a", label: "Carmesí" },
+    { id: "#f59e0b", label: "Ámbar" },
+    { id: "#3b82f6", label: "Cobalto" },
+    { id: "#10b981", label: "Esmeralda" },
+    { id: "#a855f7", label: "Violeta" },
+    { id: "#f8fafc", label: "Marfil" },
+  ];
+  const CHAT_WALLS = [
+    { id: "doodle", label: "Notas musicales" },
+    { id: "plain", label: "Minimal liso" },
+    { id: "midnight", label: "Noche azul" },
+    { id: "warm", label: "Estudio cálido" },
+  ];
+  const CHORD_STYLE_LABELS = { pill: "Píldora", solid: "Sólido", minimal: "Limpio" };
+
+  function applyAvatarEl(el, userObj, fallbackName = "M") {
+    if (!el) return;
+    const photo = userObj?.photoData || userObj?.photoURL || "";
+    const avId = userObj?.avatarId || "";
+    el.style.background = "";
+    if (photo && (photo.startsWith("data:image/") || photo.startsWith("http"))) {
+      el.innerHTML = `<img src="${esc(photo)}" alt="">`;
+      return;
+    }
+    const preset = APP_AVATARS.find((a) => a.id === avId);
+    if (preset) {
+      el.style.background = preset.bg;
+      el.innerHTML = preset.svg;
+      return;
+    }
+    el.textContent = initials(userObj?.displayName || fallbackName);
+  }
+
   /* ==================== THEME & PREFERENCES ==================== */
   function applyPrefs() {
     document.body.classList.toggle("light-mode", !prefs.darkMode);
     document.body.dataset.accent = prefs.accent || "onstage-blue";
+    document.body.classList.remove("ch-style-pill", "ch-style-solid", "ch-style-minimal");
+    document.body.classList.add("ch-style-" + (prefs.chordStyle || "pill"));
+    document.body.classList.toggle("ui-compact", !!prefs.uiCompact);
+    document.documentElement.style.setProperty("--chord-pill-color", prefs.chordColor || "#e14b5a");
     $("swDarkMode")?.classList.toggle("on", !!prefs.darkMode);
     $("swNotifs")?.classList.toggle("on", !!prefs.notifs);
+    $("swUiCompact")?.classList.toggle("on", !!prefs.uiCompact);
     $("swGp200Rig")?.classList.toggle("on", !!prefs.gp200Enabled);
     $("cnBtnOpenGp200")?.classList.toggle("hidden", !prefs.gp200Enabled);
     $("homeGp200Card")?.classList.toggle("hidden", !prefs.gp200Enabled);
     const accObj = ACCENTS.find((a) => a.id === prefs.accent) || ACCENTS[0];
     if ($("setAccentName")) $("setAccentName").textContent = accObj.label;
     if ($("setDefInstLbl")) $("setDefInstLbl").textContent = INST_SHORT[prefs.defInst] || "Guitarra";
+    if ($("setChordStyleLbl")) $("setChordStyleLbl").textContent = CHORD_STYLE_LABELS[prefs.chordStyle] || "Píldora";
+    if ($("setChordColorDot")) $("setChordColorDot").style.background = prefs.chordColor || "#e14b5a";
+    if ($("setChatWallLbl")) $("setChatWallLbl").textContent = (CHAT_WALLS.find((w) => w.id === prefs.chatWall) || CHAT_WALLS[0]).label;
     if ($("stInstChip")) $("stInstChip").textContent = INST_SHORT[S.stInst] || "Guitarra";
+    const wallEl = $("tcMessagesWrap");
+    if (wallEl) {
+      wallEl.classList.remove("wall-doodle", "wall-plain", "wall-midnight", "wall-warm");
+      wallEl.classList.add("wall-" + (prefs.chatWall || "doodle"));
+    }
     saveJson(LS.PREFS, prefs);
   }
 
@@ -417,7 +525,7 @@
           <div class="os-between">
             <div>
               <strong style="font-size:16px;">${esc(ev.name)}</strong>
-              <div class="os-muted" style="margin-top:3px;">📅 ${esc(ev.date || "Sin fecha")} • ${esc(ev.time || "19:00")} · ${(ev.songIds || []).length} canciones</div>
+              <div class="os-muted os-row" style="margin-top:3px;gap:5px;">${ico("calendar")}<span>${esc(ev.date || "Sin fecha")} • ${esc(ev.time || "19:00")} · ${(ev.songIds || []).length} canciones</span></div>
             </div>
             <span class="os-avatar os-avatar-sm">${esc(ini)}</span>
           </div>
@@ -476,7 +584,7 @@
     listEl.innerHTML = "";
     if (!arr.length) {
       const qVal = ($("osSongSearch").value || "").trim();
-      listEl.innerHTML = `<div class="os-empty">${mascotSvg("files")}<strong>No encontramos canciones</strong><p>Probá otra búsqueda o buscala directo en Internet para importarla.</p>${qVal ? `<button type="button" class="os-btn os-btn-primary" id="btnEmptyWebSearch" style="margin-top:8px;">🌐 Buscar "${esc(qVal)}" en Internet</button>` : ""}</div>`;
+      listEl.innerHTML = `<div class="os-empty">${mascotSvg("files")}<strong>No encontramos canciones</strong><p>Probá otra búsqueda o buscala directo en Internet para importarla.</p>${qVal ? `<button type="button" class="os-btn os-btn-primary" id="btnEmptyWebSearch" style="margin-top:8px;">${ico("globe")} Buscar "${esc(qVal)}" en Internet</button>` : ""}</div>`;
       listEl.querySelector("#btnEmptyWebSearch")?.addEventListener("click", () => openWebImporter(qVal));
       return;
     }
@@ -570,9 +678,9 @@
   $("btnSongsAddMenu").addEventListener("click", (e) => {
     e.stopPropagation();
     showPopMenu(e.currentTarget, [
-      { ico: `<svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`, label: "Añadir canción", onClick: () => openSongEditor(null) },
-      { ico: `<svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`, label: "Importar desde Web", onClick: () => openWebImporter() },
-      { ico: `<svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>`, label: "Importar archivo (.cho/.txt)", onClick: () => $("osFileInput").click() },
+      { ico: ico("plus"), label: "Añadir canción", onClick: () => openSongEditor(null) },
+      { ico: ico("globe"), label: "Buscar en Internet", onClick: () => openWebImporter(($("osSongSearch").value || "").trim()) },
+      { ico: ico("download"), label: "Importar archivo (.cho/.txt)", onClick: () => $("osFileInput").click() },
     ]);
   });
 
@@ -585,10 +693,6 @@
     await syncCloudLibrary(true);
   });
 
-  $("btnSongsWebSearch").addEventListener("click", () => {
-    haptic();
-    openWebImporter(($("osSongSearch").value || "").trim());
-  });
   $("btnSongsTocMode").addEventListener("click", () => {
     haptic();
     prefs.tocCompact = !prefs.tocCompact;
@@ -639,7 +743,7 @@
     persistSongs();
     S.multiSelect = false; S.selectedIds.clear();
     renderSongsList(); renderHome();
-    toast(`🗑 Eliminadas ${ids.length} canciones`);
+    toast(`Eliminadas ${ids.length} canciones`);
   });
   $("batchAddEvent").addEventListener("click", () => {
     const ids = [...S.selectedIds];
@@ -647,8 +751,8 @@
     openModal(`
       <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="baCl">✕</button><strong>Añadir ${ids.length} a un Evento</strong><span></span></div>
       <div class="os-group">
-        ${S.events.map((ev) => `<button type="button" class="os-row-item" data-baev="${esc(ev.id)}"><span>📅 ${esc(ev.name)}</span><span class="os-muted">${(ev.songIds || []).length} temas ›</span></button>`).join("")}
-        <button type="button" class="os-row-item" id="baNewEv"><span style="color:var(--accent);font-weight:800;">＋ Crear nuevo evento con estas ${ids.length} canciones</span></button>
+        ${S.events.map((ev) => `<button type="button" class="os-row-item" data-baev="${esc(ev.id)}"><span class="os-row-left">${ico("calendar")}<span>${esc(ev.name)}</span></span><span class="os-muted">${(ev.songIds || []).length} temas ›</span></button>`).join("")}
+        <button type="button" class="os-row-item" id="baNewEv"><span class="os-row-left" style="color:var(--accent);font-weight:800;">${ico("plus")}<span>Crear nuevo evento con estas ${ids.length} canciones</span></span></button>
       </div>
     `, (box) => {
       box.querySelector("#baCl").onclick = closeModal;
@@ -740,14 +844,14 @@
       { id: "ultimate-guitar.com", name: "Ultimate Guitar" },
       { id: "cifras.com.br", name: "Cifras.com.br" },
     ];
-    quick.innerHTML = popular.map((p) => `<button type="button" class="os-tool-chip" data-wsq="${esc(p.id)}">🔎 ${esc(p.name)}</button>`).join("");
+    quick.innerHTML = popular.map((p) => `<button type="button" class="os-tool-chip" data-wsq="${esc(p.id)}">${ico("search")} <span>${esc(p.name)}</span></button>`).join("");
     quick.querySelectorAll("[data-wsq]").forEach((b) => b.onclick = () => launchSmartWebSearch($("wsQueryInput").value, b.dataset.wsq));
 
     const rec = Array.isArray(prefs.wsRecent) ? prefs.wsRecent.slice(0, 6) : [];
     $("wsRecentLbl").classList.toggle("hidden", !rec.length);
     $("wsRecentList").classList.toggle("hidden", !rec.length);
     if (rec.length) {
-      $("wsRecentList").innerHTML = rec.map((r) => `<button type="button" class="os-row-item" data-wsr="${esc(r)}"><span>🕘 ${esc(r)}</span><span class="os-row-right">Buscar ›</span></button>`).join("");
+      $("wsRecentList").innerHTML = rec.map((r) => `<button type="button" class="os-row-item" data-wsr="${esc(r)}"><span class="os-row-left">${ico("clock")}<span>${esc(r)}</span></span><span class="os-row-right">Buscar ›</span></button>`).join("");
       $("wsRecentList").querySelectorAll("[data-wsr]").forEach((b) => b.onclick = () => {
         $("wsQueryInput").value = b.dataset.wsr;
         launchSmartWebSearch(b.dataset.wsr);
@@ -1010,7 +1114,7 @@
       gpRow.classList.toggle("hidden", !prefs.gp200Enabled);
       if (prefs.gp200Enabled) {
         const slTxt = gpSlotLabel(s.gpSlot);
-        $("svGpChip").textContent = slTxt ? `🎛 GP-200: ${slTxt}` : "🎛 Vincular preset GP-200";
+        $("svGpChip").innerHTML = `${ico("sliders")} <span>${slTxt ? `GP-200: ${slTxt}` : "Vincular preset GP-200"}</span>`;
         if (slTxt) {
           try {
             if (HAS_ANDROID && typeof ANDROID.selectGp200PresetSlot === "function") {
@@ -1042,8 +1146,8 @@
       const pts = noteTxt.split(/\r?\n|;\s*/).map((x) => x.trim()).filter(Boolean);
       noteEl.innerHTML = `
         <div class="os-notes-head">
-          <span class="os-notes-badge">✦ Notas del arreglo</span>
-          <button type="button" class="os-btn os-btn-sm" id="svEditNoteInline" style="padding:3px 9px;min-height:26px;font-size:11.5px;">✎ Editar</button>
+          <span class="os-notes-badge">${ico("sparkles")} Notas del arreglo</span>
+          <button type="button" class="os-btn os-btn-sm" id="svEditNoteInline" style="padding:3px 9px;min-height:26px;font-size:11.5px;">${ico("edit")} Editar</button>
         </div>
         <div class="os-notes-list">
           ${pts.map((p) => `<div class="os-notes-item"><span class="os-notes-dot"></span><span>${esc(p)}</span></div>`).join("")}
@@ -1342,6 +1446,15 @@
   /* ==================== BOTTOM SHEET: PREFERENCIAS DE CANCIÓN ==================== */
   function syncPrefsSheetUi() {
     $("spViewModeSeg").querySelectorAll("[data-vm]").forEach((b) => b.classList.toggle("active", b.dataset.vm === prefs.viewMode));
+    $("spChordStyleSeg").querySelectorAll("[data-cs]").forEach((b) => b.classList.toggle("active", b.dataset.cs === (prefs.chordStyle || "pill")));
+    const swWrap = $("spChordColors");
+    swWrap.innerHTML = CHORD_COLORS.map((c) => `<button type="button" class="os-swatch-btn ${(prefs.chordColor || "#e14b5a") === c.id ? "active" : ""}" data-ccol="${c.id}" title="${esc(c.label)}" style="background:${c.id};"></button>`).join("");
+    swWrap.querySelectorAll("[data-ccol]").forEach((b) => b.onclick = () => {
+      prefs.chordColor = b.dataset.ccol;
+      haptic();
+      applyPrefs();
+      syncPrefsSheetUi();
+    });
     $("spNotationLbl").textContent = prefs.notation === "latin" ? "Latino (Do Re Mi)" : "Americano (C D E)";
     $("spFontVal").textContent = String(prefs.fontSize);
     $("spInstLbl").textContent = INST_SHORT[prefs.defInst] || "Guitarra";
@@ -1354,6 +1467,9 @@
   $("shPrefs").addEventListener("click", (e) => { if (e.target === $("shPrefs")) $("shPrefs").classList.add("hidden"); });
   $("spViewModeSeg").querySelectorAll("[data-vm]").forEach((b) => b.onclick = () => {
     prefs.viewMode = b.dataset.vm; applyPrefs(); syncPrefsSheetUi(); renderSongViewer();
+  });
+  $("spChordStyleSeg").querySelectorAll("[data-cs]").forEach((b) => b.onclick = () => {
+    prefs.chordStyle = b.dataset.cs; haptic(); applyPrefs(); syncPrefsSheetUi();
   });
   $("spBtnNotation").addEventListener("click", () => {
     prefs.notation = prefs.notation === "latin" ? "american" : "latin";
@@ -1422,7 +1538,7 @@
       <div class="os-card">
         <div class="os-between">
           <div>
-            <strong>${it.kind === "link" ? "🔗 " : "📝 "}${esc(it.title)}</strong>
+            <strong class="os-row" style="gap:6px;">${it.kind === "link" ? ico("link") : ico("fileText")}<span>${esc(it.title)}</span></strong>
             <div class="os-muted" style="word-break:break-all;margin-top:3px;">${esc(it.value)}</div>
           </div>
           <div class="os-row">
@@ -1450,8 +1566,8 @@
   $("attBtnNew").addEventListener("click", (e) => {
     e.stopPropagation();
     showPopMenu(e.currentTarget, [
-      { ico: "🔗", label: "Añadir Enlace", onClick: () => openAddAttachmentModal("link") },
-      { ico: "📝", label: "Añadir Nota / Arreglo", onClick: () => openAddAttachmentModal("note") },
+      { ico: ico("link"), label: "Añadir Enlace", onClick: () => openAddAttachmentModal("link") },
+      { ico: ico("fileText"), label: "Añadir Nota / Arreglo", onClick: () => openAddAttachmentModal("note") },
     ]);
   });
 
@@ -1589,7 +1705,7 @@
       hero.innerHTML = `
         <span style="font-size:12px;font-weight:700;opacity:0.85;">PRÓXIMO EVENTO / SETLIST</span>
         <h2>${esc(next.name)}</h2>
-        <p>📅 ${esc(next.date || "Sin fecha")} • ${esc(next.time || "19:00")} · ${(next.songIds || []).length} canciones</p>
+        <p class="os-row" style="gap:6px;">${ico("calendar")}<span>${esc(next.date || "Sin fecha")} • ${esc(next.time || "19:00")} · ${(next.songIds || []).length} canciones</span></p>
         <div class="os-row" style="margin-top:8px;">
           <button type="button" class="os-btn-white" id="btnHeroOpenEv" style="margin-top:0;">Abrir repertorio</button>
           <button type="button" class="os-btn-white" id="btnHeroCreateEv" style="margin-top:0;background:rgba(255,255,255,0.18);color:#fff;">＋ Nuevo</button>
@@ -1607,7 +1723,7 @@
         <div class="os-between">
           <div>
             <strong style="font-size:16.5px;">${esc(ev.name)}</strong>
-            <div class="os-muted" style="margin-top:4px;">📅 ${esc(ev.date || "Sin fecha")} • ${esc(ev.time || "19:00")} · ${(ev.songIds || []).length} canciones</div>
+            <div class="os-muted os-row" style="margin-top:4px;gap:5px;">${ico("calendar")}<span>${esc(ev.date || "Sin fecha")} • ${esc(ev.time || "19:00")} · ${(ev.songIds || []).length} canciones</span></div>
           </div>
           <span class="os-avatar os-avatar-sm">${esc(ini)}</span>
         </div>
@@ -1739,12 +1855,10 @@
     const ev = S.events.find((x) => x.id === S.activeEventId);
     const team = getActiveTeam();
     if (!ev || !team.id) return toast("Creá o unite a un equipo en Chats primero", true);
-    const titles = (ev.songIds || []).map((id, i) => {
-      const s = S.songs.find((x) => x.id === id);
-      return s ? `${i + 1}. ${s.title} (${s.key || "—"})` : "";
-    }).filter(Boolean).join(" · ");
-    await CL.postGroupNote(team.id, `📅 Setlist "${ev.name}" (${ev.date} ${ev.time}): ${titles || "Sin canciones"}`);
-    toast(`✓ Setlist compartido en ${team.name}`);
+    const evSongs = (ev.songIds || []).map((id) => S.songs.find((x) => x.id === id)).filter(Boolean).map(serializeSharedSong);
+    await CL.postGroupNote(team.id, { type: "event", text: ev.name, event: { name: ev.name, date: ev.date, time: ev.time, songs: evSongs } });
+    await refreshSocialAndChats();
+    toast(`Setlist compartido en ${team.name}`);
   });
   $("edBtnDelete").addEventListener("click", async () => {
     const ev = S.events.find((x) => x.id === S.activeEventId);
@@ -1887,7 +2001,11 @@
     tcEl.innerHTML = grps.length ? grps.map((g) => {
       const lastNote = (g.notes || [])[0];
       const preview = lastNote
-        ? (lastNote.text.startsWith("__SONG__:") ? "🎵 Canción compartida" : (lastNote.text.startsWith("__POLL__:") ? "📊 Encuesta" : lastNote.text))
+        ? (lastNote.type === "song" || String(lastNote.text || "").startsWith("__SONG__:")
+            ? `Canción: ${lastNote.song?.title || "Compartida"}`
+            : (lastNote.type === "poll" || String(lastNote.text || "").startsWith("__POLL__:")
+                ? `Encuesta: ${lastNote.poll?.q || ""}`
+                : (lastNote.type === "event" ? `Setlist: ${lastNote.event?.name || ""}` : lastNote.text)))
         : "Aún no hay mensajes";
       const dt = lastNote ? new Date(lastNote.createdAt || Date.now()).toLocaleDateString("es-AR", { day: "numeric", month: "short" }) : "";
       return `
@@ -1917,16 +2035,29 @@
         </div>
       </div>
     `).join("") : `<div class="os-muted">No tenés solicitudes pendientes.</div>`;
-    $("osFriendReqsList").querySelectorAll("[data-fok]").forEach((b) => b.onclick = async () => { await CL.respondFriendRequest(b.dataset.fok, true); toast("✓ Amigo agregado"); refreshSocialAndChats(); });
+    $("osFriendReqsList").querySelectorAll("[data-fok]").forEach((b) => b.onclick = async () => { await CL.respondFriendRequest(b.dataset.fok, true); toast("Amigo agregado"); refreshSocialAndChats(); });
     $("osFriendReqsList").querySelectorAll("[data-fno]").forEach((b) => b.onclick = async () => { await CL.respondFriendRequest(b.dataset.fno, false); refreshSocialAndChats(); });
 
     $("osFriendsList").innerHTML = S.friends.length ? S.friends.map((f) => `
-      <div class="os-between" style="padding:4px 0;">
-        <div class="os-row"><span class="os-avatar os-avatar-sm">${esc(initials(f.displayName))}</span><div><strong>${esc(f.displayName)}</strong><div class="os-muted">@${esc(f.username)}</div></div></div>
-        <button type="button" class="os-btn os-btn-sm" data-sendfr="${esc(f.uid)}">🎵 Enviar</button>
+      <div class="os-between" style="padding:6px 0;cursor:pointer;" data-opendm="${esc(f.uid)}">
+        <div class="os-row" style="min-width:0;flex:1;"><span class="os-avatar os-avatar-sm">${esc(initials(f.displayName))}</span><div style="min-width:0;"><strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(f.displayName)}</strong><div class="os-muted">@${esc(f.username)}</div></div></div>
+        <div class="os-row" style="gap:5px;flex-shrink:0;">
+          <button type="button" class="os-btn os-btn-primary os-btn-sm" data-opendmbtn="${esc(f.uid)}">${ico("chat")} Chat</button>
+          <button type="button" class="os-btn os-btn-sm" data-sendfr="${esc(f.uid)}" title="Enviar canción">${ico("music")}</button>
+        </div>
       </div>
     `).join("") : `<div class="os-muted">Buscá compañeros por @usuario arriba para agendarlos.</div>`;
-    $("osFriendsList").querySelectorAll("[data-sendfr]").forEach((b) => b.onclick = () => {
+    $("osFriendsList").querySelectorAll("[data-opendm]").forEach((el) => el.onclick = () => {
+      const f = S.friends.find((x) => x.uid === el.dataset.opendm);
+      if (f) openDirectChat(f);
+    });
+    $("osFriendsList").querySelectorAll("[data-opendmbtn]").forEach((b) => b.onclick = (e) => {
+      e.stopPropagation();
+      const f = S.friends.find((x) => x.uid === b.dataset.opendmbtn);
+      if (f) openDirectChat(f);
+    });
+    $("osFriendsList").querySelectorAll("[data-sendfr]").forEach((b) => b.onclick = (e) => {
+      e.stopPropagation();
       const f = S.friends.find((x) => x.uid === b.dataset.sendfr);
       if (f) openFriendSongPicker(f);
     });
@@ -1937,15 +2068,15 @@
       return `
         <div class="os-song-card" style="padding:11px 12px;gap:10px;align-items:center;" data-dcard="${esc(sh.id)}">
           <div style="min-width:0;flex:1;">
-            <div style="font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🎵 ${esc(sh.song?.title || "Canción")}</div>
+            <div class="os-row" style="gap:6px;"><span style="color:var(--accent);display:inline-flex;">${ico("music")}</span><span style="font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(sh.song?.title || "Canción")}</span></div>
             <div class="os-muted" style="font-size:12px;">De @${esc(sh.fromUsername)} · Key ${esc(sh.song?.key || "G")}${sh.note ? " · " + esc(sh.note) : ""}</div>
-            ${localMatch ? `<div style="font-size:11px;font-weight:700;color:var(--ok);margin-top:2px;">✓ En tu repertorio · Acceso directo</div>` : `<div style="font-size:11px;font-weight:700;color:var(--amber);margin-top:2px;">No está en tu repertorio</div>`}
+            ${localMatch ? `<div style="font-size:11px;font-weight:700;color:var(--ok);margin-top:2px;">En tu repertorio · Acceso directo</div>` : `<div style="font-size:11px;font-weight:700;color:var(--amber);margin-top:2px;">No está en tu repertorio</div>`}
           </div>
           <div class="os-row" style="gap:5px;flex-shrink:0;">
             ${localMatch
               ? `<button type="button" class="os-btn os-btn-primary os-btn-sm" data-dopen="${esc(sh.id)}">Abrir ›</button>`
               : `<button type="button" class="os-btn os-btn-sm" data-dopen="${esc(sh.id)}">Ver</button>
-                 <button type="button" class="os-btn os-btn-primary os-btn-sm" data-dsave="${esc(sh.id)}">⬇ Importar</button>`}
+                 <button type="button" class="os-btn os-btn-primary os-btn-sm" data-dsave="${esc(sh.id)}">${ico("download")} Importar</button>`}
             <button type="button" class="os-btn os-btn-sm" data-ddel="${esc(sh.id)}" title="Quitar">✕</button>
           </div>
         </div>
@@ -2019,9 +2150,9 @@
   $("btnChatsAddMenu").addEventListener("click", (e) => {
     e.stopPropagation();
     showPopMenu(e.currentTarget, [
-      { ico: "＋", label: "Crear equipo / grupo", onClick: openCreateGroupModal },
-      { ico: "🔑", label: "Unirme por código", onClick: openJoinGroupModal },
-      { ico: "🔍", label: "Buscar músicos (@)", onClick: () => {
+      { ico: ico("plus"), label: "Crear equipo / grupo", onClick: openCreateGroupModal },
+      { ico: ico("key"), label: "Unirme por código", onClick: openJoinGroupModal },
+      { ico: ico("search"), label: "Buscar músicos (@)", onClick: () => {
         document.querySelector('#osChatSeg button[data-csub="friends"]').click();
         runUserSearch();
       } },
@@ -2069,117 +2200,344 @@
     });
   }
 
-  /* ==================== FULLSCREEN TEAM CHAT (EXACT ONSTAGE WALLPAPER) ==================== */
-  function openTeamChat(gid) {
-    S.activeGroupId = gid;
-    renderTeamChat();
-    $("ovTeamChat").classList.remove("hidden");
+  /* ==================== TELEGRAM / WHATSAPP MESSAGING ENGINE (GROUPS + 1-TO-1 DM) ==================== */
+  const REACTION_DEFS = [
+    { id: "heart", icon: "heart", color: "#f43f5e" },
+    { id: "flame", icon: "flame", color: "#f97316" },
+    { id: "music", icon: "music", color: "#3b82f6" },
+    { id: "thumb", icon: "thumbUp", color: "#10b981" },
+  ];
+
+  function stopChatPolling() {
+    clearInterval(S.chatPollTimer);
+    S.chatPollTimer = 0;
+  }
+  function startChatPolling() {
+    stopChatPolling();
+    S.chatPollTimer = setInterval(async () => {
+      if ($("ovTeamChat").classList.contains("hidden")) { stopChatPolling(); return; }
+      try {
+        if (S.activeChatMode === "dm" && S.activeDmFriend) {
+          S.dmMessages = await CL.listDirectMessages(S.activeDmFriend.uid);
+          renderTeamChat(true);
+        } else if (S.activeGroupId) {
+          const gi = await CL.listMyGroupsAndInvites();
+          S.groups = gi.groups || [];
+          renderTeamChat(true);
+        }
+      } catch (_) {}
+    }, 4500);
   }
 
-  function renderTeamChat() {
-    const g = S.groups.find((x) => x.id === S.activeGroupId);
-    if (!g) { $("ovTeamChat").classList.add("hidden"); return; }
-    const mc = (g.members || []).length || 1;
-    $("tcAvatar").textContent = initials(g.name);
-    $("tcTitle").textContent = g.name;
-    $("tcSub").textContent = `${mc} ${mc === 1 ? "Miembro" : "Miembros"} · ${g.inviteCode}`;
+  function clearReplyDraft() {
+    S.replyDraft = null;
+    $("tcReplyBar").classList.add("hidden");
+  }
+  function setReplyDraft(msg) {
+    const preview = msg.type === "song" ? `Canción: ${msg.song?.title || ""}` : (msg.type === "event" ? `Evento: ${msg.event?.name || ""}` : (msg.text || ""));
+    S.replyDraft = { id: msg.id, author: msg.authorName || msg.author || "Músico", text: preview.slice(0, 90) };
+    $("tcReplyAuthor").textContent = `Respondiendo a ${S.replyDraft.author}`;
+    $("tcReplyText").textContent = S.replyDraft.text;
+    $("tcReplyBar").classList.remove("hidden");
+    $("tcMsgInput").focus();
+  }
+  $("tcReplyCancel").addEventListener("click", clearReplyDraft);
+
+  function openTeamChat(gid) {
+    S.activeChatMode = "group";
+    S.activeGroupId = gid;
+    S.activeDmFriend = null;
+    clearReplyDraft();
+    renderTeamChat();
+    $("ovTeamChat").classList.remove("hidden");
+    startChatPolling();
+  }
+
+  async function openDirectChat(friend) {
+    if (!friend) return;
+    S.activeChatMode = "dm";
+    S.activeDmFriend = friend;
+    S.activeGroupId = null;
+    clearReplyDraft();
+    S.dmMessages = await CL.listDirectMessages(friend.uid).catch(() => []);
+    renderTeamChat();
+    $("ovTeamChat").classList.remove("hidden");
+    startChatPolling();
+  }
+
+  function normalizeChatMessage(n) {
+    const out = { ...n, type: n.type || "text", reactions: n.reactions || {} };
+    const raw = String(n.text || "");
+    if (!out.song && raw.startsWith("__SONG__:")) {
+      try { out.song = JSON.parse(raw.slice(9)); out.type = "song"; } catch (_) {}
+    } else if (!out.poll && raw.startsWith("__POLL__:")) {
+      try { out.poll = JSON.parse(raw.slice(9)); out.type = "poll"; } catch (_) {}
+    } else if (!out.event && raw.startsWith("__EVENT__:")) {
+      try { out.event = JSON.parse(raw.slice(10)); out.type = "event"; } catch (_) {}
+    }
+    return out;
+  }
+
+  function formatDateGroup(ts) {
+    const d = new Date(ts || Date.now());
+    const now = new Date();
+    const diffDays = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+    if (diffDays === 0) return "Hoy";
+    if (diffDays === 1) return "Ayer";
+    return d.toLocaleDateString("es-AR", { day: "numeric", month: "short" });
+  }
+
+  function renderTeamChat(preserveScroll = false) {
+    const isDm = S.activeChatMode === "dm";
+    const g = !isDm ? S.groups.find((x) => x.id === S.activeGroupId) : null;
+    const fr = isDm ? S.activeDmFriend : null;
+    if (!isDm && !g) { stopChatPolling(); $("ovTeamChat").classList.add("hidden"); return; }
+    if (isDm && !fr) { stopChatPolling(); $("ovTeamChat").classList.add("hidden"); return; }
+
+    $("tcBtnInfo").classList.toggle("hidden", isDm);
+    if (isDm) {
+      $("tcAvatar").textContent = initials(fr.displayName || fr.username);
+      $("tcTitle").textContent = fr.displayName || fr.username;
+      $("tcSub").textContent = `@${fr.username} · Chat privado`;
+    } else {
+      const mc = (g.members || []).length || 1;
+      $("tcAvatar").textContent = initials(g.name);
+      $("tcTitle").textContent = g.name;
+      $("tcSub").textContent = `${mc} ${mc === 1 ? "Miembro" : "Miembros"} · ${g.inviteCode}`;
+    }
 
     const myU = CL.getUser()?.username || "";
-    const notes = [...(g.notes || [])].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    const myUid = CL.getUser()?.uid || "local_me";
+    const rawList = isDm ? (S.dmMessages || []) : (g.notes || []);
+    const notes = [...rawList].map(normalizeChatMessage).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
     const wrap = $("tcMessagesWrap");
+    const wasAtBottom = wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight < 90;
+
     if (!notes.length) {
-      wrap.innerHTML = `<div class="os-empty" style="margin:auto;">${mascotSvg("chat")}<strong>Aún no hay mensajes</strong><p>No seas tímido... ¡sé el primero en decir algo!</p></div>`;
+      wrap.innerHTML = `<div class="os-empty" style="margin:auto;">${mascotSvg("chat")}<strong>Aún no hay mensajes</strong><p>${isDm ? "Mandale un mensaje o compartile una canción con ＋" : "No seas tímido... compartí un mensaje, canción o encuesta."}</p></div>`;
       return;
     }
-    wrap.innerHTML = notes.map((n, idx) => {
-      const isMe = n.author === myU;
-      const raw = String(n.text || "");
-      let contentHtml = `<div>${esc(raw)}</div>`;
-      if (raw.startsWith("__SONG__:")) {
-        try {
-          const s = JSON.parse(raw.slice(9));
-          const localMatch = findLocalSongMatch(s);
-          contentHtml = `<div class="os-song-card" style="background:var(--bg);padding:10px 11px;margin-top:4px;flex-direction:column;align-items:stretch;gap:8px;" data-csong="${idx}">
-            <div class="os-between" style="gap:8px;">
-              <div style="min-width:0;flex:1;">
-                <strong style="font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🎵 ${esc(s.title)}</strong>
-                <div class="os-muted" style="font-size:12px;">${esc(s.artist || "Adoración")} · Key ${esc(s.key || "G")}</div>
-              </div>
-              <span class="os-key-chip" style="flex-shrink:0;">${esc(formatChordDisplay(s.key || "G"))}</span>
-            </div>
-            <div class="os-between" style="gap:6px;padding-top:6px;border-top:1px solid var(--border);">
-              ${localMatch
-                ? `<span style="font-size:11.5px;font-weight:700;color:var(--ok);">✓ En tu repertorio</span>
-                   <button type="button" class="os-btn os-btn-primary os-btn-sm" data-copen="${idx}">Abrir ›</button>`
-                : `<span style="font-size:11.5px;font-weight:700;color:var(--amber);">Nueva para vos</span>
-                   <div class="os-row" style="gap:5px;">
-                     <button type="button" class="os-btn os-btn-sm" data-copen="${idx}">Ver</button>
-                     <button type="button" class="os-btn os-btn-primary os-btn-sm" data-cimp="${idx}">⬇ Importar</button>
-                   </div>`}
-            </div>
-          </div>`;
-        } catch (_) {}
-      } else if (raw.startsWith("__POLL__:")) {
-        try {
-          const p = JSON.parse(raw.slice(9));
-          contentHtml = `<div style="margin-top:3px;"><strong>📊 ${esc(p.q)}</strong><div style="display:flex;flex-direction:column;gap:5px;margin-top:6px;">${(p.opts || []).map((o) => `<div style="padding:6px 10px;border-radius:9px;background:var(--bg);border:1px solid var(--border);font-size:12.5px;">• ${esc(o)}</div>`).join("")}</div></div>`;
-        } catch (_) {}
+
+    let lastDateLbl = "";
+    const htmlParts = [];
+    notes.forEach((n, idx) => {
+      const dateLbl = formatDateGroup(n.createdAt);
+      if (dateLbl !== lastDateLbl) {
+        lastDateLbl = dateLbl;
+        htmlParts.push(`<div class="os-date-pill">${esc(dateLbl)}</div>`);
       }
-      const tm = new Date(n.createdAt || Date.now()).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
-      return `
-        <div class="os-msg ${isMe ? "me" : ""}">
-          <div class="os-between" style="gap:12px;">
-            <strong style="font-size:11.5px;color:var(--accent);">@${esc(n.author)}</strong>
-            <span class="os-muted" style="font-size:10.5px;">${tm}</span>
+      const isMe = (n.authorUid && n.authorUid === myUid) || (n.author === myU);
+      let contentHtml = `<div style="font-size:14px;line-height:1.42;white-space:pre-wrap;word-break:break-word;">${esc(n.text || "")}</div>`;
+
+      if (n.type === "song" && n.song) {
+        const s = n.song;
+        const localMatch = findLocalSongMatch(s);
+        contentHtml = `<div class="os-song-card" style="background:var(--bg);padding:10px 11px;margin-top:2px;flex-direction:column;align-items:stretch;gap:8px;" data-csong="${idx}">
+          <div class="os-between" style="gap:8px;">
+            <div style="min-width:0;flex:1;">
+              <div class="os-row" style="gap:6px;"><span style="color:var(--accent);display:inline-flex;">${ico("music")}</span><strong style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.title || "Canción")}</strong></div>
+              <div class="os-muted" style="font-size:12px;">${esc(s.artist || "Adoración")} · ${Number(s.bpm) || 80} BPM</div>
+            </div>
+            <span class="os-key-chip" style="flex-shrink:0;">${esc(formatChordDisplay(s.key || "G"))}</span>
           </div>
+          <div class="os-between" style="gap:6px;padding-top:6px;border-top:1px solid var(--border);">
+            ${localMatch
+              ? `<span style="font-size:11.5px;font-weight:700;color:var(--ok);">En tu repertorio</span>
+                 <button type="button" class="os-btn os-btn-primary os-btn-sm" data-copen="${idx}">Abrir ›</button>`
+              : `<span style="font-size:11.5px;font-weight:700;color:var(--amber);">Nueva para vos</span>
+                 <div class="os-row" style="gap:5px;">
+                   <button type="button" class="os-btn os-btn-sm" data-copen="${idx}">Ver</button>
+                   <button type="button" class="os-btn os-btn-primary os-btn-sm" data-cimp="${idx}">${ico("download")} Importar</button>
+                 </div>`}
+          </div>
+        </div>`;
+      } else if (n.type === "event" && n.event) {
+        const ev = n.event;
+        contentHtml = `<div class="os-song-card" style="background:var(--bg);padding:10px 11px;margin-top:2px;flex-direction:column;align-items:stretch;gap:6px;">
+          <div class="os-between">
+            <div class="os-row" style="gap:6px;"><span style="color:var(--accent);display:inline-flex;">${ico("calendar")}</span><strong style="font-size:14px;">${esc(ev.name || "Evento")}</strong></div>
+            <span class="os-muted" style="font-size:11.5px;">${esc(ev.date || "")}</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--fg-soft);">
+            ${(ev.songs || []).map((t, i) => `<div>${i + 1}. ${esc(t.title)} <span class="os-muted">(${esc(t.key || "G")})</span></div>`).join("") || `<span class="os-muted">Sin canciones</span>`}
+          </div>
+          <button type="button" class="os-btn os-btn-primary os-btn-sm" data-cimev="${idx}" style="margin-top:2px;">${ico("download")} Guardar setlist</button>
+        </div>`;
+      } else if (n.type === "poll" && n.poll) {
+        const p = n.poll;
+        const votes = p.votes && typeof p.votes === "object" ? p.votes : {};
+        const totalV = Object.keys(votes).length;
+        const myVote = votes[myU];
+        contentHtml = `<div style="margin-top:2px;display:flex;flex-direction:column;gap:6px;">
+          <div class="os-row" style="gap:6px;"><span style="color:var(--accent);display:inline-flex;">${ico("poll")}</span><strong style="font-size:13.5px;">${esc(p.q)}</strong></div>
+          ${(p.opts || []).map((o, oi) => {
+            const cnt = Object.values(votes).filter((v) => Number(v) === oi).length;
+            const pct = totalV ? Math.round((cnt / totalV) * 100) : 0;
+            return `<button type="button" class="os-poll-opt ${myVote === oi ? "voted" : ""}" data-pmsg="${esc(n.id)}" data-popt="${oi}">
+              <div class="os-poll-fill" style="width:${pct}%;"></div>
+              <span>${esc(o)}</span>
+              <span class="os-muted" style="font-size:11.5px;font-weight:800;">${totalV ? `${pct}% (${cnt})` : ""}</span>
+            </button>`;
+          }).join("")}
+          <span class="os-muted" style="font-size:11px;">${totalV} ${totalV === 1 ? "voto" : "votos"}</span>
+        </div>`;
+      }
+
+      const quoteHtml = n.replyTo ? `<div class="os-msg-quote"><strong style="color:var(--accent);font-size:11px;">${esc(n.replyTo.author)}</strong><span>${esc(n.replyTo.text)}</span></div>` : "";
+      const tm = new Date(n.createdAt || Date.now()).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+      const activeReacts = REACTION_DEFS.map((rd) => {
+        const users = Array.isArray(n.reactions?.[rd.id]) ? n.reactions[rd.id] : [];
+        if (!users.length) return "";
+        const mine = users.includes(myU);
+        return `<button type="button" class="os-react-pill ${mine ? "mine" : ""}" data-rmsg="${esc(n.id)}" data-rkey="${rd.id}">${ico(rd.icon, `width:12px;height:12px;color:${rd.color};`)}<span>${users.length}</span></button>`;
+      }).filter(Boolean).join("");
+
+      htmlParts.push(`
+        <div class="os-msg ${isMe ? "me" : ""}" data-midx="${idx}">
+          ${!isMe && !isDm ? `<strong style="font-size:11.5px;color:var(--accent);">@${esc(n.author)}</strong>` : ""}
+          ${quoteHtml}
           ${contentHtml}
+          <div class="os-msg-acts">
+            <div class="os-react-bar">
+              ${activeReacts}
+              <button type="button" class="os-react-pill" data-rpick="${esc(n.id)}" title="Reaccionar" style="padding:2px 6px;">${ico("smile", "width:12px;height:12px;")}</button>
+              <button type="button" class="os-react-pill" data-reply="${idx}" title="Responder" style="padding:2px 6px;">${ico("reply", "width:12px;height:12px;")}</button>
+            </div>
+            <div class="os-msg-meta">
+              <span>${tm}</span>
+              ${isMe ? ico("checkDbl", "width:13px;height:13px;color:var(--accent);") : ""}
+            </div>
+          </div>
         </div>
-      `;
-    }).join("");
+      `);
+    });
+
+    wrap.innerHTML = htmlParts.join("");
+
+    // Bind interactive actions inside chat bubbles
     wrap.querySelectorAll("[data-copen]").forEach((el) => el.onclick = (e) => {
       e.stopPropagation();
-      try {
-        const s = JSON.parse(notes[Number(el.dataset.copen)].text.slice(9));
-        openSongViewer(findLocalSongMatch(s) || s);
-      } catch (_) {}
+      const s = notes[Number(el.dataset.copen)]?.song;
+      if (s) openSongViewer(findLocalSongMatch(s) || s);
     });
     wrap.querySelectorAll("[data-cimp]").forEach((el) => el.onclick = (e) => {
       e.stopPropagation();
-      try {
-        const s = JSON.parse(notes[Number(el.dataset.cimp)].text.slice(9));
-        const saved = importSharedSong(s);
-        haptic();
-        toast(`✓ "${saved?.title || s.title}" importada a tu repertorio`);
-        renderTeamChat();
-      } catch (_) {}
+      const s = notes[Number(el.dataset.cimp)]?.song;
+      if (!s) return;
+      const saved = importSharedSong(s);
+      haptic();
+      toast(`"${saved?.title || s.title}" importada a tu repertorio`);
+      renderTeamChat(true);
     });
     wrap.querySelectorAll("[data-csong]").forEach((el) => el.onclick = () => {
-      try {
-        const s = JSON.parse(notes[Number(el.dataset.csong)].text.slice(9));
-        openSongViewer(findLocalSongMatch(s) || s);
-      } catch (_) {}
+      const s = notes[Number(el.dataset.csong)]?.song;
+      if (s) openSongViewer(findLocalSongMatch(s) || s);
     });
-    wrap.scrollTop = wrap.scrollHeight;
+    wrap.querySelectorAll("[data-cimev]").forEach((el) => el.onclick = (e) => {
+      e.stopPropagation();
+      const evData = notes[Number(el.dataset.cimev)]?.event;
+      if (!evData) return;
+      const songIds = [];
+      (evData.songs || []).forEach((s) => {
+        const local = findLocalSongMatch(s) || (s.body ? importSharedSong(s) : null);
+        if (local) songIds.push(local.id);
+      });
+      S.events.unshift({ id: "ev_" + Date.now(), name: evData.name || "Setlist compartido", date: evData.date || new Date().toISOString().slice(0, 10), time: evData.time || "19:00", songIds });
+      persistEvents();
+      renderEvents(); renderHome();
+      toast(`Setlist "${evData.name}" guardado en Eventos`);
+    });
+    wrap.querySelectorAll("[data-reply]").forEach((el) => el.onclick = (e) => {
+      e.stopPropagation();
+      setReplyDraft(notes[Number(el.dataset.reply)]);
+    });
+    wrap.querySelectorAll("[data-rmsg]").forEach((el) => el.onclick = async (e) => {
+      e.stopPropagation();
+      haptic();
+      if (isDm) {
+        await CL.toggleDirectReaction(fr.uid, el.dataset.rmsg, el.dataset.rkey);
+        S.dmMessages = await CL.listDirectMessages(fr.uid);
+        renderTeamChat(true);
+      } else {
+        await CL.toggleGroupReaction(S.activeGroupId, el.dataset.rmsg, el.dataset.rkey);
+        await refreshSocialAndChats();
+      }
+    });
+    wrap.querySelectorAll("[data-rpick]").forEach((el) => el.onclick = (e) => {
+      e.stopPropagation();
+      const msgId = el.dataset.rpick;
+      showPopMenu(el, REACTION_DEFS.map((rd) => ({
+        ico: ico(rd.icon, `color:${rd.color};`),
+        label: rd.id === "heart" ? "Me encanta" : (rd.id === "flame" ? "Fuego" : (rd.id === "music" ? "Temazo" : "De acuerdo")),
+        onClick: async () => {
+          haptic();
+          if (isDm) {
+            await CL.toggleDirectReaction(fr.uid, msgId, rd.id);
+            S.dmMessages = await CL.listDirectMessages(fr.uid);
+            renderTeamChat(true);
+          } else {
+            await CL.toggleGroupReaction(S.activeGroupId, msgId, rd.id);
+            await refreshSocialAndChats();
+          }
+        },
+      })));
+    });
+    wrap.querySelectorAll("[data-pmsg]").forEach((el) => el.onclick = async (e) => {
+      e.stopPropagation();
+      if (isDm) return;
+      haptic();
+      await CL.voteGroupPoll(S.activeGroupId, el.dataset.pmsg, Number(el.dataset.popt));
+      await refreshSocialAndChats();
+    });
+
+    if (!preserveScroll || wasAtBottom) wrap.scrollTop = wrap.scrollHeight;
   }
 
-  $("tcBtnBack").addEventListener("click", () => $("ovTeamChat").classList.add("hidden"));
+  $("tcBtnBack").addEventListener("click", () => { stopChatPolling(); clearReplyDraft(); $("ovTeamChat").classList.add("hidden"); });
+
+  async function sendActiveChatPayload(payload) {
+    const full = { ...payload, replyTo: S.replyDraft || null };
+    clearReplyDraft();
+    try {
+      if (S.activeChatMode === "dm" && S.activeDmFriend) {
+        await CL.sendDirectMessage(S.activeDmFriend, full);
+        if (full.type === "song" && full.song) {
+          await CL.shareSongWithFriend(S.activeDmFriend, full.song, "").catch(() => {});
+        }
+        S.dmMessages = await CL.listDirectMessages(S.activeDmFriend.uid);
+        renderTeamChat();
+      } else if (S.activeGroupId) {
+        await CL.postGroupNote(S.activeGroupId, full);
+        if (full.type === "song" && full.song) {
+          await CL.addSongToGroup(S.activeGroupId, full.song, "").catch(() => {});
+        }
+        await refreshSocialAndChats();
+      }
+    } catch (e) {
+      toast("No se pudo enviar: " + (e.message || "error"), true);
+    }
+  }
+
   async function sendChatText() {
     const txt = $("tcMsgInput").value.trim();
-    if (!txt || !S.activeGroupId) return;
+    if (!txt) return;
     $("tcMsgInput").value = "";
-    await CL.postGroupNote(S.activeGroupId, txt);
-    await refreshSocialAndChats();
+    await sendActiveChatPayload({ type: "text", text: txt });
   }
   $("tcBtnSend").addEventListener("click", sendChatText);
   $("tcMsgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendChatText(); });
 
   $("tcBtnAttach").addEventListener("click", (e) => {
     e.stopPropagation();
-    showPopMenu(e.currentTarget, [
-      { ico: "🎵", label: "Canciones", onClick: openChatSongPicker },
-      { ico: "📊", label: "Encuesta", onClick: openChatPollCreator },
-      { ico: "📌", label: "Aviso destacado", onClick: () => { $("tcMsgInput").value = "📌 AVISO: "; $("tcMsgInput").focus(); } },
-    ]);
+    const items = [
+      { ico: ico("music"), label: "Canción", onClick: openChatSongPicker },
+      { ico: ico("calendar"), label: "Evento / Setlist", onClick: openChatEventPicker },
+    ];
+    if (S.activeChatMode === "group") {
+      items.push({ ico: ico("poll"), label: "Encuesta", onClick: openChatPollCreator });
+    }
+    items.push({ ico: ico("pin"), label: "Aviso destacado", onClick: () => { $("tcMsgInput").value = "AVISO: "; $("tcMsgInput").focus(); } });
+    showPopMenu(e.currentTarget, items);
   });
 
   function openChatSongPicker() {
@@ -2196,17 +2554,33 @@
         list.innerHTML = arr.map((s) => `<div class="os-song-card" style="padding:10px 12px;" data-csid="${esc(s.id)}"><div><strong style="font-size:14px;">${esc(s.title)}</strong><div class="os-muted" style="font-size:12px;">${esc(s.artist || "")} · ${esc(s.key || "G")}</div></div><span style="color:var(--accent);font-weight:800;">Enviar</span></div>`).join("");
         list.querySelectorAll("[data-csid]").forEach((el) => el.onclick = async () => {
           const s = S.songs.find((x) => x.id === el.dataset.csid);
-          if (!s || !S.activeGroupId) return;
-          const payload = serializeSharedSong(s);
-          await CL.postGroupNote(S.activeGroupId, "__SONG__:" + JSON.stringify(payload));
-          await CL.addSongToGroup(S.activeGroupId, payload, "");
+          if (!s) return;
           closeModal();
-          await refreshSocialAndChats();
-          toast("✓ Canción enviada al equipo");
+          await sendActiveChatPayload({ type: "song", text: s.title, song: serializeSharedSong(s) });
+          toast(`"${s.title}" enviada al chat`);
         });
       };
       box.querySelector("#csQ").oninput = draw;
       draw();
+    });
+  }
+
+  function openChatEventPicker() {
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="ceCl">✕</button><strong>Enviar Evento / Setlist</strong><span></span></div>
+      <div class="os-group">
+        ${S.events.map((ev) => `<button type="button" class="os-row-item" data-ceid="${esc(ev.id)}"><span class="os-row-left">${ico("calendar")}<span>${esc(ev.name)}</span></span><span class="os-muted">${(ev.songIds || []).length} temas ›</span></button>`).join("") || `<div class="os-row-item os-muted">Creá un evento primero en la pestaña Eventos</div>`}
+      </div>
+    `, (box) => {
+      box.querySelector("#ceCl").onclick = closeModal;
+      box.querySelectorAll("[data-ceid]").forEach((b) => b.onclick = async () => {
+        const ev = S.events.find((x) => x.id === b.dataset.ceid);
+        if (!ev) return;
+        const evSongs = (ev.songIds || []).map((id) => S.songs.find((x) => x.id === id)).filter(Boolean).map(serializeSharedSong);
+        closeModal();
+        await sendActiveChatPayload({ type: "event", text: ev.name, event: { name: ev.name, date: ev.date, time: ev.time, songs: evSongs } });
+        toast(`Setlist "${ev.name}" enviado al chat`);
+      });
     });
   }
 
@@ -2224,10 +2598,9 @@
         const q = box.querySelector("#plQ").value.trim();
         const opts = [box.querySelector("#plO1").value, box.querySelector("#plO2").value, box.querySelector("#plO3").value].map((x) => x.trim()).filter(Boolean);
         if (!q || opts.length < 2) return toast("Escribí pregunta y al menos 2 opciones", true);
-        await CL.postGroupNote(S.activeGroupId, "__POLL__:" + JSON.stringify({ q, opts }));
         closeModal();
-        await refreshSocialAndChats();
-        toast("✓ Encuesta publicada");
+        await sendActiveChatPayload({ type: "poll", text: q, poll: { q, opts, votes: {} } });
+        toast("Encuesta publicada");
       };
     });
   }
@@ -2264,30 +2637,37 @@
     openModal(`
       <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="ssCl">✕</button><strong>Compartir "${esc(song.title)}"</strong><span></span></div>
       <div class="os-group">
-        ${S.groups.map((g) => `<button type="button" class="os-row-item" data-sg="${esc(g.id)}"><span>👥 Chat: ${esc(g.name)}</span><span style="color:var(--accent);">Enviar ›</span></button>`).join("")}
-        ${S.friends.map((f) => `<button type="button" class="os-row-item" data-sf="${esc(f.uid)}"><span>↗ Amigo: ${esc(f.displayName)} (@${esc(f.username)})</span><span style="color:var(--accent);">Enviar ›</span></button>`).join("")}
-        <button type="button" class="os-row-item" id="ssCat"><span>★ Proponer al Catálogo Principal</span><span style="color:var(--accent);">Enviar ›</span></button>
+        ${S.groups.map((g) => `<button type="button" class="os-row-item" data-sg="${esc(g.id)}"><span class="os-row-left">${ico("users")}<span>Chat: ${esc(g.name)}</span></span><span style="color:var(--accent);">Enviar ›</span></button>`).join("")}
+        ${S.friends.map((f) => `<button type="button" class="os-row-item" data-sf="${esc(f.uid)}"><span class="os-row-left">${ico("send")}<span>Amigo: ${esc(f.displayName)} (@${esc(f.username)})</span></span><span style="color:var(--accent);">Enviar ›</span></button>`).join("")}
+        <button type="button" class="os-row-item" id="ssCat"><span class="os-row-left">${ico("star")}<span>Proponer al Catálogo Principal</span></span><span style="color:var(--accent);">Enviar ›</span></button>
       </div>
     `, (box) => {
       box.querySelector("#ssCl").onclick = closeModal;
       box.querySelectorAll("[data-sg]").forEach((b) => b.onclick = async () => {
-        const payload = serializeSharedSong(song);
-        await CL.postGroupNote(b.dataset.sg, "__SONG__:" + JSON.stringify(payload));
-        await CL.addSongToGroup(b.dataset.sg, payload, "");
-        closeModal();
-        toast("✓ Enviada al chat del equipo");
+        try {
+          const payload = serializeSharedSong(song);
+          await CL.postGroupNote(b.dataset.sg, { type: "song", text: payload.title, song: payload });
+          await CL.addSongToGroup(b.dataset.sg, payload, "").catch(() => {});
+          closeModal();
+          await refreshSocialAndChats();
+          toast("Canción enviada al chat del equipo");
+        } catch (e) { toast("No se pudo enviar: " + e.message, true); }
       });
       box.querySelectorAll("[data-sf]").forEach((b) => b.onclick = async () => {
         const f = S.friends.find((x) => x.uid === b.dataset.sf);
         if (!f) return;
-        await CL.shareSongWithFriend(f, serializeSharedSong(song), "");
-        closeModal();
-        toast(`✓ Enviada a @${f.username}`);
+        try {
+          const payload = serializeSharedSong(song);
+          await CL.sendDirectMessage(f, { type: "song", text: payload.title, song: payload });
+          await CL.shareSongWithFriend(f, payload, "").catch(() => {});
+          closeModal();
+          toast(`Enviada al chat con @${f.username}`);
+        } catch (e) { toast("No se pudo enviar: " + e.message, true); }
       });
       box.querySelector("#ssCat").onclick = async () => {
         await CL.proposeSongToMasterCatalog(song, "");
         closeModal();
-        toast("✓ Propuesta enviada al catálogo");
+        toast("Propuesta enviada al catálogo");
       };
     });
   }
@@ -2741,14 +3121,14 @@
     if (HAS_ANDROID && typeof ANDROID.stopNativeTuner === "function") { try { ANDROID.stopNativeTuner(); } catch (_) {} }
     if (S.tunerStream) { S.tunerStream.getTracks().forEach((t) => t.stop()); S.tunerStream = null; }
     if (S.tunerCtx) { try { S.tunerCtx.close(); } catch (_) {} S.tunerCtx = null; }
-    if ($("stTunerToggle")) $("stTunerToggle").textContent = "🎙 Activar micrófono";
+    if ($("stTunerToggle")) $("stTunerToggle").innerHTML = `${ico("mic")} Activar micrófono`;
     if (studioReady) updateTunerDisp(0);
   }
 
   async function toggleTuner() {
     if (S.tunerRunning) return stopTuner();
     S.tunerRunning = true;
-    $("stTunerToggle").textContent = "⏹ Detener afinador";
+    $("stTunerToggle").innerHTML = `${ico("stop")} Detener afinador`;
     if (HAS_ANDROID && typeof ANDROID.startNativeTuner === "function") { ANDROID.startNativeTuner(); return; }
     try {
       S.tunerStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
@@ -2767,19 +3147,19 @@
     } catch (_) { stopTuner(); toast("Permiso de micrófono requerido", true); }
   }
 
-  /* ==================== PAGE 5: AJUSTES, PERFIL, ROLES, CUENTA & OTA ==================== */
+  /* ==================== PAGE 5: AJUSTES, PERFIL, FOTO/AVATARES, PERSONALIZACIÓN & OTA ==================== */
   function renderSettings() {
     const u = CL?.getUser?.() || { displayName: "Guido Cabrera", username: "guido", instrument: "Guitarra", role: "admin" };
     const isFb = CL?.isFirebaseActive?.();
     const team = getActiveTeam();
     const mc = (team.members || []).length || 1;
-    $("setAvatar").textContent = initials(u.displayName);
+    applyAvatarEl($("setAvatar"), u, u.displayName || "GC");
     $("setName").textContent = u.displayName || "Músico";
     $("setHandlePill").textContent = u.username || "guido";
     $("setTeamName").textContent = team.name;
     $("setTeamMembers").textContent = `${mc} ${mc === 1 ? "Miembro" : "Miembros"}`;
-    $("setTeamInitials").textContent = initials(u.displayName);
-    $("setCloudBadge").textContent = isFb ? "NUBE ✓" : "LOCAL";
+    applyAvatarEl($("setTeamInitials"), u, u.displayName || "GC");
+    $("setCloudBadge").textContent = isFb ? "NUBE" : "LOCAL";
     $("setCloudBadge").style.color = isFb ? "var(--ok)" : "var(--muted)";
     $("setCloudSub").textContent = isFb ? (u.email || "Conectado a live-stage-e29de") : "live-stage-e29de · Tocá para iniciar sesión";
     $("setRoleLabel").textContent = u.role === "admin" ? "PROPIETARIO" : "MIEMBRO";
@@ -2787,6 +3167,60 @@
 
   $("swDarkMode").addEventListener("click", () => { prefs.darkMode = !prefs.darkMode; applyPrefs(); });
   $("swNotifs").addEventListener("click", () => { prefs.notifs = !prefs.notifs; applyPrefs(); });
+  $("swUiCompact").addEventListener("click", () => { prefs.uiCompact = !prefs.uiCompact; applyPrefs(); });
+  $("rowChordStyle").addEventListener("click", () => {
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="csCl">✕</button><strong>Estilo de acordes</strong><span></span></div>
+      <div class="os-group">
+        ${[["pill", "Píldora (con borde y tinte)"], ["solid", "Sólido (relleno de alto contraste)"], ["minimal", "Limpio (solo texto en color)"]].map(([id, lbl]) => `
+          <button type="button" class="os-row-item" data-pcs="${id}"><span>${esc(lbl)}</span><span style="color:var(--accent);font-weight:800;">${(prefs.chordStyle || "pill") === id ? "✓" : ""}</span></button>
+        `).join("")}
+      </div>
+    `, (box) => {
+      box.querySelector("#csCl").onclick = closeModal;
+      box.querySelectorAll("[data-pcs]").forEach((b) => b.onclick = () => {
+        prefs.chordStyle = b.dataset.pcs; applyPrefs(); closeModal();
+        toast(`Estilo de acordes: ${CHORD_STYLE_LABELS[prefs.chordStyle]}`);
+      });
+    });
+  });
+  $("rowChordColor").addEventListener("click", () => {
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="ccCl">✕</button><strong>Color de acordes</strong><span></span></div>
+      <div class="os-group">
+        ${CHORD_COLORS.map((c) => `
+          <button type="button" class="os-row-item" data-pcc="${c.id}">
+            <span class="os-row-left"><span style="width:18px;height:18px;border-radius:50%;background:${c.id};display:inline-block;"></span><span>${esc(c.label)}</span></span>
+            <span style="color:var(--accent);font-weight:800;">${(prefs.chordColor || "#e14b5a") === c.id ? "✓" : ""}</span>
+          </button>
+        `).join("")}
+      </div>
+    `, (box) => {
+      box.querySelector("#ccCl").onclick = closeModal;
+      box.querySelectorAll("[data-pcc]").forEach((b) => b.onclick = () => {
+        prefs.chordColor = b.dataset.pcc; applyPrefs(); closeModal();
+      });
+    });
+  });
+  $("rowChatWall").addEventListener("click", () => {
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="cwCl">✕</button><strong>Fondo de chats</strong><span></span></div>
+      <div class="os-group">
+        ${CHAT_WALLS.map((w) => `
+          <button type="button" class="os-row-item" data-pcw="${w.id}">
+            <span>${esc(w.label)}</span>
+            <span style="color:var(--accent);font-weight:800;">${(prefs.chatWall || "doodle") === w.id ? "✓" : ""}</span>
+          </button>
+        `).join("")}
+      </div>
+    `, (box) => {
+      box.querySelector("#cwCl").onclick = closeModal;
+      box.querySelectorAll("[data-pcw]").forEach((b) => b.onclick = () => {
+        prefs.chatWall = b.dataset.pcw; applyPrefs(); closeModal();
+      });
+    });
+  });
+
   $("setActiveTeamCard").addEventListener("click", () => {
     const t = getActiveTeam();
     if (t.id) openTeamChat(t.id); else switchPage("chats");
@@ -2796,7 +3230,7 @@
       <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="stCl">✕</button><strong>Cambiar equipo</strong><span></span></div>
       <div class="os-group">
         ${S.groups.map((g) => `<button type="button" class="os-row-item" data-swg="${esc(g.id)}"><span><strong>${esc(g.name)}</strong> <span class="os-muted">(${g.inviteCode})</span></span><span>${prefs.activeTeamId === g.id ? "✓" : ""}</span></button>`).join("") || `<div class="os-row-item os-muted">Sin equipos aún</div>`}
-        <button type="button" class="os-row-item" id="stNewG" style="color:var(--accent);font-weight:700;"><span>＋ Crear nuevo equipo</span></button>
+        <button type="button" class="os-row-item" id="stNewG" style="color:var(--accent);font-weight:700;"><span class="os-row-left">${ico("plus")}<span>Crear nuevo equipo</span></span></button>
       </div>
     `, (box) => {
       box.querySelector("#stCl").onclick = closeModal;
@@ -2805,12 +3239,78 @@
     });
   });
 
-  // Profile Edit Overlay (Exact OnStage)
+  // Profile Edit Overlay + Gallery Photo Compressor + 8 Built-In SVG Avatars
+  function openAvatarPickerModal() {
+    const u = CL.getUser() || {};
+    const curAv = S.draftAvatarId !== undefined ? S.draftAvatarId : (u.avatarId || "");
+    const curPh = S.draftPhotoData !== undefined ? S.draftPhotoData : (u.photoData || "");
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="avCl">✕</button><strong>Foto de perfil</strong><span></span></div>
+      <div class="os-row" style="gap:8px;">
+        <button type="button" class="os-btn os-btn-primary" id="avGalBtn" style="flex:1;height:44px;">${ico("camera")} Elegir de galería</button>
+        <button type="button" class="os-btn" id="avInitBtn" style="height:44px;">Iniciales</button>
+      </div>
+      <div class="os-sec-lbl">Avatares de Live Stage</div>
+      <div class="os-av-grid">
+        ${APP_AVATARS.map((a) => `
+          <button type="button" class="os-av-opt ${!curPh && curAv === a.id ? "active" : ""}" data-avid="${a.id}">
+            <span class="os-avatar" style="width:44px;height:44px;background:${a.bg};">${a.svg}</span>
+            <span>${esc(a.label)}</span>
+          </button>
+        `).join("")}
+      </div>
+    `, (box) => {
+      box.querySelector("#avCl").onclick = closeModal;
+      box.querySelector("#avGalBtn").onclick = () => { closeModal(); $("pePhotoInput").click(); };
+      box.querySelector("#avInitBtn").onclick = () => {
+        S.draftPhotoData = ""; S.draftAvatarId = "";
+        applyAvatarEl($("peAvatar"), { displayName: $("peFullName").value || u.displayName, photoData: "", avatarId: "" });
+        closeModal();
+      };
+      box.querySelectorAll("[data-avid]").forEach((b) => b.onclick = () => {
+        S.draftPhotoData = ""; S.draftAvatarId = b.dataset.avid;
+        applyAvatarEl($("peAvatar"), { displayName: $("peFullName").value || u.displayName, photoData: "", avatarId: b.dataset.avid });
+        closeModal();
+      });
+    });
+  }
+
+  $("peAvatarBtn").addEventListener("click", openAvatarPickerModal);
+  $("peBtnPhoto").addEventListener("click", openAvatarPickerModal);
+  $("pePhotoInput").addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 192;
+        const cv = document.createElement("canvas");
+        cv.width = size; cv.height = size;
+        const ctx = cv.getContext("2d");
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        const dataUrl = cv.toDataURL("image/jpeg", 0.78);
+        S.draftPhotoData = dataUrl;
+        S.draftAvatarId = "";
+        applyAvatarEl($("peAvatar"), { photoData: dataUrl });
+        toast("Foto cargada · Tocá Guardar para aplicarla");
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  });
+
   $("btnOpenProfileEdit").addEventListener("click", () => {
     const u = CL.getUser();
-    $("peAvatar").textContent = initials(u.displayName);
+    S.draftPhotoData = u.photoData || "";
+    S.draftAvatarId = u.avatarId || "";
+    applyAvatarEl($("peAvatar"), u, u.displayName || "GC");
     $("peNameHead").textContent = u.displayName || "Músico";
-    $("peRolePill").textContent = `${u.role === "admin" ? "PROPIETARIO" : "MIEMBRO"} ⓘ`;
+    $("peRolePill").textContent = u.role === "admin" ? "PROPIETARIO" : "MIEMBRO";
     $("peFullName").value = u.displayName || "";
     $("peUsername").value = u.username || "";
     $("peInstrument").value = u.instrument || "Guitarra";
@@ -2821,11 +3321,17 @@
   $("peRolePill").addEventListener("click", openRolesOverlay);
   $("peBtnSave").addEventListener("click", async () => {
     try {
-      await CL.updateMyProfile({ displayName: $("peFullName").value, username: $("peUsername").value, instrument: $("peInstrument").value });
+      await CL.updateMyProfile({
+        displayName: $("peFullName").value,
+        username: $("peUsername").value,
+        instrument: $("peInstrument").value,
+        photoData: S.draftPhotoData,
+        avatarId: S.draftAvatarId,
+      });
       renderSettings();
       renderHome();
       $("ovProfileEdit").classList.add("hidden");
-      toast("✓ Perfil guardado");
+      toast("Perfil guardado");
     } catch (e) { toast(e.message, true); }
   });
 
@@ -2875,13 +3381,13 @@
       <div class="os-muted" style="text-align:center;">Proyecto Firebase: <strong style="color:var(--ok);">live-stage-e29de</strong></div>
       ${isFb ? `
         <div class="os-card" style="align-items:center;">
-          <div class="os-avatar">${esc(initials(u.displayName))}</div>
+          <div class="os-avatar" id="caAvatar">${esc(initials(u.displayName))}</div>
           <strong>${esc(u.displayName)}</strong>
           <div class="os-muted">${esc(u.email || "@" + u.username)}</div>
           <span class="os-role-pill">${u.role === "admin" ? "PROPIETARIO / ADMIN" : "MIEMBRO"}</span>
         </div>
-        <button type="button" class="os-btn os-btn-primary" id="caBackup" style="width:100%;">☁ Respaldar biblioteca (${S.songs.length} temas)</button>
-        <button type="button" class="os-btn" id="caRestore" style="width:100%;">⬇ Restaurar canciones desde mi cuenta</button>
+        <button type="button" class="os-btn os-btn-primary" id="caBackup" style="width:100%;">${ico("cloud")} Respaldar biblioteca (${S.songs.length} temas)</button>
+        <button type="button" class="os-btn" id="caRestore" style="width:100%;">${ico("download")} Restaurar canciones desde mi cuenta</button>
         <button type="button" class="os-btn os-btn-danger" id="caLogout" style="width:100%;">Cerrar sesión</button>
       ` : `
         <input type="email" class="os-input" id="caEmail" placeholder="Tu correo (ej: guido@gmail.com)">
@@ -2894,6 +3400,7 @@
         <button type="button" class="os-btn os-btn-sm" id="caReset" style="align-self:center;background:transparent;border:none;color:var(--accent);">¿Olvidaste tu contraseña?</button>
       `}
     `, (box) => {
+      if (isFb) applyAvatarEl(box.querySelector("#caAvatar"), u, u.displayName || "GC");
       box.querySelector("#caCl").onclick = closeModal;
       box.querySelector("#caIn")?.addEventListener("click", async () => {
         try {

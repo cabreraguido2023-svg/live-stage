@@ -126,10 +126,18 @@
         </div>
 
         <div class="os-songs-tools">
-          <button type="button" class="os-tool-chip" id="btnSongsWebSearch">🌐 Buscar en Internet</button>
-          <button type="button" class="os-tool-chip" id="btnSongsTocMode">☰ Tabla compacta</button>
-          <button type="button" class="os-tool-chip" id="btnSongsMultiSelect">☑ Seleccionar</button>
-          <button type="button" class="os-tool-chip" id="btnSongsQuickFav">♥ Favoritas</button>
+          <button type="button" class="os-tool-chip" id="btnSongsTocMode">
+            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <span>Tabla compacta</span>
+          </button>
+          <button type="button" class="os-tool-chip" id="btnSongsMultiSelect">
+            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Seleccionar</span>
+          </button>
+          <button type="button" class="os-tool-chip" id="btnSongsQuickFav">
+            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span>Favoritas</span>
+          </button>
         </div>
 
         <div class="os-row hidden" id="songsActiveFilterRow" style="justify-content:space-between;">
@@ -143,11 +151,11 @@
         <div class="os-batch-bar hidden" id="songsBatchBar">
           <span id="songsBatchCount" style="font-size:12px;font-weight:800;padding:0 6px;color:var(--accent);">0 sel.</span>
           <div class="os-row" style="gap:5px;flex-wrap:nowrap;">
-            <button type="button" class="primary" id="batchAddEvent">＋ Evento</button>
-            <button type="button" id="batchFav">♥</button>
-            <button type="button" id="batchExport">↗</button>
-            <button type="button" class="danger" id="batchDelete">🗑</button>
-            <button type="button" id="batchCancel">✕</button>
+            <button type="button" class="primary" id="batchAddEvent"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Evento</button>
+            <button type="button" id="batchFav" title="Favoritas"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></button>
+            <button type="button" id="batchExport" title="Exportar"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></button>
+            <button type="button" class="danger" id="batchDelete" title="Eliminar"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
+            <button type="button" id="batchCancel" title="Cerrar"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
           </div>
         </div>
       </section>
@@ -314,6 +322,34 @@
             </span>
             <span class="os-row-right"><span id="setDefInstLbl">Guitarra</span> ›</span>
           </button>
+          <button type="button" class="os-row-item" id="rowChordStyle">
+            <span class="os-row-left">
+              <svg class="os-ico" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="6"/><circle cx="9" cy="12" r="2"/></svg>
+              <span>Estilo de acordes</span>
+            </span>
+            <span class="os-row-right"><span id="setChordStyleLbl">Píldora</span> ›</span>
+          </button>
+          <button type="button" class="os-row-item" id="rowChordColor">
+            <span class="os-row-left">
+              <svg class="os-ico" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              <span>Color de acordes</span>
+            </span>
+            <span class="os-row-right"><span id="setChordColorDot" style="width:14px;height:14px;border-radius:50%;display:inline-block;background:#e14b5a;"></span> ›</span>
+          </button>
+          <button type="button" class="os-row-item" id="rowChatWall">
+            <span class="os-row-left">
+              <svg class="os-ico" viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              <span>Fondo de chats</span>
+            </span>
+            <span class="os-row-right"><span id="setChatWallLbl">Notas</span> ›</span>
+          </button>
+          <div class="os-row-item" style="cursor:default;">
+            <span class="os-row-left">
+              <svg class="os-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/></svg>
+              <span>Interfaz compacta</span>
+            </span>
+            <button type="button" class="os-switch" id="swUiCompact" aria-label="Interfaz compacta"></button>
+          </div>
           <div class="os-row-item" style="cursor:default;">
             <span class="os-row-left">
               <svg class="os-ico" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
@@ -389,7 +425,7 @@
           </button>
         </div>
         <div class="os-row hidden" id="svGpRow" style="margin-top:8px;">
-          <button type="button" class="os-gp-pill" id="svGpChip">🎛 GP-200: Sin preset</button>
+          <button type="button" class="os-gp-pill" id="svGpChip"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2.2"/></svg> <span>GP-200: Sin preset</span></button>
           <button type="button" class="os-btn os-btn-sm" id="svGpOpenEd" style="padding:4px 10px;min-height:28px;font-size:11.5px;">Abrir Editor</button>
         </div>
       </div>
@@ -446,9 +482,15 @@
       <button type="button" id="anBtnDiags" title="Mostrar/ocultar diagramas de acordes">
         <svg class="os-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><line x1="8" y1="4" x2="8" y2="20"/><line x1="14" y1="4" x2="14" y2="20"/></svg>
       </button>
-      <button type="button" id="anBtnNote" title="Agregar nota rápida a la canción">T</button>
-      <button type="button" id="anBtnMetro" title="Metrónomo BPM">⏱</button>
-      <button type="button" id="anBtnClose" title="Cerrar barra">✕</button>
+      <button type="button" id="anBtnNote" title="Agregar nota rápida a la canción">
+        <svg class="os-ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+      </button>
+      <button type="button" id="anBtnMetro" title="Metrónomo BPM">
+        <svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><polyline points="12 9 12 13 15 15"/><line x1="9" y1="2" x2="15" y2="2"/></svg>
+      </button>
+      <button type="button" id="anBtnClose" title="Cerrar barra">
+        <svg class="os-ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
     </div>
   </div>
 
@@ -531,8 +573,8 @@
               <button type="button" class="os-circle-btn" id="stDictNextPos" style="width:36px;height:36px;">▶</button>
             </div>
             <div class="os-row" style="width:100%;gap:8px;margin-top:2px;">
-              <button type="button" class="os-btn os-btn-primary" id="stDictStrum" style="flex:1;height:42px;border-radius:999px;">🔊 Rasguear</button>
-              <button type="button" class="os-btn" id="stDictArp" style="flex:1;height:42px;border-radius:999px;">🎵 Arpegiar</button>
+              <button type="button" class="os-btn os-btn-primary" id="stDictStrum" style="flex:1;height:42px;border-radius:999px;"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg> Rasguear</button>
+              <button type="button" class="os-btn" id="stDictArp" style="flex:1;height:42px;border-radius:999px;"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg> Arpegiar</button>
             </div>
           </div>
         </div>
@@ -601,7 +643,7 @@
           <div class="os-strobe hidden" id="stTunerStrobe"></div>
           <div class="os-row" id="stTunerStrings" style="flex-wrap:wrap;justify-content:center;"></div>
           <div class="os-row" style="width:100%;margin-top:6px;">
-            <button type="button" class="os-btn os-btn-primary" id="stTunerToggle" style="flex:1;">🎙 Activar micrófono</button>
+            <button type="button" class="os-btn os-btn-primary" id="stTunerToggle" style="flex:1;"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg> Activar micrófono</button>
             <button type="button" class="os-btn" id="stTunerStrobeBtn">Strobe</button>
           </div>
         </div>
@@ -629,11 +671,21 @@
 
     <div class="os-chat-wall" id="tcMessagesWrap"></div>
 
+    <div class="os-reply-bar hidden" id="tcReplyBar">
+      <div style="min-width:0;flex:1;">
+        <strong id="tcReplyAuthor" style="color:var(--accent);font-size:12px;display:block;">Respondiendo</strong>
+        <span id="tcReplyText" class="os-muted" style="font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+      </div>
+      <button type="button" id="tcReplyCancel" style="border:none;background:transparent;color:var(--muted);cursor:pointer;padding:4px;">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
     <div class="os-chat-bar">
-      <button type="button" class="os-circle-btn" id="tcBtnAttach" title="Adjuntar canción o encuesta">
+      <button type="button" class="os-circle-btn" id="tcBtnAttach" title="Adjuntar canción, evento o encuesta">
         <svg class="os-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
-      <input type="text" class="os-chat-input" id="tcMsgInput" placeholder="Mensaje">
+      <input type="text" class="os-chat-input" id="tcMsgInput" placeholder="Escribí un mensaje...">
       <button type="button" class="os-circle-btn" id="tcBtnSend" style="background:var(--accent);color:var(--accent-ink);">
         <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
       </button>
@@ -652,13 +704,13 @@
           <span class="os-muted" id="edMeta" style="font-size:12px;">—</span>
         </div>
       </div>
-      <button type="button" class="os-btn os-btn-primary os-btn-sm" id="edBtnPlaySet">▶ Tocar</button>
+      <button type="button" class="os-btn os-btn-primary os-btn-sm" id="edBtnPlaySet"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg> Tocar</button>
     </div>
     <div class="os-ov-body">
       <div class="os-row">
-        <button type="button" class="os-btn os-btn-primary" id="edBtnAddSongs" style="flex:1;">＋ Añadir canciones</button>
-        <button type="button" class="os-btn" id="edBtnShareChat">↗ Chat</button>
-        <button type="button" class="os-btn os-btn-danger" id="edBtnDelete">🗑</button>
+        <button type="button" class="os-btn os-btn-primary" id="edBtnAddSongs" style="flex:1;"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Añadir canciones</button>
+        <button type="button" class="os-btn" id="edBtnShareChat"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Chat</button>
+        <button type="button" class="os-btn os-btn-danger" id="edBtnDelete" title="Eliminar evento"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
       </div>
       <div id="edSongsList" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
@@ -690,9 +742,14 @@
     </div>
     <div class="os-ov-body">
       <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0;">
-        <div class="os-avatar os-avatar-lg" id="peAvatar">GC</div>
+        <div class="os-av-wrap" id="peAvatarBtn" title="Cambiar foto o avatar">
+          <div class="os-avatar os-avatar-lg" id="peAvatar">GC</div>
+          <span class="os-av-cam"><svg class="os-ico os-ico-sm" style="width:14px;height:14px;" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+        </div>
+        <button type="button" class="os-btn os-btn-sm" id="peBtnPhoto">Cambiar foto o avatar</button>
+        <input type="file" id="pePhotoInput" class="hidden" accept="image/*">
         <strong style="font-size:19px;" id="peNameHead">Guido Cabrera</strong>
-        <button type="button" class="os-role-pill" id="peRolePill">PROPIETARIO ⓘ</button>
+        <button type="button" class="os-role-pill" id="peRolePill">PROPIETARIO</button>
       </div>
       <div class="os-sec-lbl">Perfil</div>
       <div class="os-card" style="gap:10px;">
@@ -840,10 +897,14 @@
 
     <!-- Bottom Search Input Dock -->
     <div class="os-ws-bar">
-      <button type="button" class="os-circle-btn" id="wsBtnSettingsBot" title="Ajustes de búsqueda" style="width:40px;height:40px;">⚙</button>
+      <button type="button" class="os-circle-btn" id="wsBtnSettingsBot" title="Ajustes de búsqueda" style="width:40px;height:40px;">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
       <div class="os-search-wrap" style="flex:1;height:42px;padding:0 12px;">
         <input type="text" id="wsQueryInput" placeholder="Ej: Marco Barrientos - Hosanna">
-        <button type="button" id="wsBtnClear" style="border:none;background:transparent;color:var(--muted);font-size:15px;cursor:pointer;padding:4px;">✕</button>
+        <button type="button" id="wsBtnClear" style="border:none;background:transparent;color:var(--muted);cursor:pointer;padding:4px;display:inline-flex;">
+          <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <button type="button" class="os-btn os-btn-primary" id="wsBtnRun" style="height:42px;padding:0 16px;border-radius:999px;">Buscar</button>
     </div>
@@ -875,11 +936,13 @@
     </div>
   </div>
 
-  <!-- ==================== BOTTOM SHEET: PREFERENCIAS DE CANCIÓN (EXACT ONSTAGE) ==================== -->
+  <!-- ==================== BOTTOM SHEET: PREFERENCIAS DE CANCIÓN (REDESIGNED + SVG ICONS) ==================== -->
   <div class="os-sheet-bg hidden" id="shPrefs">
-    <div class="os-sheet">
+    <div class="os-sheet" style="gap:12px;">
       <div class="os-sheet-head">
-        <button type="button" class="os-circle-btn" id="spBtnClose">✕</button>
+        <button type="button" class="os-circle-btn" id="spBtnClose">
+          <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
         <strong>Preferencias</strong>
         <span></span>
       </div>
@@ -887,7 +950,7 @@
       <div class="os-group">
         <button type="button" class="os-row-item" id="spBtnEditSong" style="color:var(--accent);font-weight:700;">
           <span class="os-row-left">
-            <svg class="os-ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+            <span class="os-pref-ico" style="background:color-mix(in srgb,var(--accent) 18%,var(--s2));color:var(--accent);"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
             <span>Editar canción</span>
           </span>
           <span class="os-row-right">›</span>
@@ -901,22 +964,51 @@
         <button type="button" data-vm="lyrics">Letras</button>
       </div>
 
+      <div class="os-sec-lbl">Acordes y Tipografía</div>
       <div class="os-group">
         <button type="button" class="os-row-item" id="spBtnNotation">
-          <span class="os-row-left"><strong style="font-family:var(--mono);color:var(--muted);">C#</strong><span id="spNotationLbl">Americano</span></span>
-          <span class="os-row-right">⌄</span>
+          <span class="os-row-left">
+            <span class="os-pref-ico"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+            <span>Notación</span>
+          </span>
+          <span class="os-row-right"><span id="spNotationLbl">Americano</span> ›</span>
         </button>
-        <div class="os-row-item" style="cursor:default;">
-          <span class="os-row-left"><strong style="color:var(--muted);">T</strong><span>Fuente y tamaño</span></span>
-          <span class="os-row-right">
-            <button type="button" class="os-btn os-btn-sm" id="spFontDown">A−</button>
-            <strong id="spFontVal" style="min-width:26px;text-align:center;color:var(--fg);">15</strong>
-            <button type="button" class="os-btn os-btn-sm" id="spFontUp">A+</button>
+
+        <div class="os-pref-row">
+          <span class="os-row-left">
+            <span class="os-pref-ico"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg></span>
+            <span>Tamaño de letra</span>
+          </span>
+          <span class="os-row" style="gap:6px;flex-shrink:0;">
+            <button type="button" class="os-btn os-btn-sm" id="spFontDown" style="min-width:36px;">A−</button>
+            <strong id="spFontVal" style="min-width:26px;text-align:center;font-family:var(--mono);font-size:14px;">15</strong>
+            <button type="button" class="os-btn os-btn-sm" id="spFontUp" style="min-width:36px;">A+</button>
           </span>
         </div>
+
+        <div class="os-pref-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+          <span class="os-row-left">
+            <span class="os-pref-ico"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="6"/><circle cx="9" cy="12" r="2"/></svg></span>
+            <span>Estilo de acordes</span>
+          </span>
+          <div class="os-seg" id="spChordStyleSeg">
+            <button type="button" class="active" data-cs="pill">Píldora</button>
+            <button type="button" data-cs="solid">Sólido</button>
+            <button type="button" data-cs="minimal">Limpio</button>
+          </div>
+        </div>
+
+        <div class="os-pref-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+          <span class="os-row-left">
+            <span class="os-pref-ico"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span>
+            <span>Color de acordes</span>
+          </span>
+          <div class="os-swatch-row" id="spChordColors"></div>
+        </div>
+
         <button type="button" class="os-row-item" id="spBtnInst">
           <span class="os-row-left">
-            <svg class="os-ico" style="color:var(--muted);" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><line x1="8" y1="4" x2="8" y2="20"/><line x1="14" y1="4" x2="14" y2="20"/></svg>
+            <span class="os-pref-ico"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><line x1="8" y1="4" x2="8" y2="20"/><line x1="14" y1="4" x2="14" y2="20"/></svg></span>
             <span>Instrumento diagramas</span>
           </span>
           <span class="os-row-right"><span id="spInstLbl">Guitarra</span> ›</span>
@@ -925,42 +1017,63 @@
 
       <div class="os-sec-lbl">Opciones de Visualización</div>
       <div class="os-group">
-        <div class="os-row-item" style="cursor:default;">
-          <span>Detalles de la canción</span>
+        <div class="os-pref-row">
+          <span class="os-row-left">
+            <span class="os-pref-ico"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>
+            <span>Detalles de la canción</span>
+          </span>
           <button type="button" class="os-switch on" id="spSwDetails"></button>
         </div>
-        <div class="os-row-item" style="cursor:default;">
-          <div>
-            <div>Vista compacta</div>
-            <div class="os-muted" style="font-size:12px;">Secciones en diseño condensado para leer más sin desplazar.</div>
-          </div>
+        <div class="os-pref-row">
+          <span class="os-row-left" style="flex:1;min-width:0;">
+            <span class="os-pref-ico"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></span>
+            <span style="min-width:0;">
+              <span style="display:block;font-weight:600;">Vista compacta</span>
+              <span class="os-muted" style="font-size:11.5px;display:block;">Secciones condensadas para leer más</span>
+            </span>
+          </span>
           <button type="button" class="os-switch" id="spSwCompact"></button>
         </div>
-        <div class="os-row-item" style="cursor:default;">
-          <span>Diagramas de acordes arriba</span>
+        <div class="os-pref-row">
+          <span class="os-row-left">
+            <span class="os-pref-ico"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+            <span>Diagramas de acordes arriba</span>
+          </span>
           <button type="button" class="os-switch" id="spSwDiags"></button>
         </div>
       </div>
 
-      <div class="os-sec-lbl">Otro</div>
+      <div class="os-sec-lbl">Acciones</div>
       <div class="os-group">
         <button type="button" class="os-row-item" id="spBtnShareChat">
-          <span class="os-row-left"><span>↗ Compartir con Equipo / Amigo</span></span>
+          <span class="os-row-left">
+            <span class="os-pref-ico"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span>
+            <span>Compartir con Equipo / Amigo</span>
+          </span>
           <span class="os-row-right">›</span>
         </button>
         <button type="button" class="os-row-item" id="spBtnNotes">
-          <span class="os-row-left"><span>Editar Notas de Escenario</span></span>
+          <span class="os-row-left">
+            <span class="os-pref-ico"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/></svg></span>
+            <span>Editar Notas de Escenario</span>
+          </span>
           <span class="os-row-right">›</span>
         </button>
         <button type="button" class="os-row-item" id="spBtnExport">
-          <span class="os-row-left"><span>Exportar Canción (.cho)</span></span>
+          <span class="os-row-left">
+            <span class="os-pref-ico"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+            <span>Exportar Canción (.cho)</span>
+          </span>
           <span class="os-row-right">›</span>
         </button>
       </div>
 
       <div class="os-group">
         <button type="button" class="os-row-item" id="spBtnDelete" style="color:#f87171;font-weight:700;">
-          <span>🗑 Eliminar canción</span>
+          <span class="os-row-left">
+            <span class="os-pref-ico" style="background:rgba(239,68,68,0.16);color:#f87171;"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></span>
+            <span>Eliminar canción</span>
+          </span>
         </button>
       </div>
     </div>
