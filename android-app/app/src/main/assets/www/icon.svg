@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="lsbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141620"/>
+      <stop offset="100%" stop-color="#090a0f"/>
+    </linearGradient>
+    <linearGradient id="lsacc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#ef4444"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#lsbg)"/>
+  <rect x="4" y="4" width="120" height="120" rx="24" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+  <!-- Stage spotlight beam -->
+  <path d="M64 20 L26 98 H102 Z" fill="url(#lsacc)" opacity="0.14"/>
+  <!-- Stylized musical pick / stage crest -->
+  <path d="M64 24 C86 24 98 40 94 64 C90 84 74 102 64 106 C54 102 38 84 34 64 C30 40 42 24 64 24 Z" fill="none" stroke="url(#lsacc)" stroke-width="5.5" stroke-linejoin="round"/>
+  <!-- Soundwave inside pick -->
+  <path d="M44 64 Q51 48 58 64 T72 64 T84 64" fill="none" stroke="#f8fafc" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="64" cy="39" r="4" fill="#f59e0b"/>
+</svg>

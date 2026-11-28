@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Live Stage · Cancionero &amp; Banda de Alabanza</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ls-shell">
+    <!-- TOP HEADER -->
+    <header class="ls-topbar">
+      <div class="ls-brand">
+        <img src="icon.svg" alt="Live Stage">
+        <div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span>Live Stage</span>
+            <span class="ls-badge" id="lsCloudBadge">Local</span>
+          </div>
+          <div class="hint" id="lsSubUser" style="font-size:11px;">@guido_stage</div>
+        </div>
+      </div>
+      <div class="ls-top-acts">
+        <button class="btn btn-sm" id="btnOpenTuner" title="Afinador Cromático y Estroboscópico">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M9 3v7a3 3 0 0 0 6 0V3"/><line x1="12" y1="13" x2="12" y2="21"/><line x1="9" y1="21" x2="15" y2="21"/></svg>
+          <span>Afinador</span>
+        </button>
+        <button class="icon-btn" id="btnToggleTheme" title="Cambiar tema claro/oscuro">
+          <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT PAGES -->
+    <main class="ls-main">
+      <!-- ==================== PAGE 1: CANCIONES ==================== -->
+      <section class="ls-page active" id="pg-songs">
+        <div class="row">
+          <input type="search" id="songSearch" placeholder="Buscar canción, artista o tonalidad..." style="flex:1;">
+          <button class="btn btn-primary btn-sm" id="btnNewSong">＋ Nueva</button>
+          <button class="btn btn-sm" id="btnImportSong" title="Importar desde CifraClub / LaCuerda / WorshipTogether">🌐 Importar</button>
+        </div>
+        <div class="subtabs" id="songFilterChips"></div>
+        <div class="row-between">
+          <span class="hint" id="songCountLabel">Cargando repertorio...</span>
+          <div class="row">
+            <button class="btn btn-sm" id="btnSortSongs">↕ A–Z</button>
+            <button class="btn btn-sm" id="btnSyncCatalog" title="Buscar nuevas canciones del catálogo principal">↻ Catálogo</button>
+          </div>
+        </div>
+        <div class="song-list" id="songList"></div>
+      </section>
+
+      <!-- ==================== PAGE 2: GRUPOS DE ALABANZA ==================== -->
+      <section class="ls-page" id="pg-groups">
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <div class="eyebrow">GRUPOS DE ALABANZA &amp; ENSAYO</div>
+              <div class="hint">Compartí repertorio semanal y notas con tu banda sin tocar el catálogo principal.</div>
+            </div>
+            <div class="row">
+              <button class="btn btn-primary btn-sm" id="btnCreateGroup">＋ Crear grupo</button>
+              <button class="btn btn-sm" id="btnJoinGroupCode">Unirme por código</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card hidden" id="groupInvitesCard">
+          <div class="eyebrow">INVITACIONES A GRUPOS PENDIENTES</div>
+          <div id="groupInvitesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <div id="groupsList" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+        <!-- ACTIVE GROUP DETAIL -->
+        <div class="card hidden" id="groupDetailCard">
+          <div class="row-between">
+            <div>
+              <div style="font-size:17px;font-weight:900;" id="gdName">Grupo</div>
+              <div class="hint" id="gdMeta">Código: —</div>
+            </div>
+            <div class="row">
+              <button class="btn btn-sm" id="gdBtnInvite">＋ Invitar amigo</button>
+              <button class="btn btn-sm" id="gdBtnClose">← Volver</button>
+            </div>
+          </div>
+          <div class="subtabs" id="gdSubTabs">
+            <button class="subtab active" data-gdsub="songs">Canciones del grupo</button>
+            <button class="subtab" data-gdsub="notes">Notas y Avisos</button>
+            <button class="subtab" data-gdsub="members">Miembros</button>
+          </div>
+          <div id="gdPane-songs" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="row-between">
+              <span class="hint">Cada integrante puede transportar o usar capo en su propio celu.</span>
+              <button class="btn btn-primary btn-sm" id="gdBtnAddSong">＋ Sumar canción</button>
+            </div>
+            <div id="gdSongsList" style="display:flex;flex-direction:column;gap:7px;"></div>
+          </div>
+          <div id="gdPane-notes" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="row">
+              <input type="text" id="gdNoteInput" placeholder="Escribí una nota para la banda (ej: Domingo entramos en Sol, puente x2)...">
+              <button class="btn btn-primary btn-sm" id="gdBtnSendNote">Enviar</button>
+            </div>
+            <div id="gdNotesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+          <div id="gdPane-members" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+            <div id="gdMembersList" style="display:flex;flex-direction:column;gap:7px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 3: SOCIAL (AGENDA, AMIGOS, BANDEJA, MODERACIÓN) ==================== -->
+      <section class="ls-page" id="pg-social">
+        <div class="subtabs" id="socialSubTabs">
+          <button class="subtab active" data-ssub="directory">Buscar usuarios</button>
+          <button class="subtab" data-ssub="friends">Amigos &amp; Solicitudes <span id="socReqCount"></span></button>
+          <button class="subtab" data-ssub="inbox">Recibidas <span id="socInboxCount"></span></button>
+          <button class="subtab" data-ssub="mod">Catálogo Principal <span id="socModCount"></span></button>
+        </div>
+
+        <!-- SUB 1: USER DIRECTORY SEARCH -->
+        <div class="card" id="soc-directory">
+          <div class="eyebrow">AGENDA Y BUSCADOR DE MÚSICOS</div>
+          <div class="hint">Buscá compañeros por su <strong>@usuario</strong>, nombre o instrumento para mandar solicitud de amistad o invitarlos a un grupo.</div>
+          <div class="row">
+            <input type="search" id="userSearchInput" placeholder="Buscar @usuario, nombre o instrumento...">
+            <button class="btn btn-primary btn-sm" id="btnSearchUsers">Buscar</button>
+          </div>
+          <div id="userSearchResults" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <!-- SUB 2: FRIENDS & REQUESTS -->
+        <div class="hidden" id="soc-friends" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="card">
+            <div class="eyebrow">SOLICITUDES DE AMISTAD RECIBIDAS</div>
+            <div id="incomingFriendReqs" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+          <div class="card">
+            <div class="eyebrow">MIS AMIGOS AGENDADOS</div>
+            <div id="myFriendsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </div>
+
+        <!-- SUB 3: DIRECT RECEIVED SONGS -->
+        <div class="card hidden" id="soc-inbox">
+          <div class="eyebrow">CANCIONES COMPARTIDAS CONMIGO</div>
+          <div class="hint">Canciones que te enviaron tus amigos (no afectan el catálogo principal). Guardalas en tu repertorio con 1 toque.</div>
+          <div id="directSharesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <!-- SUB 4: MASTER CATALOG MODERATION -->
+        <div class="card hidden" id="soc-mod">
+          <div class="eyebrow">PROPUESTAS AL CATÁLOGO PRINCIPAL</div>
+          <div class="hint">Cuando un músico toca <strong>"Proponer al Catálogo"</strong>, aparece acá para que el administrador la apruebe para toda la comunidad.</div>
+          <div id="catalogSubsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 4: ESTUDIO MUSICAL ==================== -->
+      <section class="ls-page" id="pg-studio">
+        <div class="subtabs" id="studioSubTabs">
+          <button class="subtab active" data-tsub="chords">Acordes</button>
+          <button class="subtab" data-tsub="scales">Escalas</button>
+          <button class="subtab" data-tsub="cof">Círculo de Quintas</button>
+          <button class="subtab" data-tsub="riffs">Riffs &amp; Ideas</button>
+        </div>
+
+        <!-- CHORDS DICTIONARY -->
+        <div class="card" id="st-chords">
+          <div class="eyebrow">DICCIONARIO DE ACORDES (GUITARRA)</div>
+          <div class="grid-2">
+            <select id="dictRootSel"></select>
+            <select id="dictQualSel"></select>
+          </div>
+          <div id="dictVoicingsWrap" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;"></div>
+        </div>
+
+        <!-- SCALES -->
+        <div class="card hidden" id="st-scales">
+          <div class="eyebrow">ESCALAS EN EL MÁSTIL</div>
+          <div class="grid-2">
+            <select id="scaleRootSel"></select>
+            <select id="scaleTypeSel"></select>
+          </div>
+          <div id="scaleFretWrap" style="overflow-x:auto;"></div>
+          <button class="btn btn-primary btn-sm" id="btnPlayScale">▶ Escuchar escala</button>
+        </div>
+
+        <!-- CIRCLE OF FIFTHS -->
+        <div class="card hidden" id="st-cof">
+          <div class="eyebrow">CÍRCULO DE QUINTAS INTERACTIVO</div>
+          <div class="hint">Tocá cualquier tonalidad para rotar la rueda y ver su familia armónica (I · IV · V · vi · ii · iii).</div>
+          <div id="cofWheelWrap"></div>
+          <div id="cofDegreesWrap" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;"></div>
+        </div>
+
+        <!-- RIFFS RECORDER -->
+        <div class="card hidden" id="st-riffs">
+          <div class="eyebrow">GRABADOR DE RIFFS E IDEAS</div>
+          <div class="row">
+            <input type="text" id="riffNameInput" placeholder="Nombre de la idea (ej: Intro domingo en Sol)...">
+            <button class="btn btn-primary btn-sm" id="btnRecRiff">● Grabar</button>
+          </div>
+          <div id="riffsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 5: PERFIL, GOOGLE & NUBE ==================== -->
+      <section class="ls-page" id="pg-profile">
+        <div class="card">
+          <div class="row-between">
+            <div class="row">
+              <div class="avatar" id="profAvatar">G</div>
+              <div>
+                <div style="font-weight:900;font-size:15px;" id="profNameTitle">Guido</div>
+                <div class="hint" id="profHandleSub">@guido_stage · Modo Local</div>
+              </div>
+            </div>
+            <span class="ls-badge" id="profRoleBadge">Admin</span>
+          </div>
+          <div class="row" style="flex-wrap:wrap;">
+            <button class="btn btn-google" id="btnGoogleSignIn" style="flex:1;">Iniciar sesión con Google</button>
+            <button class="btn btn-sm hidden" id="btnGoogleSignOut">Cerrar sesión</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">MI PERFIL EN LA AGENDA DE MÚSICOS</div>
+          <div class="grid-2">
+            <div><label class="hint">Nombre visible</label><input type="text" id="profDisplayName"></div>
+            <div><label class="hint">@usuario (para que te busquen)</label><input type="text" id="profUsername" placeholder="ej: guido_guitar"></div>
+          </div>
+          <div>
+            <label class="hint">Instrumento / Rol en la banda</label>
+            <select id="profInstrument">
+              <option>Guitarra Eléctrica</option><option>Guitarra Acústica</option><option>Bajo</option>
+              <option>Teclado / Piano</option><option>Voz / Líder de Alabanza</option><option>Batería</option>
+              <option>Violín / Cuerdas</option><option>Sonido / Consola</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnSaveProfile">Guardar mi perfil</button>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">CONECTAR NUBE MULTIUSUARIO (FIREBASE GRATIS DE GOOGLE)</div>
+          <div class="hint">Pegá el JSON de tu proyecto gratuito de Firebase (ver <code>FIREBASE_SETUP.md</code>) para activar Login con Google, sincronización entre dispositivos, amigos y grupos en tiempo real.</div>
+          <textarea id="fbConfigInput" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
+          <div class="row">
+            <button class="btn btn-primary btn-sm" id="btnSaveFbCfg" style="flex:1;">Conectar Firebase</button>
+            <button class="btn btn-sm" id="btnClearFbCfg">Usar modo local</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="eyebrow">CATÁLOGO, BACKUP Y ACTUALIZACIÓN EN LA NUBE</div>
+          <div class="row" style="flex-wrap:wrap;">
+            <button class="btn btn-sm" id="btnRestoreHidden">↺ Restaurar canciones ocultas</button>
+            <button class="btn btn-sm" id="btnExportBackup">↓ Exportar backup JSON</button>
+            <button class="btn btn-sm" id="btnCheckCloudOta">⚡ Buscar actualización OTA</button>
+          </div>
+          <div class="hint" id="lsOtaHint">Repo OTA: cabreraguido2023-svg/live-stage</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- BOTTOM NAVIGATION DOCK -->
+    <nav class="ls-dock" id="lsDock">
+      <button class="active" data-pg="songs">
+        <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span>Canciones</span>
+      </button>
+      <button data-pg="groups">
+        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Grupos</span>
+        <span class="ls-dot-notif hidden" id="dockGroupsBadge">0</span>
+      </button>
+      <button data-pg="social">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>Social</span>
+        <span class="ls-dot-notif hidden" id="dockSocialBadge">0</span>
+      </button>
+      <button data-pg="studio">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="8" y1="4" x2="8" y2="20"/><line x1="14" y1="4" x2="14" y2="20"/><circle cx="11" cy="12" r="2"/></svg>
+        <span>Estudio</span>
+      </button>
+      <button data-pg="profile">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Perfil</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== FULLSCREEN SONG VIEWER OVERLAY ==================== -->
+  <div class="overlay hidden" id="songViewer">
+    <div class="overlay-head">
+      <button class="btn btn-sm" id="svClose">← Volver</button>
+      <div style="text-align:center;min-width:0;flex:1;">
+        <div style="font-weight:900;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="svTitle">Canción</div>
+        <div class="hint" id="svMeta" style="font-size:11px;">Artista · Key G · 72 BPM</div>
+      </div>
+      <button class="btn btn-sm" id="svFavBtn" title="Favorita">☆</button>
+    </div>
+    <div class="viewer-bar">
+      <button class="btn btn-sm" id="svTrDown">−½</button>
+      <span class="key-pill" id="svKeyPill">G</span>
+      <button class="btn btn-sm" id="svTrUp">+½</button>
+      <button class="btn btn-sm" id="svCapoBtn">Capo 0</button>
+      <button class="btn btn-sm" id="svScrollBtn">▶ Scroll</button>
+      <button class="btn btn-sm" id="svMetroBtn">⏱ BPM</button>
+      <button class="btn btn-sm" id="svFontDown">A−</button>
+      <button class="btn btn-sm" id="svFontUp">A+</button>
+      <button class="btn btn-sm" id="svShareFriendBtn">↗ Amigo</button>
+      <button class="btn btn-sm" id="svSendGroupBtn">👥 Grupo</button>
+      <button class="btn btn-sm" id="svProposeCatBtn">★ Al Catálogo</button>
+      <button class="btn btn-sm" id="svEditBtn">✎ Editar</button>
+      <button class="btn btn-sm btn-danger" id="svDeleteBtn">🗑</button>
+    </div>
+    <div class="viewer-body" id="svScrollArea">
+      <div class="sb-chords-strip" id="svChordsStrip"></div>
+      <div class="hint" id="svNotesLine" style="margin-bottom:10px;"></div>
+      <div class="sb-sheet" id="svSheet"></div>
+    </div>
+  </div>
+
+  <!-- ==================== TUNER OVERLAY (12 INSTRUMENTS / 57 TUNINGS / STROBE) ==================== -->
+  <div class="overlay hidden" id="tunerOverlay">
+    <div class="overlay-head">
+      <button class="btn btn-sm" id="tunerClose">← Volver</button>
+      <strong>Afinador Live Stage</strong>
+      <button class="btn btn-sm" id="tunerStrobeToggle">Estroboscópico</button>
+    </div>
+    <div class="viewer-body" style="max-width:520px;display:flex;flex-direction:column;gap:14px;">
+      <div class="grid-2">
+        <select id="tunerInstSel"></select>
+        <select id="tunerModeSel"></select>
+      </div>
+      <div class="card" style="align-items:center;padding:20px 14px;">
+        <div class="tuner-note" id="tunerNote">—</div>
+        <div class="hint" id="tunerFreq">0.0 cents · — Hz</div>
+        <div class="tuner-leds" id="tunerLeds" style="width:100%;"></div>
+        <div class="strobe-bar hidden" id="tunerStrobeBar" style="width:100%;"></div>
+        <div id="tunerStringsRow" class="row" style="flex-wrap:wrap;justify-content:center;margin-top:6px;"></div>
+        <button class="btn btn-primary" id="tunerToggleBtn" style="width:100%;margin-top:8px;">🎙 Activar micrófono</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GENERIC MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="lsModal">
+    <div class="modal-box" id="lsModalBox"></div>
+  </div>
+
+  <div class="toast hidden" id="lsToast"></div>
+
+  <script src="songbook-engine.js"></script>
+  <script src="cloud-sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
