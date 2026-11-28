@@ -216,14 +216,41 @@
     </svg>`;
   }
 
-  /* ==================== MODALS & FLOATING CONTEXT MENU ==================== */
+  /* ==================== FLUID SCREEN TRANSITION HELPERS & MODALS ==================== */
+  const _closingTimers = new WeakMap();
+  function openElAnim(el) {
+    if (!el) return;
+    const t = _closingTimers.get(el);
+    if (t) { clearTimeout(t); _closingTimers.delete(el); }
+    el.classList.remove("is-closing", "hidden");
+  }
+  function closeElAnim(el, onDone) {
+    if (!el || el.classList.contains("hidden")) { if (onDone) onDone(); return; }
+    const prev = _closingTimers.get(el);
+    if (prev) clearTimeout(prev);
+    el.classList.add("is-closing");
+    const t = setTimeout(() => {
+      _closingTimers.delete(el);
+      el.classList.remove("is-closing");
+      el.classList.add("hidden");
+      if (onDone) onDone();
+    }, 175);
+    _closingTimers.set(el, t);
+  }
+  function animatePane(el) {
+    if (!el) return;
+    el.classList.remove("os-pane-anim");
+    void el.offsetWidth;
+    el.classList.add("os-pane-anim");
+  }
+
   function openModal(html, onBind) {
     const box = $("shModalBox");
     box.innerHTML = html;
-    $("shModal").classList.remove("hidden");
+    openElAnim($("shModal"));
     if (onBind) onBind(box, closeModal);
   }
-  function closeModal() { $("shModal").classList.add("hidden"); }
+  function closeModal() { closeElAnim($("shModal")); }
   $("shModal").addEventListener("click", (e) => { if (e.target === $("shModal")) closeModal(); });
 
   function confirmSheet(title, msg, okLabel = "Confirmar", danger = false) {
@@ -394,10 +421,28 @@
     saveJson(LS.PREFS, prefs);
   }
 
-  /* ==================== NAVIGATION (5 ONSTAGE TABS) ==================== */
+  /* ==================== NAVIGATION (5 ONSTAGE TABS WITH DIRECTIONAL TRANSITION) ==================== */
+  const PAGE_ORDER = ["home", "songs", "events", "chats", "settings"];
   function switchPage(pg) {
+    const prevPg = S.page;
+    if (prevPg === "songs" && pg !== "songs" && S.multiSelect) {
+      S.multiSelect = false;
+      S.selectedIds.clear();
+      $("songsBatchBar")?.classList.add("hidden");
+    }
+    const prevIdx = PAGE_ORDER.indexOf(prevPg);
+    const nextIdx = PAGE_ORDER.indexOf(pg);
+    const animCls = prevPg === pg ? "anim-in-fade" : (nextIdx > prevIdx ? "anim-in-right" : "anim-in-left");
     S.page = pg;
-    document.querySelectorAll(".os-page").forEach((el) => el.classList.toggle("active", el.id === `pg-${pg}`));
+    document.querySelectorAll(".os-page").forEach((el) => {
+      const isTarget = el.id === `pg-${pg}`;
+      el.classList.remove("anim-in-right", "anim-in-left", "anim-in-fade");
+      el.classList.toggle("active", isTarget);
+      if (isTarget) {
+        void el.offsetWidth;
+        el.classList.add(animCls);
+      }
+    });
     document.querySelectorAll("#osBnav button").forEach((b) => b.classList.toggle("active", b.dataset.pg === pg));
     $("osMainScroll").scrollTop = 0;
     if (pg === "home") renderHome();
@@ -634,9 +679,13 @@
       card.addEventListener("click", () => {
         if (S.multiSelect) {
           haptic();
-          if (S.selectedIds.has(s.id)) S.selectedIds.delete(s.id);
-          else S.selectedIds.add(s.id);
-          renderSongsList();
+          const nowSel = !S.selectedIds.has(s.id);
+          if (nowSel) S.selectedIds.add(s.id);
+          else S.selectedIds.delete(s.id);
+          card.classList.toggle("selected", nowSel);
+          const dot = card.querySelector(".os-check-dot");
+          if (dot) dot.textContent = nowSel ? "✓" : "";
+          if ($("songsBatchCount")) $("songsBatchCount").textContent = `${S.selectedIds.size} sel.`;
           return;
         }
         openSongViewer(s);
@@ -697,11 +746,11 @@
     ]);
   });
 
-  $("btnSongsSyncSheet").addEventListener("click", () => $("shSync").classList.remove("hidden"));
-  $("syBtnClose").addEventListener("click", () => $("shSync").classList.add("hidden"));
-  $("shSync").addEventListener("click", (e) => { if (e.target === $("shSync")) $("shSync").classList.add("hidden"); });
+  $("btnSongsSyncSheet").addEventListener("click", () => openElAnim($("shSync")));
+  $("syBtnClose").addEventListener("click", () => closeElAnim($("shSync")));
+  $("shSync").addEventListener("click", (e) => { if (e.target === $("shSync")) closeElAnim($("shSync")); });
   $("syBtnGo").addEventListener("click", async () => {
-    $("shSync").classList.add("hidden");
+    closeElAnim($("shSync"));
     toast("Sincronizando biblioteca...");
     await syncCloudLibrary(true);
   });
@@ -958,7 +1007,7 @@
     setTimeout(() => $("wsQueryInput").focus(), 120);
   }
 
-  $("wsBtnBack").addEventListener("click", () => $("ovWebSearch").classList.add("hidden"));
+  $("wsBtnBack").addEventListener("click", () => closeElAnim($("ovWebSearch")));
   $("wsBtnSettingsTop").addEventListener("click", () => openWebSearchSettingsModal());
   $("wsBtnSettingsBot").addEventListener("click", () => openWebSearchSettingsModal());
   $("wsBtnClear").addEventListener("click", () => { $("wsQueryInput").value = ""; $("wsQueryInput").focus(); });
@@ -1110,8 +1159,11 @@
     $("svDockKeyLbl").textContent = keyTxt;
     $("svDockBpmLbl").textContent = String(Number(s.bpm) || 80);
     $("svDockChords").classList.toggle("active", !!prefs.showDiags);
+    $("anBtnDiags")?.classList.toggle("active", !!prefs.showDiags);
     $("svDockScroll").classList.toggle("active", !!S.scrolling);
+    $("svBtnAutoScroll")?.classList.toggle("active", !!S.scrolling);
     $("svDockMetro").classList.toggle("active", !!S.metroTimer);
+    $("anBtnMetro")?.classList.toggle("active", !!S.metroTimer);
     $("svDockGp200").classList.toggle("hidden", !prefs.gp200Enabled);
     $("svHeaderMeta").classList.toggle("hidden", !prefs.showDetails);
     $("svTitle").textContent = decodeHtmlEntities(s.title || "Sin título");
@@ -1303,7 +1355,13 @@
     }
   }
 
-  $("svBtnBack").addEventListener("click", () => { stopViewerTimers(); $("ovSongViewer").classList.add("hidden"); });
+  $("svBtnBack").addEventListener("click", () => {
+    stopViewerTimers();
+    S.annotOpen = false;
+    $("svAnnotDock").classList.add("hidden");
+    $("svBtnAnnot").classList.remove("active");
+    closeElAnim($("ovSongViewer"));
+  });
   $("svBtnFav").addEventListener("click", () => {
     if (!S.activeSong) return;
     haptic();
@@ -1340,10 +1398,22 @@
       $("svBtnAutoScroll").classList.remove("active");
       $("svDockScroll").classList.remove("active");
     } else {
+      const body = $("svScrollBody");
+      if (body && body.scrollTop + body.clientHeight >= body.scrollHeight - 4) body.scrollTop = 0;
       S.scrolling = true;
       $("svBtnAutoScroll").classList.add("active");
       $("svDockScroll").classList.add("active");
-      S.scrollTimer = setInterval(() => { $("svScrollBody").scrollTop += 1; }, 45);
+      S.scrollTimer = setInterval(() => {
+        const b = $("svScrollBody");
+        if (!b) return;
+        if (b.scrollTop + b.clientHeight >= b.scrollHeight - 2) {
+          S.scrolling = false; clearInterval(S.scrollTimer);
+          $("svBtnAutoScroll").classList.remove("active");
+          $("svDockScroll").classList.remove("active");
+          return;
+        }
+        b.scrollTop += 1;
+      }, 45);
     }
   }
   function toggleViewerMetro() {
@@ -1440,17 +1510,20 @@
     S.keyDraftCapo = S.capo;
     $("skOrigLbl").textContent = `Original ${formatChordDisplay(baseKey)}`;
     renderKeySheetUi(baseKey);
-    $("shKey").classList.remove("hidden");
+    openElAnim($("shKey"));
   }
 
   function renderKeySheetUi(baseKey) {
+    const ENHARMONIC_FIX = { "E#": ["F", ""], "B#": ["C", ""], "Cb": ["B", ""], "Fb": ["E", ""] };
+    const fix = ENHARMONIC_FIX[S.keyDraftNote + S.keyDraftAcc];
+    if (fix) { S.keyDraftNote = fix[0]; S.keyDraftAcc = fix[1]; }
     $("skKeyGrid").innerHTML = KEYS_NAT.map((n) => `
       <button type="button" class="${S.keyDraftNote === n ? "active" : ""}" data-kn="${n}">${esc(formatChordDisplay(n))}</button>
     `).join("");
-    $("skKeyGrid").querySelectorAll("[data-kn]").forEach((b) => b.onclick = () => { S.keyDraftNote = b.dataset.kn; renderKeySheetUi(baseKey); });
+    $("skKeyGrid").querySelectorAll("[data-kn]").forEach((b) => b.onclick = () => { haptic(); S.keyDraftNote = b.dataset.kn; renderKeySheetUi(baseKey); });
     $("skAccSplit").querySelectorAll("[data-acc]").forEach((b) => {
       b.classList.toggle("active", S.keyDraftAcc === b.dataset.acc);
-      b.onclick = () => { S.keyDraftAcc = S.keyDraftAcc === b.dataset.acc ? "" : b.dataset.acc; renderKeySheetUi(baseKey); };
+      b.onclick = () => { haptic(); S.keyDraftAcc = S.keyDraftAcc === b.dataset.acc ? "" : b.dataset.acc; renderKeySheetUi(baseKey); };
     });
     const targetRoot = S.keyDraftNote + S.keyDraftAcc;
     const playShape = SE.transposeChord(targetRoot, -S.keyDraftCapo);
@@ -1458,10 +1531,10 @@
   }
 
   $("svBtnKey").addEventListener("click", openKeySheet);
-  $("skBtnClose").addEventListener("click", () => $("shKey").classList.add("hidden"));
-  $("shKey").addEventListener("click", (e) => { if (e.target === $("shKey")) $("shKey").classList.add("hidden"); });
-  $("skCapoDown").addEventListener("click", () => { S.keyDraftCapo = Math.max(0, S.keyDraftCapo - 1); renderKeySheetUi(S.activeSong?.key || "G"); });
-  $("skCapoUp").addEventListener("click", () => { S.keyDraftCapo = Math.min(11, S.keyDraftCapo + 1); renderKeySheetUi(S.activeSong?.key || "G"); });
+  $("skBtnClose").addEventListener("click", () => closeElAnim($("shKey")));
+  $("shKey").addEventListener("click", (e) => { if (e.target === $("shKey")) closeElAnim($("shKey")); });
+  $("skCapoDown").addEventListener("click", () => { haptic(); S.keyDraftCapo = Math.max(0, S.keyDraftCapo - 1); renderKeySheetUi(S.activeSong?.key || "G"); });
+  $("skCapoUp").addEventListener("click", () => { haptic(); S.keyDraftCapo = Math.min(11, S.keyDraftCapo + 1); renderKeySheetUi(S.activeSong?.key || "G"); });
   $("skBtnSave").addEventListener("click", () => {
     if (!S.activeSong || !SE) return;
     const baseKey = S.activeSong.key || SE.detectKeyFromText(S.activeSong.body || "") || "G";
@@ -1473,7 +1546,7 @@
       S.transpose = diff;
     }
     S.capo = S.keyDraftCapo;
-    $("shKey").classList.add("hidden");
+    closeElAnim($("shKey"));
     renderSongViewer();
   });
 
@@ -1496,9 +1569,9 @@
     $("spSwCompact").classList.toggle("on", !!prefs.compact);
     $("spSwDiags").classList.toggle("on", !!prefs.showDiags);
   }
-  $("svBtnPrefs").addEventListener("click", () => { syncPrefsSheetUi(); $("shPrefs").classList.remove("hidden"); });
-  $("spBtnClose").addEventListener("click", () => $("shPrefs").classList.add("hidden"));
-  $("shPrefs").addEventListener("click", (e) => { if (e.target === $("shPrefs")) $("shPrefs").classList.add("hidden"); });
+  $("svBtnPrefs").addEventListener("click", () => { syncPrefsSheetUi(); openElAnim($("shPrefs")); });
+  $("spBtnClose").addEventListener("click", () => closeElAnim($("shPrefs")));
+  $("shPrefs").addEventListener("click", (e) => { if (e.target === $("shPrefs")) closeElAnim($("shPrefs")); });
   $("spViewModeSeg").querySelectorAll("[data-vm]").forEach((b) => b.onclick = () => {
     prefs.viewMode = b.dataset.vm; applyPrefs(); syncPrefsSheetUi(); renderSongViewer();
   });
@@ -1596,7 +1669,7 @@
     });
   }
   $("svBtnAttach").addEventListener("click", () => { renderAttachments(); $("ovAttachments").classList.remove("hidden"); });
-  $("attBtnBack").addEventListener("click", () => $("ovAttachments").classList.add("hidden"));
+  $("attBtnBack").addEventListener("click", () => closeElAnim($("ovAttachments")));
   $("attBtnNew").addEventListener("click", (e) => {
     e.stopPropagation();
     showPopMenu(e.currentTarget, [
@@ -1843,7 +1916,7 @@
     });
   }
 
-  $("edBtnBack").addEventListener("click", () => $("ovEventDetail").classList.add("hidden"));
+  $("edBtnBack").addEventListener("click", () => closeElAnim($("ovEventDetail")));
   $("edBtnPlaySet").addEventListener("click", () => {
     const ev = S.events.find((x) => x.id === S.activeEventId);
     const valid = (ev?.songIds || []).map((id) => S.songs.find((s) => s.id === id)).filter(Boolean);
@@ -1910,8 +1983,13 @@
   /* ==================== PAGE 4: CHATS (SOCIAL, GRUPOS, CHAT DEL EQUIPO) ==================== */
   document.querySelectorAll("#osChatSeg button").forEach((b) => b.onclick = () => {
     const sub = b.dataset.csub;
+    haptic();
     document.querySelectorAll("#osChatSeg button").forEach((x) => x.classList.toggle("active", x === b));
-    ["teams", "friends", "inbox"].forEach((k) => $(`chatPane-${k}`).classList.toggle("hidden", k !== sub));
+    ["teams", "friends", "inbox"].forEach((k) => {
+      const p = $(`chatPane-${k}`);
+      p.classList.toggle("hidden", k !== sub);
+      if (k === sub) animatePane(p);
+    });
   });
 
   async function refreshSocialAndChats() {
@@ -2527,7 +2605,7 @@
     if (!preserveScroll || wasAtBottom) wrap.scrollTop = wrap.scrollHeight;
   }
 
-  $("tcBtnBack").addEventListener("click", () => { stopChatPolling(); clearReplyDraft(); $("ovTeamChat").classList.add("hidden"); });
+  $("tcBtnBack").addEventListener("click", () => { stopChatPolling(); clearReplyDraft(); closeElAnim($("ovTeamChat")); });
 
   async function sendActiveChatPayload(payload) {
     const full = { ...payload, replyTo: S.replyDraft || null };
@@ -2721,21 +2799,25 @@
     }
     $("ovNotifs").classList.remove("hidden");
   }
-  $("nfBtnBack").addEventListener("click", () => $("ovNotifs").classList.add("hidden"));
+  $("nfBtnBack").addEventListener("click", () => closeElAnim($("ovNotifs")));
 
   /* ==================== MUSICAL STUDIO (5 INSTRUMENTS CHORDS, SCALES, COF, TUNER) ==================== */
   let studioReady = false;
   function openStudio(tab = "chords") {
     if (!studioReady) initStudio();
-    $("ovStudio").classList.remove("hidden");
+    openElAnim($("ovStudio"));
     setStudioTab(tab);
   }
   function setStudioTab(tab) {
     document.querySelectorAll("#osStudioTabs button").forEach((b) => b.classList.toggle("active", b.dataset.st === tab));
-    ["chords", "scales", "cof", "tuner"].forEach((k) => $(`stPane-${k}`).classList.toggle("hidden", k !== tab));
+    ["chords", "scales", "cof", "tuner"].forEach((k) => {
+      const p = $(`stPane-${k}`);
+      p.classList.toggle("hidden", k !== tab);
+      if (k === tab) animatePane(p);
+    });
     if (tab !== "tuner" && S.tunerRunning) stopTuner();
   }
-  $("stBtnBack").addEventListener("click", () => { stopTuner(); $("ovStudio").classList.add("hidden"); });
+  $("stBtnBack").addEventListener("click", () => { stopTuner(); closeElAnim($("ovStudio")); });
   document.querySelectorAll("#osStudioTabs button").forEach((b) => b.onclick = () => setStudioTab(b.dataset.st));
 
   let _cofAnimTimer = 0;
@@ -2864,8 +2946,10 @@
   }
 
   function renderStudioScale() {
-    $("stScaleInstBar").innerHTML = SE.MUSIC_INSTRUMENTS.map((ins) => `<button type="button" class="os-inst-btn ${S.stInst === ins.id ? "active" : ""}" data-ssi="${ins.id}">${esc(INST_SHORT[ins.id])}</button>`).join("");
-    $("stScaleInstBar").querySelectorAll("[data-ssi]").forEach((b) => b.onclick = () => { S.stInst = b.dataset.ssi; renderStudioDict(); renderStudioScale(); });
+    const scaleInstBar = $("stScaleInstBar");
+    scaleInstBar.innerHTML = SE.MUSIC_INSTRUMENTS.map((ins) => `<button type="button" class="os-inst-btn ${S.stInst === ins.id ? "active" : ""}" data-ssi="${ins.id}">${esc(INST_SHORT[ins.id])}</button>`).join("");
+    scaleInstBar.querySelectorAll("[data-ssi]").forEach((b) => b.onclick = () => { haptic(); S.stInst = b.dataset.ssi; renderStudioDict(); renderStudioScale(); });
+    scaleInstBar.querySelector(".os-inst-btn.active")?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
 
     $("stScaleRoots").innerHTML = SE.SHARPS.map((r) => `<button type="button" class="os-pill-btn ${S.stScaleRoot === r ? "active" : ""}" data-ssr="${esc(r)}">${esc(formatChordDisplay(r))}</button>`).join("");
     $("stScaleRoots").querySelectorAll("[data-ssr]").forEach((b) => b.onclick = () => { S.stScaleRoot = b.dataset.ssr; renderStudioScale(); });
@@ -3017,6 +3101,23 @@
       });
       grid.appendChild(card);
     });
+    // 8th balanced symmetry card: Relative Major / Minor quick toggle (completes clean 4x2 grid)
+    const relCard = document.createElement("div");
+    relCard.className = "sb-deg-card";
+    relCard.style.borderStyle = "dashed";
+    const relShort = String(info.relativeTitle || "").split(" ")[0] || (S.cofMinor ? "Mayor" : "Menor");
+    relCard.innerHTML = `
+      <span class="sb-deg-roman" style="color:var(--accent);">RELATIVA</span>
+      <span class="sb-deg-chord">${esc(formatChordDisplay(relShort))}</span>
+      <span class="sb-deg-7th">${S.cofMinor ? "Mayor" : "Menor"}</span>
+      <span class="sb-deg-role">Cambiar</span>
+      <button type="button" class="sb-deg-diag-btn" style="background:color-mix(in srgb,var(--accent) 18%,var(--s1));border-color:var(--accent);color:var(--accent);">Alternar</button>
+    `;
+    relCard.addEventListener("click", () => {
+      haptic();
+      rotateStudioCofTo(S.cofIdx, !S.cofMinor, true);
+    });
+    grid.appendChild(relCard);
 
     const progList = $("stCofProgList");
     progList.innerHTML = "";
@@ -3396,7 +3497,7 @@
     $("peEmail").value = u.email || "Sin iniciar sesión";
     $("ovProfileEdit").classList.remove("hidden");
   });
-  $("peBtnBack").addEventListener("click", () => $("ovProfileEdit").classList.add("hidden"));
+  $("peBtnBack").addEventListener("click", () => closeElAnim($("ovProfileEdit")));
   $("peRolePill").addEventListener("click", openRolesOverlay);
   $("peBtnSave").addEventListener("click", async () => {
     try {
@@ -3447,7 +3548,7 @@
     $("rlNext").onclick = () => { S.roleIdx = (S.roleIdx + 1) % ROLES_DATA.length; renderRolesBody(); };
   }
   $("rowRolesPerms").addEventListener("click", openRolesOverlay);
-  $("rlBtnClose").addEventListener("click", () => $("ovRoles").classList.add("hidden"));
+  $("rlBtnClose").addEventListener("click", () => closeElAnim($("ovRoles")));
 
   // Cloud Account Modal (Firebase live-stage-e29de)
   $("rowCloudAccount").addEventListener("click", openCloudAccountModal);
@@ -3767,7 +3868,7 @@
   function openPadsOverlay() { renderPadsUi(); $("ovPads").classList.remove("hidden"); }
   $("homePadsCard").addEventListener("click", openPadsOverlay);
   $("cnBtnOpenPads").addEventListener("click", () => { $("ovConnections").classList.add("hidden"); openPadsOverlay(); });
-  $("padBtnBack").addEventListener("click", () => $("ovPads").classList.add("hidden"));
+  $("padBtnBack").addEventListener("click", () => closeElAnim($("ovPads")));
   $("padBtnStopTop").addEventListener("click", stopWorshipPad);
   $("padPlayStopBtn").addEventListener("click", () => {
     haptic();
@@ -4533,7 +4634,7 @@
   $("cnBtnOpenMvave").addEventListener("click", () => { $("ovConnections").classList.add("hidden"); openMvaveOverlay(); });
   $("mvBtnBack").addEventListener("click", () => {
     if (MVAVE.bleScanning && HAS_ANDROID && typeof ANDROID.bleStopScan === "function") ANDROID.bleStopScan();
-    $("ovMvaveRig").classList.add("hidden");
+    closeElAnim($("ovMvaveRig"));
   });
   $("mvBtnBleScan").addEventListener("click", () => { haptic(); startMvBleScan(); });
   $("mvBleScanToggle").addEventListener("click", () => { haptic(); startMvBleScan(); });
@@ -4541,6 +4642,7 @@
     MVAVE.tab = b.dataset.mvt;
     haptic();
     renderMvaveUi();
+    animatePane($(`mvPane-${MVAVE.tab}`));
   });
   $("mvModelSel").addEventListener("change", (e) => { prefs.mvaveModel = e.target.value; MVAVE.bank = 0; applyPrefs(); renderMvaveUi(); });
   $("mvChanSel").addEventListener("change", (e) => { prefs.mvaveChan = Number(e.target.value) || 0; applyPrefs(); });
@@ -4715,7 +4817,7 @@
   });
 
   $("rowConnections").addEventListener("click", () => $("ovConnections").classList.remove("hidden"));
-  $("cnBtnBack").addEventListener("click", () => $("ovConnections").classList.add("hidden"));
+  $("cnBtnBack").addEventListener("click", () => closeElAnim($("ovConnections")));
   $("cnBtnCheckOta").addEventListener("click", () => checkCloudOta(true));
   $("cnBtnSyncCatalog").addEventListener("click", () => syncCloudLibrary(true));
   $("cnBtnImportFile").addEventListener("click", () => $("osFileInput").click());
@@ -4914,7 +5016,12 @@
     const s = OB.step;
     $("obStepLbl").textContent = `Paso ${s} de 4`;
     $("obBars").querySelectorAll(".os-ob-bar").forEach((bar, i) => bar.classList.toggle("done", i < s));
-    for (let i = 1; i <= 4; i++) $(`obStep${i}`)?.classList.toggle("hidden", i !== s);
+    for (let i = 1; i <= 4; i++) {
+      const el = $(`obStep${i}`);
+      if (!el) continue;
+      el.classList.toggle("hidden", i !== s);
+      if (i === s) animatePane(el);
+    }
     $("obBtnPrev").classList.toggle("hidden", s === 1);
     $("obBtnNext").textContent = s < 4 ? "Siguiente" : "Empezar a usar Live Stage";
 
@@ -5146,9 +5253,16 @@
     for (const id of ["shModal", "shKey", "shPrefs", "shSync", "ovPads", "ovMvaveRig", "ovWebSearch", "ovAttachments", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail", "ovSongViewer"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {
-        if (id === "ovSongViewer") stopViewerTimers();
+        if (id === "ovSongViewer") {
+          stopViewerTimers();
+          S.annotOpen = false;
+          $("svAnnotDock").classList.add("hidden");
+          $("svBtnAnnot").classList.remove("active");
+        }
         if (id === "ovStudio") stopTuner();
-        el.classList.add("hidden");
+        if (id === "ovTeamChat") { stopChatPolling(); clearReplyDraft(); }
+        if (id === "ovMvaveRig" && MVAVE.bleScanning && HAS_ANDROID && typeof ANDROID.bleStopScan === "function") ANDROID.bleStopScan();
+        closeElAnim(el);
         return true;
       }
     }
