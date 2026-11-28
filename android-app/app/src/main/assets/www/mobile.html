@@ -14,8 +14,14 @@
   --s3: #2e3239;
   --border: rgba(255, 255, 255, 0.07);
   --fg: #f5f7fa;
-  --fg-soft: #d5d9e0;
+  --fg-soft: #e2e6ee;
   --muted: #8b919a;
+  --grey: #8b919a;
+  --ink: #0f1113;
+  --sb-root-color: #ef4444;
+  --sb-key-color: #fbbf24;
+  --sb-dom-color: #38bdf8;
+  --chord-fg: #ffffff;
   --accent: #1a8cff;
   --accent-ink: #ffffff;
   --hero-a: #2452cc;
@@ -47,8 +53,11 @@ body.light-mode {
   --s3: #d2d9e4;
   --border: rgba(15, 23, 42, 0.09);
   --fg: #111418;
-  --fg-soft: #2c3440;
+  --fg-soft: #1f2937;
   --muted: #647082;
+  --grey: #647082;
+  --ink: #ffffff;
+  --chord-fg: #0b4db8;
   --nav-bg: rgba(255, 255, 255, 0.95);
 }
 
@@ -397,27 +406,144 @@ body.light-mode .os-pop-menu { background: #ffffff; border-color: rgba(15, 23, 4
   padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #111;
 }
 .os-sec-note {
-  font-size: 12px; color: var(--amber); background: rgba(245, 158, 11, 0.12);
-  border-left: 3px solid var(--amber); padding: 6px 10px; border-radius: 7px;
+  font-size: 12.5px; color: #fcd34d; background: rgba(245, 158, 11, 0.12);
+  border-left: 3px solid var(--amber); padding: 8px 11px; border-radius: 9px;
 }
 
-.os-sheet-block { font-family: var(--mono); line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
-.os-sheet-block .sb-chord-line { color: var(--fg); font-weight: 900; line-height: 1.3; margin-top: 4px; }
-.os-sheet-block .sb-chord {
-  color: var(--fg); font-weight: 900; cursor: pointer; border-radius: 4px; padding: 0 2px;
+/* ATTRACTIVE SONG ARRANGEMENT NOTES CARD */
+.os-notes-panel {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--amber) 11%, var(--s1)), var(--s1));
+  border: 1px solid color-mix(in srgb, var(--amber) 34%, var(--border));
+  border-left: 3.5px solid var(--amber);
+  border-radius: 15px; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 8px;
 }
-.os-sheet-block .sb-chord:active { background: color-mix(in srgb, var(--accent) 30%, transparent); }
-.os-sheet-block .sb-lyric-line { color: var(--muted); font-family: var(--font); font-weight: 500; margin-bottom: 5px; }
-body.light-mode .os-sheet-block .sb-lyric-line { color: #3c4554; }
-.os-sheet-block .sb-section { display: none; }
+.os-notes-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.os-notes-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 800; letter-spacing: 0.07em;
+  text-transform: uppercase; color: var(--amber);
+}
+.os-notes-list {
+  display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; color: var(--fg-soft); line-height: 1.45;
+}
+.os-notes-item { display: flex; align-items: flex-start; gap: 7px; }
+.os-notes-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--amber);
+  margin-top: 7px; flex-shrink: 0;
+}
 
-.os-chords-strip {
-  display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 6px; scrollbar-width: none;
+/* VISUAL MEASURE GRID FOR PIPE BAR-CHARTS (|G |D/F# |Em7 |C2 |) */
+.os-bar-row {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(66px, 1fr));
+  gap: 6px; margin: 5px 0;
 }
-.os-chords-strip::-webkit-scrollbar { display: none; }
+.os-bar-cell {
+  background: var(--s2); border: 1px solid var(--border); border-radius: 11px;
+  padding: 9px 6px; display: flex; align-items: center; justify-content: center;
+  gap: 8px; flex-wrap: wrap; min-height: 40px;
+}
+.os-bar-cell .sb-ch {
+  font-family: var(--mono); font-size: 1.05em; font-weight: 900; color: var(--chord-fg);
+}
+
+/* PIXEL-PERFECT SONGBOOK.JS RENDERING CLASSES */
+.os-sheet-block {
+  font-family: var(--mono); line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+  overflow-x: auto;
+}
+.os-sheet-block .sb-chord-line {
+  color: var(--chord-fg); font-family: var(--mono); font-weight: 900;
+  line-height: 1.32; margin-top: 7px; white-space: pre;
+}
+.os-sheet-block .sb-ch,
+.os-bar-cell .sb-ch {
+  appearance: none; -webkit-appearance: none;
+  background: transparent; border: none; padding: 0 1px; margin: 0;
+  font-family: var(--mono); font-size: inherit; font-weight: 900;
+  color: var(--chord-fg); cursor: pointer; display: inline; line-height: inherit;
+  border-radius: 4px; transition: background 0.12s, color 0.12s;
+}
+.os-sheet-block .sb-ch:active,
+.os-bar-cell .sb-ch:active {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--accent);
+}
+.os-sheet-block .sb-ch.chord-chip {
+  display: inline-block; padding: 3px 9px; margin: 2px 4px 2px 0; border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--s2));
+  color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.os-sheet-block .sb-lyric {
+  color: var(--fg-soft); font-family: var(--font); font-weight: 500;
+  line-height: 1.48; margin-bottom: 5px;
+}
+.os-sheet-block .sb-lyric.mono-align {
+  font-family: var(--mono); white-space: pre; font-weight: 500;
+  color: var(--fg-soft); letter-spacing: 0;
+}
+.os-sheet-block .sb-pro-line {
+  display: flex; flex-wrap: wrap; align-items: flex-end; line-height: 1.35; margin: 4px 0 6px;
+}
+.os-sheet-block .sb-pair {
+  display: inline-flex; flex-direction: column; align-items: flex-start; white-space: pre;
+}
+.os-sheet-block .sb-ch-empty { height: 1.15em; display: inline-block; }
+.os-sheet-block .sb-tx { color: var(--fg-soft); font-family: var(--font); font-weight: 500; }
+.os-sheet-block .sb-tab {
+  font-family: var(--mono); font-size: 0.85em; color: var(--muted);
+  background: var(--bg); padding: 8px 10px; border-radius: 9px; overflow-x: auto; white-space: pre;
+}
+.os-sheet-block .sb-blank { height: 10px; }
+.os-sheet-block .sb-sec, .os-sheet-block .sb-section { display: none; }
+
+/* RESPONSIVE SVG BOUNDS (ZERO OVERFLOW OR CLIPPING) */
+.os-chord-mini svg,
+#stDictVoicings svg,
+#stScaleSvgWrap svg,
+#stCofWheel svg,
+#shModalBox svg {
+  max-width: 100%; height: auto; display: block; margin: 0 auto;
+}
+#stScaleSvgWrap { -webkit-overflow-scrolling: touch; }
 .os-chord-mini {
   flex-shrink: 0; background: var(--s1); border: 1px solid var(--border);
-  border-radius: 13px; padding: 7px 9px; text-align: center; cursor: pointer; min-width: 88px;
+  border-radius: 13px; padding: 8px 9px; text-align: center; cursor: pointer; min-width: 88px;
+}
+
+/* HARDWARE RIG CARD ON INICIO (VALETON GP-200) */
+.os-rig-card {
+  background: linear-gradient(135deg, #17191f 0%, #24151a 55%, #161b26 100%);
+  border: 1px solid rgba(239, 68, 68, 0.32);
+  border-radius: 18px; padding: 15px 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  cursor: pointer; transition: transform 0.12s;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+}
+body.light-mode .os-rig-card {
+  background: linear-gradient(135deg, #1a1d24 0%, #2b181f 60%, #19202e 100%);
+  color: #f5f7fa;
+}
+.os-rig-card:active { transform: scale(0.98); }
+.os-rig-led {
+  width: 9px; height: 9px; border-radius: 50%; background: #ef4444;
+  box-shadow: 0 0 10px #ef4444; display: inline-block; flex-shrink: 0;
+}
+.os-rig-icon {
+  width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+  background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #f87171; display: inline-flex; align-items: center; justify-content: center;
+}
+.os-gp-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.14); color: #fca5a5;
+  font-size: 11.5px; font-weight: 800; font-family: var(--mono); cursor: pointer;
+}
+.os-iframe-full {
+  width: 100%; height: 100%; border: none; display: block; background: #000;
 }
 
 /* FLOATING ANNOTATION / LIVE BAR AT BOTTOM OF SONG VIEWER */
@@ -639,6 +765,23 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
             <svg class="os-ico" viewBox="0 0 24 24"><path d="M9 3v7a3 3 0 0 0 6 0V3"/><line x1="12" y1="13" x2="12" y2="21"/><line x1="9" y1="21" x2="15" y2="21"/></svg>
             <span>Afinador</span>
           </button>
+        </div>
+
+        <!-- Optional Hardware Rig Card (Visible only when Valeton GP-200 is enabled in Ajustes -> Conexiones -> Pedales y Equipos) -->
+        <div class="os-rig-card hidden" id="homeGp200Card">
+          <div class="os-row" style="gap:12px;min-width:0;">
+            <div class="os-rig-icon">
+              <svg class="os-ico" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="7" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="17" cy="12" r="1.5"/></svg>
+            </div>
+            <div style="min-width:0;">
+              <div class="os-row" style="gap:7px;">
+                <span class="os-rig-led"></span>
+                <strong style="font-size:15.5px;color:#fff;">Valeton GP-200</strong>
+              </div>
+              <div style="font-size:12px;color:#a1a8b5;margin-top:2px;">Editor de Pedalera · USB-C · Wi-Fi · NAM</div>
+            </div>
+          </div>
+          <span style="padding:7px 12px;border-radius:999px;background:rgba(255,255,255,0.12);color:#fff;font-size:12px;font-weight:700;flex-shrink:0;">Abrir ›</span>
         </div>
 
         <div class="os-sec-lbl">Próximos</div>
@@ -904,10 +1047,21 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     </div>
 
     <div class="os-ov-body" id="svScrollBody">
-      <!-- Song Header (Title, Artist • BPM) -->
+      <!-- Song Header (Title, Artist • BPM + Favorite + Optional GP-200 Preset Chip) -->
       <div id="svHeaderMeta">
-        <div style="font-size:22px;font-weight:800;letter-spacing:-0.02em;" id="svTitle">Canción</div>
-        <div class="os-muted" id="svSubtitle" style="margin-top:2px;">Artista • 80 BPM</div>
+        <div class="os-between" style="align-items:flex-start;">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:22px;font-weight:800;letter-spacing:-0.02em;line-height:1.2;" id="svTitle">Canción</div>
+            <div class="os-muted" id="svSubtitle" style="margin-top:3px;">Artista • 80 BPM</div>
+          </div>
+          <button type="button" class="os-heart-btn" id="svBtnFav" aria-label="Favorito">
+            <svg class="os-ico" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </button>
+        </div>
+        <div class="os-row hidden" id="svGpRow" style="margin-top:8px;">
+          <button type="button" class="os-gp-pill" id="svGpChip">🎛 GP-200: Sin preset</button>
+          <button type="button" class="os-btn os-btn-sm" id="svGpOpenEd" style="padding:4px 10px;min-height:28px;font-size:11.5px;">Abrir Editor</button>
+        </div>
       </div>
 
       <!-- Setlist Navigation Bar (visible when playing from an Event/Setlist) -->
@@ -923,8 +1077,8 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       <!-- Optional Multi-Instrument Chord Diagrams Strip -->
       <div class="os-chords-strip hidden" id="svChordsStrip"></div>
 
-      <!-- Stage Notes Callout -->
-      <div class="os-sec-note hidden" id="svStageNote"></div>
+      <!-- Redesigned Attractive Arrangement / Stage Notes Card -->
+      <div class="os-notes-panel hidden" id="svStageNote"></div>
 
       <!-- Pastel-Tagged Section Cards -->
       <div id="svSectionsWrap" style="display:flex;flex-direction:column;gap:12px;"></div>
@@ -1163,6 +1317,28 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       </div>
     </div>
     <div class="os-ov-body">
+      <div class="os-sec-lbl">Pedales y Equipos</div>
+      <div class="os-group">
+        <div class="os-row-item" style="cursor:default;">
+          <span class="os-row-left">
+            <svg class="os-ico" style="color:#f87171;" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="7" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="17" cy="12" r="1.4"/></svg>
+            <span>
+              <span style="display:block;font-weight:700;">Valeton GP-200</span>
+              <span class="os-muted" style="font-size:12px;">Muestra el acceso al Editor GP-200 en Inicio y presets por canción</span>
+            </span>
+          </span>
+          <button type="button" class="os-switch" id="swGp200Rig" aria-label="Activar Valeton GP-200"></button>
+        </div>
+        <button type="button" class="os-row-item hidden" id="cnBtnOpenGp200">
+          <span class="os-row-left">
+            <svg class="os-ico" style="color:var(--accent);" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2"/></svg>
+            <span>Abrir Editor GP-200 ahora</span>
+          </span>
+          <span class="os-row-right">›</span>
+        </button>
+      </div>
+
+      <div class="os-sec-lbl">Nube y Respaldos</div>
       <div class="os-group">
         <button type="button" class="os-row-item" id="cnBtnCheckOta">
           <span class="os-row-left">
@@ -1207,6 +1383,11 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       </div>
       <input type="file" id="osFileInput" class="hidden" accept=".json,.cho,.chordpro,.txt">
     </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN EMBEDDED VALETON GP-200 EDITOR (UNIFIED LIVE STUDIO) ==================== -->
+  <div class="os-overlay hidden" id="ovGp200Editor" style="z-index:110;max-width:100%;">
+    <iframe id="gp200EditorFrame" class="os-iframe-full" allow="microphone; midi"></iframe>
   </div>
 
   <!-- ==================== BOTTOM SHEET: CAMBIAR TONALIDAD (EXACT ONSTAGE) ==================== -->
@@ -1420,6 +1601,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     compact: false,
     showDiags: false,
     activeTeamId: "",
+    gp200Enabled: false,
   }, loadJson(LS.PREFS, {}));
 
   const S = {
@@ -1608,6 +1790,9 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     document.body.dataset.accent = prefs.accent || "onstage-blue";
     $("swDarkMode")?.classList.toggle("on", !!prefs.darkMode);
     $("swNotifs")?.classList.toggle("on", !!prefs.notifs);
+    $("swGp200Rig")?.classList.toggle("on", !!prefs.gp200Enabled);
+    $("cnBtnOpenGp200")?.classList.toggle("hidden", !prefs.gp200Enabled);
+    $("homeGp200Card")?.classList.toggle("hidden", !prefs.gp200Enabled);
     const accObj = ACCENTS.find((a) => a.id === prefs.accent) || ACCENTS[0];
     if ($("setAccentName")) $("setAccentName").textContent = accObj.label;
     if ($("setDefInstLbl")) $("setDefInstLbl").textContent = INST_SHORT[prefs.defInst] || "Guitarra";
@@ -1974,17 +2159,55 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     renderSongViewer();
   }
 
+  function gpSlotLabel(idx) {
+    if (idx === null || idx === undefined || idx < 0) return "";
+    const bank = Math.floor(idx / 4) + 1;
+    const lettr = ["A", "B", "C", "D"][idx % 4];
+    return `${String(bank).padStart(2, "0")}-${lettr}`;
+  }
+
+  function decodeHtmlEntities(str) {
+    return String(str || "")
+      .replace(/&amp;/g, "&")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&apos;/g, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/\t/g, "    ");
+  }
+
   function renderSongViewer() {
     const s = S.activeSong;
     if (!s || !SE) return;
-    const baseKey = s.key || SE.detectKeyFromText(s.body || "") || "G";
+    const cleanBody = decodeHtmlEntities(s.body || "");
+    const baseKey = s.key || SE.detectKeyFromText(cleanBody) || "G";
     const effKey = SE.transposeChord(baseKey, S.transpose);
     const playKey = SE.transposeChord(baseKey, S.transpose - S.capo);
 
     $("svBtnKey").textContent = formatChordDisplay(S.capo > 0 ? `${effKey}·C${S.capo}` : effKey);
     $("svHeaderMeta").classList.toggle("hidden", !prefs.showDetails);
-    $("svTitle").textContent = s.title || "Sin título";
-    $("svSubtitle").textContent = `${s.artist || "Sin artista"} • ${Number(s.bpm) || 80} BPM${S.capo > 0 ? ` • Capo ${S.capo} (${formatChordDisplay(playKey)})` : ""}`;
+    $("svTitle").textContent = decodeHtmlEntities(s.title || "Sin título");
+    $("svSubtitle").textContent = `${decodeHtmlEntities(s.artist || "Sin artista")} • ${Number(s.bpm) || 80} BPM${S.capo > 0 ? ` • Capo ${S.capo} (${formatChordDisplay(playKey)})` : ""}`;
+
+    // Favorite heart in viewer header
+    const favBtn = $("svBtnFav");
+    if (favBtn) favBtn.classList.toggle("fav", !!s.fav);
+
+    // Optional Valeton GP-200 Preset Chip
+    const gpRow = $("svGpRow");
+    if (gpRow) {
+      gpRow.classList.toggle("hidden", !prefs.gp200Enabled);
+      if (prefs.gp200Enabled) {
+        const slTxt = gpSlotLabel(s.gpSlot);
+        $("svGpChip").textContent = slTxt ? `🎛 GP-200: ${slTxt}` : "🎛 Vincular preset GP-200";
+        if (slTxt) {
+          try {
+            const fw = $("gp200EditorFrame")?.contentWindow;
+            if (fw && typeof fw.__selectGpSlot === "function") fw.__selectGpSlot(s.gpSlot);
+          } catch {}
+        }
+      }
+    }
 
     // Setlist prev/next
     const hasSet = S.setQueue.length > 1;
@@ -1996,12 +2219,25 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       $("svNextInSet").disabled = idx >= S.setQueue.length - 1;
     }
 
-    // Notes callout
-    const noteTxt = (s.notes || "").trim();
-    $("svStageNote").classList.toggle("hidden", !noteTxt);
-    if (noteTxt) $("svStageNote").textContent = `📝 ${noteTxt}`;
+    // Redesigned Attractive Arrangement / Stage Notes Card
+    const noteTxt = decodeHtmlEntities(s.notes || "").trim();
+    const noteEl = $("svStageNote");
+    noteEl.classList.toggle("hidden", !noteTxt);
+    if (noteTxt) {
+      const pts = noteTxt.split(/\r?\n|;\s*/).map((x) => x.trim()).filter(Boolean);
+      noteEl.innerHTML = `
+        <div class="os-notes-head">
+          <span class="os-notes-badge">✦ Notas del arreglo</span>
+          <button type="button" class="os-btn os-btn-sm" id="svEditNoteInline" style="padding:3px 9px;min-height:26px;font-size:11.5px;">✎ Editar</button>
+        </div>
+        <div class="os-notes-list">
+          ${pts.map((p) => `<div class="os-notes-item"><span class="os-notes-dot"></span><span>${esc(p)}</span></div>`).join("")}
+        </div>
+      `;
+      noteEl.querySelector("#svEditNoteInline").onclick = () => openSongStageNoteModal();
+    }
 
-    const sections = splitBodyIntoSections(s.body || "");
+    const sections = splitBodyIntoSections(cleanBody);
     const annots = S.annotMap[s.id] || {};
 
     // Horizontal Roadmap Pills (IN | V x2 | C x2 | I | C x3 | F)
@@ -2017,18 +2253,57 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
     }));
 
+    // Helper: render pipe bar-chart lines (|G |D/F# |Em7 |C2 |) as crisp OnStage measure tiles!
+    const renderSectionContent = (secLines) => {
+      const parts = [];
+      let textBuf = [];
+      const flushText = () => {
+        if (!textBuf.length) return;
+        const r = SE.renderSongHtml(textBuf.join("\n"), {
+          semitones: S.transpose,
+          capo: S.capo,
+          baseKey,
+          viewMode: prefs.viewMode || "both",
+        });
+        (r.chords || []).forEach((c) => allChords.add(c));
+        parts.push(`<div class="os-sheet-block" style="font-size:${prefs.fontSize}px;">${r.html}</div>`);
+        textBuf = [];
+      };
+
+      const shift = S.transpose - S.capo;
+      const useFlats = SE.shouldUseFlats(baseKey, shift, "auto");
+
+      for (const ln of secLines) {
+        const tr = ln.trim();
+        if (prefs.viewMode !== "lyrics" && tr.startsWith("|") && tr.endsWith("|") && (tr.match(/\|/g) || []).length >= 3) {
+          flushText();
+          const bars = tr.slice(1, -1).split("|").map((b) => b.trim()).filter(Boolean);
+          const cellsHtml = bars.map((bar) => {
+            const toks = bar.split(/\s+/).filter(Boolean).map((tok) => {
+              if (SE.isChordToken(tok)) {
+                const trCh = SE.transposeChord(tok, shift, useFlats);
+                allChords.add(trCh);
+                return `<button type="button" class="sb-ch" data-chord="${esc(trCh)}">${esc(formatChordDisplay(trCh))}</button>`;
+              }
+              return `<span class="os-muted">${esc(tok)}</span>`;
+            }).join(" ");
+            return `<div class="os-bar-cell">${toks}</div>`;
+          }).join("");
+          parts.push(`<div class="os-bar-row" style="font-size:${prefs.fontSize}px;">${cellsHtml}</div>`);
+        } else {
+          textBuf.push(ln);
+        }
+      }
+      flushText();
+      return parts.join("");
+    };
+
     // Render Section Cards
     const allChords = new Set();
     const wrap = $("svSectionsWrap");
     wrap.innerHTML = "";
     sections.forEach((sec, idx) => {
-      const r = SE.renderSongHtml(sec.lines.join("\n"), {
-        semitones: S.transpose,
-        capo: S.capo,
-        baseKey,
-        viewMode: prefs.viewMode || "both",
-      });
-      (r.chords || []).forEach((c) => allChords.add(c));
+      const contentHtml = renderSectionContent(sec.lines);
       const card = document.createElement("div");
       card.className = `os-sec-card${prefs.compact ? " compact" : ""}${annots[idx]?.hi ? " highlighted" : ""}`;
       card.dataset.secidx = String(idx);
@@ -2041,17 +2316,18 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
           ${sec.mult ? `<span class="os-sec-mult" style="background:${sec.color};">${esc(sec.mult)}</span>` : ""}
         </div>
         ${annots[idx]?.note ? `<div class="os-sec-note">${esc(annots[idx].note)}</div>` : ""}
-        <div class="os-sheet-block" style="font-size:${prefs.fontSize}px;">${r.html}</div>
+        ${contentHtml}
       `;
       if (prefs.notation === "latin") {
-        card.querySelectorAll(".sb-chord").forEach((el) => {
-          const orig = el.dataset.chord || el.textContent.trim();
-          el.dataset.chord = orig;
+        card.querySelectorAll(".sb-ch[data-chord]").forEach((el) => {
+          const orig = el.dataset.chord;
           el.textContent = formatChordDisplay(orig);
         });
       }
-      card.querySelectorAll(".sb-chord").forEach((el) => el.addEventListener("click", () => {
-        showChordPopup(el.dataset.chord || el.textContent.trim());
+      card.querySelectorAll(".sb-ch[data-chord]").forEach((el) => el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        haptic();
+        showChordPopup(el.dataset.chord);
       }));
       wrap.appendChild(card);
     });
@@ -2074,6 +2350,36 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   }
 
   $("svBtnBack").addEventListener("click", () => { stopViewerTimers(); $("ovSongViewer").classList.add("hidden"); });
+  $("svBtnFav").addEventListener("click", () => {
+    if (!S.activeSong) return;
+    haptic();
+    S.activeSong.fav = !S.activeSong.fav;
+    persistSongs();
+    renderSongViewer();
+    renderSongsList();
+    renderHome();
+  });
+  $("svGpOpenEd").addEventListener("click", () => openGp200Editor());
+  $("svGpChip").addEventListener("click", () => {
+    if (!S.activeSong) return;
+    let opts = `<button type="button" class="os-row-item" data-gps="-1"><span>Sin preset vinculado</span><span>${(S.activeSong.gpSlot ?? -1) < 0 ? "✓" : ""}</span></button>`;
+    for (let i = 0; i < 256; i++) {
+      opts += `<button type="button" class="os-row-item" data-gps="${i}"><span style="font-family:var(--mono);font-weight:700;">${gpSlotLabel(i)}</span><span>${S.activeSong.gpSlot === i ? "✓" : ""}</span></button>`;
+    }
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="gpCl">✕</button><strong>Preset GP-200</strong><span></span></div>
+      <div class="os-group" style="max-height:54dvh;overflow-y:auto;">${opts}</div>
+    `, (box) => {
+      box.querySelector("#gpCl").onclick = closeModal;
+      box.querySelectorAll("[data-gps]").forEach((b) => b.onclick = () => {
+        S.activeSong.gpSlot = Number(b.dataset.gps);
+        persistSongs();
+        closeModal();
+        renderSongViewer();
+        toast(S.activeSong.gpSlot >= 0 ? `✓ Vinculada a GP-200 ${gpSlotLabel(S.activeSong.gpSlot)}` : "Vínculo GP-200 quitado");
+      });
+    });
+  });
   $("svBtnAutoScroll").addEventListener("click", () => {
     if (S.scrolling) {
       S.scrolling = false; clearInterval(S.scrollTimer); $("svBtnAutoScroll").classList.remove("active");
@@ -3434,7 +3740,37 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   }
   $("rowDefInst").addEventListener("click", openInstrumentPicker);
 
-  // Connections & OTA Overlay
+  // Connections, Valeton GP-200 Rig & OTA Overlay
+  let gp200Loaded = false;
+  function openGp200Editor() {
+    const frame = $("gp200EditorFrame");
+    if (!gp200Loaded && frame) {
+      gp200Loaded = true;
+      frame.src = "gp200-editor.html";
+    }
+    $("ovGp200Editor").classList.remove("hidden");
+  }
+  window.__closeGp200Editor = () => $("ovGp200Editor").classList.add("hidden");
+
+  // Forward Android native GP-200 USB/Wi-Fi/Discovery/BT callbacks into the embedded editor iframe
+  ["__onNativeResponse", "__onUsbConnectResult", "__onPcDiscovered", "__onBtConnectResult", "__onBtState"].forEach(fnName => {
+    window[fnName] = (...args) => {
+      try {
+        const fw = $("gp200EditorFrame")?.contentWindow;
+        if (fw && typeof fw[fnName] === "function") return fw[fnName](...args);
+      } catch {}
+    };
+  });
+
+  $("homeGp200Card").addEventListener("click", openGp200Editor);
+  $("cnBtnOpenGp200").addEventListener("click", () => { $("ovConnections").classList.add("hidden"); openGp200Editor(); });
+  $("swGp200Rig").addEventListener("click", () => {
+    prefs.gp200Enabled = !prefs.gp200Enabled;
+    applyPrefs();
+    renderHome();
+    toast(prefs.gp200Enabled ? "✓ Valeton GP-200 activada en Inicio" : "Valeton GP-200 oculta");
+  });
+
   $("rowConnections").addEventListener("click", () => $("ovConnections").classList.remove("hidden"));
   $("cnBtnBack").addEventListener("click", () => $("ovConnections").classList.add("hidden"));
   $("cnBtnCheckOta").addEventListener("click", () => checkCloudOta(true));
@@ -3540,6 +3876,14 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   /* ==================== ANDROID BACK BUTTON & LIFECYCLE ==================== */
   window.__onAndroidBack = () => {
     if (!$("popMenu").classList.contains("hidden")) { hidePopMenu(); return true; }
+    if (!$("ovGp200Editor").classList.contains("hidden")) {
+      try {
+        const fw = $("gp200EditorFrame")?.contentWindow;
+        if (fw && typeof fw.__onAndroidBack === "function" && fw.__onAndroidBack()) return true;
+      } catch (_) {}
+      $("ovGp200Editor").classList.add("hidden");
+      return true;
+    }
     for (const id of ["shModal", "shKey", "shPrefs", "shSync", "ovAttachments", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail", "ovSongViewer"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {

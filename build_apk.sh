@@ -2,31 +2,53 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STUDIO_WEB="${STUDIO_WEB:-/home/guidocb__/Proyectos/gp200-linux-editor/web}"
+STUDIO_ROOT="${STUDIO_ROOT:-/home/guidocb__/Proyectos/gp200-linux-editor}"
+STUDIO_WEB="${STUDIO_WEB:-${STUDIO_ROOT}/web}"
+STUDIO_CAT="${STUDIO_ROOT}/android-app/app/src/main/assets/www/catalog.js"
 export JAVA_HOME="${JAVA_HOME:-$HOME/Android/jdk17}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 export PATH="$JAVA_HOME/bin:$HOME/Android/gradle-8.10.2/bin:$ANDROID_HOME/platform-tools:$PATH"
 
-echo "[1/3] Syncing shared engines + assembling OnStage UI for Live Stage v2.0..."
+echo "[1/3] Syncing shared engines + embedded Valeton GP-200 rig + OnStage UI for Live Stage v2.1..."
 cp -f "${STUDIO_WEB}/songbook.js" "${DIR}/web/songbook.js"
 cp -f "${STUDIO_WEB}/songbook.js" "${DIR}/web/songbook-engine.js"
 cp -f "${STUDIO_WEB}/cloud-sync.js" "${DIR}/web/cloud-sync.js"
+cp -f "${STUDIO_WEB}/pedal-art.js" "${DIR}/web/pedal-art.js"
 cp -f "${STUDIO_WEB}/worship-pack.json" "${DIR}/web/worship-pack.json"
 cp -f "${STUDIO_WEB}/worship-pack.json" "${DIR}/web/worship-catalog.json"
+if [ -f "${STUDIO_CAT}" ]; then
+  cp -f "${STUDIO_CAT}" "${DIR}/web/gp200-catalog.js"
+fi
 
 ASSETS="${DIR}/android-app/app/src/main/assets/www"
 mkdir -p "$ASSETS"
-cp -f "${DIR}/web/songbook.js" "${DIR}/web/cloud-sync.js" "${DIR}/web/icon.svg" "${DIR}/web/worship-pack.json" "$ASSETS/"
+cp -f "${DIR}/web/songbook.js" "${DIR}/web/cloud-sync.js" "${DIR}/web/pedal-art.js" "${DIR}/web/icon.svg" "${DIR}/web/worship-pack.json" "$ASSETS/"
+if [ -f "${DIR}/web/gp200-catalog.js" ]; then
+  cp -f "${DIR}/web/gp200-catalog.js" "$ASSETS/gp200-catalog.js"
+fi
 
-python3 - <<'PY' "${DIR}" "${ASSETS}"
+python3 - <<'PY' "${DIR}" "${ASSETS}" "${STUDIO_WEB}"
 import hashlib, os, sys
-root, assets = sys.argv[1], sys.argv[2]
+root, assets, studio_web = sys.argv[1], sys.argv[2], sys.argv[3]
 
+# 1. Build embedded Valeton GP-200 Editor page (lazy-loaded only when user enables GP-200 Rig)
+gp_html = open(os.path.join(studio_web, "mobile.html"), "r", encoding="utf-8").read()
+gp_html = gp_html.replace('src="/icon.svg"', 'src="icon.svg"').replace('href="/icon.svg"', 'href="icon.svg"')
+gp_html = gp_html.replace('src="/pedal-art.js"', 'src="pedal-art.js"')
+gp_html = gp_html.replace('src="/songbook.js"', 'src="songbook.js"')
+gp_html = gp_html.replace('src="/cloud-sync.js"', 'src="cloud-sync.js"')
+gp_html = gp_html.replace(
+    '<script src="catalog.js" onerror="void 0"></script>',
+    '<script>window.__GP200_EMBEDDED_RIG__ = true;</script>\n  <script src="gp200-catalog.js" onerror="void 0"></script>'
+)
+open(os.path.join(root, "web/gp200-editor.html"), "w", encoding="utf-8").write(gp_html)
+open(os.path.join(assets, "gp200-editor.html"), "w", encoding="utf-8").write(gp_html)
+
+# 2. Assemble Live Stage OnStage shell (self-contained HTML for fast Cloud OTA)
 tpl = open(os.path.join(root, "web/onstage.html"), "r", encoding="utf-8").read()
 css = open(os.path.join(root, "web/onstage.css"), "r", encoding="utf-8").read()
 js  = open(os.path.join(root, "web/onstage-app.js"), "r", encoding="utf-8").read()
 
-# Assemble single self-contained HTML so v1.2+ Cloud OTA downloads everything cleanly in 1 file
 bundled = tpl.replace('<link rel="stylesheet" href="onstage.css">', f"<style>\n{css}\n</style>")
 bundled = bundled.replace('<script src="onstage-app.js"></script>', f"<script>\n{js}\n</script>")
 
@@ -35,7 +57,7 @@ open(os.path.join(assets, "mobile.html"), "w", encoding="utf-8").write(bundled)
 
 # Compute exact uiHash over the final files downloaded by MainActivity.kt OTA
 h = hashlib.sha256()
-for fn in ("mobile.html", "songbook.js", "cloud-sync.js", "icon.svg"):
+for fn in ("mobile.html", "gp200-editor.html", "songbook.js", "cloud-sync.js", "pedal-art.js", "icon.svg"):
     h.update(open(os.path.join(root, "web", fn), "rb").read())
 ui_hash = h.hexdigest()[:12]
 
@@ -51,7 +73,7 @@ web_idx = web_idx.replace('<script src="songbook.js" onerror="void 0"></script>'
     '<script src="songbook.js" onerror="void 0"></script>\n  <script>if(!window.SongbookEngine)document.write(\'<scr\'+\'ipt src="songbook-engine.js"></scr\'+\'ipt>\');</script>')
 open(os.path.join(root, "web/index.html"), "w", encoding="utf-8").write(web_idx)
 
-print(f"Live Stage OnStage UI assembled (uiHash={ui_hash}, mobile.html={len(bundled)} bytes)")
+print(f"Live Stage Unified v2.1 assembled (uiHash={ui_hash}, mobile.html={len(bundled)}B, gp200-editor.html={len(gp_html)}B)")
 PY
 
 echo "[2/3] Building Live-Stage.apk..."
@@ -67,7 +89,7 @@ python3 - <<'PY' "${DIR}"
 import hashlib, json, os, re, sys
 root = sys.argv[1]
 h = hashlib.sha256()
-for fn in ("mobile.html", "songbook.js", "cloud-sync.js", "icon.svg"):
+for fn in ("mobile.html", "gp200-editor.html", "songbook.js", "cloud-sync.js", "pedal-art.js", "icon.svg"):
     h.update(open(os.path.join(root, "web", fn), "rb").read())
 ui_hash = h.hexdigest()[:12]
 wp_raw = open(os.path.join(root, "web/worship-pack.json"), "rb").read()

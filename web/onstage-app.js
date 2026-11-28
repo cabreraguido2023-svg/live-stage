@@ -56,6 +56,7 @@
     compact: false,
     showDiags: false,
     activeTeamId: "",
+    gp200Enabled: false,
   }, loadJson(LS.PREFS, {}));
 
   const S = {
@@ -244,6 +245,9 @@
     document.body.dataset.accent = prefs.accent || "onstage-blue";
     $("swDarkMode")?.classList.toggle("on", !!prefs.darkMode);
     $("swNotifs")?.classList.toggle("on", !!prefs.notifs);
+    $("swGp200Rig")?.classList.toggle("on", !!prefs.gp200Enabled);
+    $("cnBtnOpenGp200")?.classList.toggle("hidden", !prefs.gp200Enabled);
+    $("homeGp200Card")?.classList.toggle("hidden", !prefs.gp200Enabled);
     const accObj = ACCENTS.find((a) => a.id === prefs.accent) || ACCENTS[0];
     if ($("setAccentName")) $("setAccentName").textContent = accObj.label;
     if ($("setDefInstLbl")) $("setDefInstLbl").textContent = INST_SHORT[prefs.defInst] || "Guitarra";
@@ -610,17 +614,55 @@
     renderSongViewer();
   }
 
+  function gpSlotLabel(idx) {
+    if (idx === null || idx === undefined || idx < 0) return "";
+    const bank = Math.floor(idx / 4) + 1;
+    const lettr = ["A", "B", "C", "D"][idx % 4];
+    return `${String(bank).padStart(2, "0")}-${lettr}`;
+  }
+
+  function decodeHtmlEntities(str) {
+    return String(str || "")
+      .replace(/&amp;/g, "&")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;|&apos;/g, "'")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/\t/g, "    ");
+  }
+
   function renderSongViewer() {
     const s = S.activeSong;
     if (!s || !SE) return;
-    const baseKey = s.key || SE.detectKeyFromText(s.body || "") || "G";
+    const cleanBody = decodeHtmlEntities(s.body || "");
+    const baseKey = s.key || SE.detectKeyFromText(cleanBody) || "G";
     const effKey = SE.transposeChord(baseKey, S.transpose);
     const playKey = SE.transposeChord(baseKey, S.transpose - S.capo);
 
     $("svBtnKey").textContent = formatChordDisplay(S.capo > 0 ? `${effKey}·C${S.capo}` : effKey);
     $("svHeaderMeta").classList.toggle("hidden", !prefs.showDetails);
-    $("svTitle").textContent = s.title || "Sin título";
-    $("svSubtitle").textContent = `${s.artist || "Sin artista"} • ${Number(s.bpm) || 80} BPM${S.capo > 0 ? ` • Capo ${S.capo} (${formatChordDisplay(playKey)})` : ""}`;
+    $("svTitle").textContent = decodeHtmlEntities(s.title || "Sin título");
+    $("svSubtitle").textContent = `${decodeHtmlEntities(s.artist || "Sin artista")} • ${Number(s.bpm) || 80} BPM${S.capo > 0 ? ` • Capo ${S.capo} (${formatChordDisplay(playKey)})` : ""}`;
+
+    // Favorite heart in viewer header
+    const favBtn = $("svBtnFav");
+    if (favBtn) favBtn.classList.toggle("fav", !!s.fav);
+
+    // Optional Valeton GP-200 Preset Chip
+    const gpRow = $("svGpRow");
+    if (gpRow) {
+      gpRow.classList.toggle("hidden", !prefs.gp200Enabled);
+      if (prefs.gp200Enabled) {
+        const slTxt = gpSlotLabel(s.gpSlot);
+        $("svGpChip").textContent = slTxt ? `🎛 GP-200: ${slTxt}` : "🎛 Vincular preset GP-200";
+        if (slTxt) {
+          try {
+            const fw = $("gp200EditorFrame")?.contentWindow;
+            if (fw && typeof fw.__selectGpSlot === "function") fw.__selectGpSlot(s.gpSlot);
+          } catch {}
+        }
+      }
+    }
 
     // Setlist prev/next
     const hasSet = S.setQueue.length > 1;
@@ -632,12 +674,25 @@
       $("svNextInSet").disabled = idx >= S.setQueue.length - 1;
     }
 
-    // Notes callout
-    const noteTxt = (s.notes || "").trim();
-    $("svStageNote").classList.toggle("hidden", !noteTxt);
-    if (noteTxt) $("svStageNote").textContent = `📝 ${noteTxt}`;
+    // Redesigned Attractive Arrangement / Stage Notes Card
+    const noteTxt = decodeHtmlEntities(s.notes || "").trim();
+    const noteEl = $("svStageNote");
+    noteEl.classList.toggle("hidden", !noteTxt);
+    if (noteTxt) {
+      const pts = noteTxt.split(/\r?\n|;\s*/).map((x) => x.trim()).filter(Boolean);
+      noteEl.innerHTML = `
+        <div class="os-notes-head">
+          <span class="os-notes-badge">✦ Notas del arreglo</span>
+          <button type="button" class="os-btn os-btn-sm" id="svEditNoteInline" style="padding:3px 9px;min-height:26px;font-size:11.5px;">✎ Editar</button>
+        </div>
+        <div class="os-notes-list">
+          ${pts.map((p) => `<div class="os-notes-item"><span class="os-notes-dot"></span><span>${esc(p)}</span></div>`).join("")}
+        </div>
+      `;
+      noteEl.querySelector("#svEditNoteInline").onclick = () => openSongStageNoteModal();
+    }
 
-    const sections = splitBodyIntoSections(s.body || "");
+    const sections = splitBodyIntoSections(cleanBody);
     const annots = S.annotMap[s.id] || {};
 
     // Horizontal Roadmap Pills (IN | V x2 | C x2 | I | C x3 | F)
@@ -653,18 +708,57 @@
       if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
     }));
 
+    // Helper: render pipe bar-chart lines (|G |D/F# |Em7 |C2 |) as crisp OnStage measure tiles!
+    const renderSectionContent = (secLines) => {
+      const parts = [];
+      let textBuf = [];
+      const flushText = () => {
+        if (!textBuf.length) return;
+        const r = SE.renderSongHtml(textBuf.join("\n"), {
+          semitones: S.transpose,
+          capo: S.capo,
+          baseKey,
+          viewMode: prefs.viewMode || "both",
+        });
+        (r.chords || []).forEach((c) => allChords.add(c));
+        parts.push(`<div class="os-sheet-block" style="font-size:${prefs.fontSize}px;">${r.html}</div>`);
+        textBuf = [];
+      };
+
+      const shift = S.transpose - S.capo;
+      const useFlats = SE.shouldUseFlats(baseKey, shift, "auto");
+
+      for (const ln of secLines) {
+        const tr = ln.trim();
+        if (prefs.viewMode !== "lyrics" && tr.startsWith("|") && tr.endsWith("|") && (tr.match(/\|/g) || []).length >= 3) {
+          flushText();
+          const bars = tr.slice(1, -1).split("|").map((b) => b.trim()).filter(Boolean);
+          const cellsHtml = bars.map((bar) => {
+            const toks = bar.split(/\s+/).filter(Boolean).map((tok) => {
+              if (SE.isChordToken(tok)) {
+                const trCh = SE.transposeChord(tok, shift, useFlats);
+                allChords.add(trCh);
+                return `<button type="button" class="sb-ch" data-chord="${esc(trCh)}">${esc(formatChordDisplay(trCh))}</button>`;
+              }
+              return `<span class="os-muted">${esc(tok)}</span>`;
+            }).join(" ");
+            return `<div class="os-bar-cell">${toks}</div>`;
+          }).join("");
+          parts.push(`<div class="os-bar-row" style="font-size:${prefs.fontSize}px;">${cellsHtml}</div>`);
+        } else {
+          textBuf.push(ln);
+        }
+      }
+      flushText();
+      return parts.join("");
+    };
+
     // Render Section Cards
     const allChords = new Set();
     const wrap = $("svSectionsWrap");
     wrap.innerHTML = "";
     sections.forEach((sec, idx) => {
-      const r = SE.renderSongHtml(sec.lines.join("\n"), {
-        semitones: S.transpose,
-        capo: S.capo,
-        baseKey,
-        viewMode: prefs.viewMode || "both",
-      });
-      (r.chords || []).forEach((c) => allChords.add(c));
+      const contentHtml = renderSectionContent(sec.lines);
       const card = document.createElement("div");
       card.className = `os-sec-card${prefs.compact ? " compact" : ""}${annots[idx]?.hi ? " highlighted" : ""}`;
       card.dataset.secidx = String(idx);
@@ -677,17 +771,18 @@
           ${sec.mult ? `<span class="os-sec-mult" style="background:${sec.color};">${esc(sec.mult)}</span>` : ""}
         </div>
         ${annots[idx]?.note ? `<div class="os-sec-note">${esc(annots[idx].note)}</div>` : ""}
-        <div class="os-sheet-block" style="font-size:${prefs.fontSize}px;">${r.html}</div>
+        ${contentHtml}
       `;
       if (prefs.notation === "latin") {
-        card.querySelectorAll(".sb-chord").forEach((el) => {
-          const orig = el.dataset.chord || el.textContent.trim();
-          el.dataset.chord = orig;
+        card.querySelectorAll(".sb-ch[data-chord]").forEach((el) => {
+          const orig = el.dataset.chord;
           el.textContent = formatChordDisplay(orig);
         });
       }
-      card.querySelectorAll(".sb-chord").forEach((el) => el.addEventListener("click", () => {
-        showChordPopup(el.dataset.chord || el.textContent.trim());
+      card.querySelectorAll(".sb-ch[data-chord]").forEach((el) => el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        haptic();
+        showChordPopup(el.dataset.chord);
       }));
       wrap.appendChild(card);
     });
@@ -710,6 +805,36 @@
   }
 
   $("svBtnBack").addEventListener("click", () => { stopViewerTimers(); $("ovSongViewer").classList.add("hidden"); });
+  $("svBtnFav").addEventListener("click", () => {
+    if (!S.activeSong) return;
+    haptic();
+    S.activeSong.fav = !S.activeSong.fav;
+    persistSongs();
+    renderSongViewer();
+    renderSongsList();
+    renderHome();
+  });
+  $("svGpOpenEd").addEventListener("click", () => openGp200Editor());
+  $("svGpChip").addEventListener("click", () => {
+    if (!S.activeSong) return;
+    let opts = `<button type="button" class="os-row-item" data-gps="-1"><span>Sin preset vinculado</span><span>${(S.activeSong.gpSlot ?? -1) < 0 ? "✓" : ""}</span></button>`;
+    for (let i = 0; i < 256; i++) {
+      opts += `<button type="button" class="os-row-item" data-gps="${i}"><span style="font-family:var(--mono);font-weight:700;">${gpSlotLabel(i)}</span><span>${S.activeSong.gpSlot === i ? "✓" : ""}</span></button>`;
+    }
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="gpCl">✕</button><strong>Preset GP-200</strong><span></span></div>
+      <div class="os-group" style="max-height:54dvh;overflow-y:auto;">${opts}</div>
+    `, (box) => {
+      box.querySelector("#gpCl").onclick = closeModal;
+      box.querySelectorAll("[data-gps]").forEach((b) => b.onclick = () => {
+        S.activeSong.gpSlot = Number(b.dataset.gps);
+        persistSongs();
+        closeModal();
+        renderSongViewer();
+        toast(S.activeSong.gpSlot >= 0 ? `✓ Vinculada a GP-200 ${gpSlotLabel(S.activeSong.gpSlot)}` : "Vínculo GP-200 quitado");
+      });
+    });
+  });
   $("svBtnAutoScroll").addEventListener("click", () => {
     if (S.scrolling) {
       S.scrolling = false; clearInterval(S.scrollTimer); $("svBtnAutoScroll").classList.remove("active");
@@ -2070,7 +2195,37 @@
   }
   $("rowDefInst").addEventListener("click", openInstrumentPicker);
 
-  // Connections & OTA Overlay
+  // Connections, Valeton GP-200 Rig & OTA Overlay
+  let gp200Loaded = false;
+  function openGp200Editor() {
+    const frame = $("gp200EditorFrame");
+    if (!gp200Loaded && frame) {
+      gp200Loaded = true;
+      frame.src = "gp200-editor.html";
+    }
+    $("ovGp200Editor").classList.remove("hidden");
+  }
+  window.__closeGp200Editor = () => $("ovGp200Editor").classList.add("hidden");
+
+  // Forward Android native GP-200 USB/Wi-Fi/Discovery/BT callbacks into the embedded editor iframe
+  ["__onNativeResponse", "__onUsbConnectResult", "__onPcDiscovered", "__onBtConnectResult", "__onBtState"].forEach(fnName => {
+    window[fnName] = (...args) => {
+      try {
+        const fw = $("gp200EditorFrame")?.contentWindow;
+        if (fw && typeof fw[fnName] === "function") return fw[fnName](...args);
+      } catch {}
+    };
+  });
+
+  $("homeGp200Card").addEventListener("click", openGp200Editor);
+  $("cnBtnOpenGp200").addEventListener("click", () => { $("ovConnections").classList.add("hidden"); openGp200Editor(); });
+  $("swGp200Rig").addEventListener("click", () => {
+    prefs.gp200Enabled = !prefs.gp200Enabled;
+    applyPrefs();
+    renderHome();
+    toast(prefs.gp200Enabled ? "✓ Valeton GP-200 activada en Inicio" : "Valeton GP-200 oculta");
+  });
+
   $("rowConnections").addEventListener("click", () => $("ovConnections").classList.remove("hidden"));
   $("cnBtnBack").addEventListener("click", () => $("ovConnections").classList.add("hidden"));
   $("cnBtnCheckOta").addEventListener("click", () => checkCloudOta(true));
@@ -2176,6 +2331,14 @@
   /* ==================== ANDROID BACK BUTTON & LIFECYCLE ==================== */
   window.__onAndroidBack = () => {
     if (!$("popMenu").classList.contains("hidden")) { hidePopMenu(); return true; }
+    if (!$("ovGp200Editor").classList.contains("hidden")) {
+      try {
+        const fw = $("gp200EditorFrame")?.contentWindow;
+        if (fw && typeof fw.__onAndroidBack === "function" && fw.__onAndroidBack()) return true;
+      } catch (_) {}
+      $("ovGp200Editor").classList.add("hidden");
+      return true;
+    }
     for (const id of ["shModal", "shKey", "shPrefs", "shSync", "ovAttachments", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail", "ovSongViewer"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {

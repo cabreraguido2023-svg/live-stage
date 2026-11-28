@@ -39,10 +39,14 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.HttpURLConnection
+import java.net.InetAddress
 import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
@@ -69,6 +73,7 @@ class MainActivity : Activity() {
     private var lastAutoImportedUrl: String = ""
     private var autoImportEnabled: Boolean = true
     private var pendingExtractRunnable: Runnable? = null
+    private lateinit var usbMidi: Gp200UsbMidi
     private val ioPool = Executors.newCachedThreadPool()
 
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
@@ -91,6 +96,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        usbMidi = Gp200UsbMidi(this)
 
         webView = WebView(this)
         webView.setBackgroundColor(0xFF000000.toInt())
@@ -564,6 +570,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         stopNativeTunerInternal()
+        try { usbMidi.disconnect() } catch (_: Exception) {}
         ioPool.shutdownNow()
         super.onDestroy()
     }
@@ -809,6 +816,9 @@ class MainActivity : Activity() {
                     val cloudBytes = try { downloadBytes("$base/web/cloud-sync.js") } catch (_: Exception) { ByteArray(0) }
                     val iconBytes = downloadBytes("$base/web/icon.svg")
                     val wpBytes = try { downloadBytes("$base/web/worship-pack.json") } catch (_: Exception) { ByteArray(0) }
+                    val gpEditorBytes = try { downloadBytes("$base/web/gp200-editor.html") } catch (_: Exception) { ByteArray(0) }
+                    val pedalArtBytes = try { downloadBytes("$base/web/pedal-art.js") } catch (_: Exception) { ByteArray(0) }
+                    val gpCatBytes = try { downloadBytes("$base/web/gp200-catalog.js") } catch (_: Exception) { ByteArray(0) }
 
                     val htmlFixed = String(htmlBytes, Charsets.UTF_8)
                         .replace("src=\"/icon.svg\"", "src=\"icon.svg\"")
@@ -829,10 +839,19 @@ class MainActivity : Activity() {
                         if (dst.exists()) dst.delete()
                         tmp.renameTo(dst)
                     }
+                    fun ensureFromAssetIfMissing(name: String) {
+                        val dst = File(dir, name)
+                        if (!dst.exists()) {
+                            try { writeAtomic(name, assets.open("www/$name").use { it.readBytes() }) } catch (_: Exception) {}
+                        }
+                    }
                     writeAtomic("icon.svg", iconBytes)
                     writeAtomic("songbook.js", songbookBytes)
                     if (cloudBytes.isNotEmpty()) writeAtomic("cloud-sync.js", cloudBytes)
                     if (wpBytes.isNotEmpty()) writeAtomic("worship-pack.json", wpBytes)
+                    if (gpEditorBytes.isNotEmpty()) writeAtomic("gp200-editor.html", gpEditorBytes) else ensureFromAssetIfMissing("gp200-editor.html")
+                    if (pedalArtBytes.isNotEmpty()) writeAtomic("pedal-art.js", pedalArtBytes) else ensureFromAssetIfMissing("pedal-art.js")
+                    if (gpCatBytes.isNotEmpty()) writeAtomic("gp200-catalog.js", gpCatBytes) else ensureFromAssetIfMissing("gp200-catalog.js")
                     writeAtomic("catalog.js", catJs)
                     writeAtomic("mobile.html", htmlFixed)
 
@@ -917,6 +936,106 @@ class MainActivity : Activity() {
                 true
             } catch (_: Exception) {
                 false
+            }
+        }
+
+        /* ---------- OPTIONAL VALETON GP-200 HARDWARE RIG BRIDGE (USB-C OTG + WI-FI PC) ---------- */
+        @JavascriptInterface
+        fun discoverPc() {
+            ioPool.execute {
+                val found = JSONArray()
+                val seen = HashSet<String>()
+                var sock: DatagramSocket? = null
+                try {
+                    sock = DatagramSocket()
+                    sock.broadcast = true
+                    sock.soTimeout = 1300
+                    val msg = "GP200_DISCOVER".toByteArray(Charsets.UTF_8)
+                    val pkt = DatagramPacket(msg, msg.size, InetAddress.getByName("255.255.255.255"), 18421)
+                    sock.send(pkt)
+                    val buf = ByteArray(1024)
+                    val endAt = System.currentTimeMillis() + 1350
+                    while (System.currentTimeMillis() < endAt) {
+                        try {
+                            val resp = DatagramPacket(buf, buf.size)
+                            sock.receive(resp)
+                            val str = String(resp.data, 0, resp.length, Charsets.UTF_8)
+                            val obj = JSONObject(str)
+                            val ip = resp.address.hostAddress ?: continue
+                            if (obj.optString("app") == "gp200-mod-studio" && seen.add(ip)) {
+                                obj.put("ip", ip)
+                                found.put(obj)
+                            }
+                        } catch (_: Exception) {
+                            break
+                        }
+                    }
+                } catch (_: Exception) {
+                } finally {
+                    try { sock?.close() } catch (_: Exception) {}
+                }
+                val quoted = JSONObject.quote(found.toString())
+                evalJs("window.__onPcDiscovered && window.__onPcDiscovered($quoted);")
+            }
+        }
+
+        @JavascriptInterface
+        fun usbList(): String = usbMidi.listDevices().toString()
+
+        @JavascriptInterface
+        fun usbConnectAsync(devId: Int) {
+            ioPool.execute {
+                val (ok, msg) = usbMidi.connect(devId)
+                evalJs("window.__onUsbConnectResult && window.__onUsbConnectResult($ok, ${JSONObject.quote(msg)});")
+            }
+        }
+
+        @JavascriptInterface
+        fun usbDisconnect() {
+            usbMidi.disconnect()
+        }
+
+        @JavascriptInterface
+        fun usbRequest(reqId: Int, path: String, bodyJson: String) {
+            ioPool.execute {
+                try {
+                    val body = if (bodyJson.isNotBlank()) JSONObject(bodyJson) else JSONObject()
+                    val res = usbMidi.handleApi(path, body)
+                    evalJs("window.__onNativeResponse && window.__onNativeResponse($reqId, 200, ${JSONObject.quote(res.toString())});")
+                } catch (e: Exception) {
+                    val err = JSONObject().put("error", e.message ?: "Error USB-MIDI GP-200").toString()
+                    evalJs("window.__onNativeResponse && window.__onNativeResponse($reqId, 500, ${JSONObject.quote(err)});")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun httpRequest(reqId: Int, urlStr: String, method: String, pin: String, bodyJson: String) {
+            ioPool.execute {
+                var conn: HttpURLConnection? = null
+                try {
+                    conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                        requestMethod = method
+                        connectTimeout = 5000
+                        readTimeout = 10000
+                        setRequestProperty("Content-Type", "application/json")
+                        if (pin.isNotBlank()) setRequestProperty("X-GP200-Pin", pin)
+                        if (method == "POST") {
+                            doOutput = true
+                            val payload = if (bodyJson.isNotBlank()) bodyJson else "{}"
+                            outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                        }
+                    }
+                    val code = conn.responseCode
+                    val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                    val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: "{}"
+                    evalJs("window.__onNativeResponse && window.__onNativeResponse($reqId, $code, ${JSONObject.quote(text)});")
+                } catch (e: Exception) {
+                    val err = JSONObject().put("error", e.message ?: "PC inalcanzable").toString()
+                    evalJs("window.__onNativeResponse && window.__onNativeResponse($reqId, 503, ${JSONObject.quote(err)});")
+                } finally {
+                    conn?.disconnect()
+                }
             }
         }
     }

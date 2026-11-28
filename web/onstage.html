@@ -78,6 +78,23 @@
           </button>
         </div>
 
+        <!-- Optional Hardware Rig Card (Visible only when Valeton GP-200 is enabled in Ajustes -> Conexiones -> Pedales y Equipos) -->
+        <div class="os-rig-card hidden" id="homeGp200Card">
+          <div class="os-row" style="gap:12px;min-width:0;">
+            <div class="os-rig-icon">
+              <svg class="os-ico" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="7" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="17" cy="12" r="1.5"/></svg>
+            </div>
+            <div style="min-width:0;">
+              <div class="os-row" style="gap:7px;">
+                <span class="os-rig-led"></span>
+                <strong style="font-size:15.5px;color:#fff;">Valeton GP-200</strong>
+              </div>
+              <div style="font-size:12px;color:#a1a8b5;margin-top:2px;">Editor de Pedalera · USB-C · Wi-Fi · NAM</div>
+            </div>
+          </div>
+          <span style="padding:7px 12px;border-radius:999px;background:rgba(255,255,255,0.12);color:#fff;font-size:12px;font-weight:700;flex-shrink:0;">Abrir ›</span>
+        </div>
+
         <div class="os-sec-lbl">Próximos</div>
         <div id="homeUpcomingWrap"></div>
       </section>
@@ -341,10 +358,21 @@
     </div>
 
     <div class="os-ov-body" id="svScrollBody">
-      <!-- Song Header (Title, Artist • BPM) -->
+      <!-- Song Header (Title, Artist • BPM + Favorite + Optional GP-200 Preset Chip) -->
       <div id="svHeaderMeta">
-        <div style="font-size:22px;font-weight:800;letter-spacing:-0.02em;" id="svTitle">Canción</div>
-        <div class="os-muted" id="svSubtitle" style="margin-top:2px;">Artista • 80 BPM</div>
+        <div class="os-between" style="align-items:flex-start;">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:22px;font-weight:800;letter-spacing:-0.02em;line-height:1.2;" id="svTitle">Canción</div>
+            <div class="os-muted" id="svSubtitle" style="margin-top:3px;">Artista • 80 BPM</div>
+          </div>
+          <button type="button" class="os-heart-btn" id="svBtnFav" aria-label="Favorito">
+            <svg class="os-ico" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </button>
+        </div>
+        <div class="os-row hidden" id="svGpRow" style="margin-top:8px;">
+          <button type="button" class="os-gp-pill" id="svGpChip">🎛 GP-200: Sin preset</button>
+          <button type="button" class="os-btn os-btn-sm" id="svGpOpenEd" style="padding:4px 10px;min-height:28px;font-size:11.5px;">Abrir Editor</button>
+        </div>
       </div>
 
       <!-- Setlist Navigation Bar (visible when playing from an Event/Setlist) -->
@@ -360,8 +388,8 @@
       <!-- Optional Multi-Instrument Chord Diagrams Strip -->
       <div class="os-chords-strip hidden" id="svChordsStrip"></div>
 
-      <!-- Stage Notes Callout -->
-      <div class="os-sec-note hidden" id="svStageNote"></div>
+      <!-- Redesigned Attractive Arrangement / Stage Notes Card -->
+      <div class="os-notes-panel hidden" id="svStageNote"></div>
 
       <!-- Pastel-Tagged Section Cards -->
       <div id="svSectionsWrap" style="display:flex;flex-direction:column;gap:12px;"></div>
@@ -600,6 +628,28 @@
       </div>
     </div>
     <div class="os-ov-body">
+      <div class="os-sec-lbl">Pedales y Equipos</div>
+      <div class="os-group">
+        <div class="os-row-item" style="cursor:default;">
+          <span class="os-row-left">
+            <svg class="os-ico" style="color:#f87171;" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="3"/><circle cx="7" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="17" cy="12" r="1.4"/></svg>
+            <span>
+              <span style="display:block;font-weight:700;">Valeton GP-200</span>
+              <span class="os-muted" style="font-size:12px;">Muestra el acceso al Editor GP-200 en Inicio y presets por canción</span>
+            </span>
+          </span>
+          <button type="button" class="os-switch" id="swGp200Rig" aria-label="Activar Valeton GP-200"></button>
+        </div>
+        <button type="button" class="os-row-item hidden" id="cnBtnOpenGp200">
+          <span class="os-row-left">
+            <svg class="os-ico" style="color:var(--accent);" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2"/></svg>
+            <span>Abrir Editor GP-200 ahora</span>
+          </span>
+          <span class="os-row-right">›</span>
+        </button>
+      </div>
+
+      <div class="os-sec-lbl">Nube y Respaldos</div>
       <div class="os-group">
         <button type="button" class="os-row-item" id="cnBtnCheckOta">
           <span class="os-row-left">
@@ -644,6 +694,11 @@
       </div>
       <input type="file" id="osFileInput" class="hidden" accept=".json,.cho,.chordpro,.txt">
     </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN EMBEDDED VALETON GP-200 EDITOR (UNIFIED LIVE STUDIO) ==================== -->
+  <div class="os-overlay hidden" id="ovGp200Editor" style="z-index:110;max-width:100%;">
+    <iframe id="gp200EditorFrame" class="os-iframe-full" allow="microphone; midi"></iframe>
   </div>
 
   <!-- ==================== BOTTOM SHEET: CAMBIAR TONALIDAD (EXACT ONSTAGE) ==================== -->
