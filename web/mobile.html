@@ -5021,10 +5021,19 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
   window.__onWebSongImported = (obj) => {
     if (!obj || !obj.body) return;
-    const cleanBody = SE ? SE.cleanAndAlignChords(decodeHtmlEntities(obj.body)) : decodeHtmlEntities(obj.body);
+    const rawDecoded = decodeHtmlEntities(obj.body);
+    const cleanBody = SE ? SE.cleanAndAlignChords(rawDecoded) : rawDecoded.trim();
     const detKey = String(obj.key || "").trim() || (SE ? SE.detectKeyFromText(cleanBody) : "G");
-    const titleVal = decodeHtmlEntities(String(obj.title || "Canción importada").trim());
-    const artistVal = decodeHtmlEntities(String(obj.artist || "").trim());
+    let titleVal = decodeHtmlEntities(String(obj.title || "Canción importada").trim())
+      .replace(/\s*[-|–—]\s*(?:Acordes|Cifra|Chords|Letra|Tablatura|Tab|Cifra\s*Club|LaCuerda(?:\.net)?|Ultimate\s*Guitar|Letras\.com|AcordesWeb).*$/i, "")
+      .trim();
+    let artistVal = decodeHtmlEntities(String(obj.artist || "").trim())
+      .replace(/^(?:de|by|artista)\s*:\s*/i, "")
+      .trim();
+    if (!artistVal && titleVal.includes(" - ")) {
+      const pts = titleVal.split(" - ");
+      if (pts.length >= 2) { artistVal = pts[0].trim(); titleVal = pts.slice(1).join(" - ").trim(); }
+    }
     const previewHtml = SE ? SE.renderSongHtml(cleanBody, { baseKey: detKey, viewMode: "both" }).html : `<pre>${esc(cleanBody)}</pre>`;
 
     openModal(`

@@ -20,7 +20,7 @@ window.SongbookEngine = (() => {
   ];
 
   // Regex matching standard + worship/jazz guitar chords: C, Am, F#m7, BM7, Bbmaj7, Dsus4, D2, C/G, Bm7(11), D(add4), A(add9), E5, etc.
-  const CHORD_CORE = "([A-G])([#b]?)(maj|min|m|M|dim|aug|sus|add|º|ø|\\+|-)?([0-9]{0,2})((?:(?:\\((?:sus|add|maj|min|dim|aug|no|b|#)?[0-9]{1,2}[b#+-]?\\)|(?:sus|add|maj|min|dim|aug|no|b|#)[0-9]{0,2}))*)(?:/([A-G][#b]?))?";
+  const CHORD_CORE = "([A-G])([#b]?)(maj|min|m|M|dim|aug|sus|add|no|º|ø|\\+|-)?([0-9]{0,2})((?:(?:\\([^)\\s]{1,8}\\)|(?:sus|add|maj|min|dim|aug|no|b|#)[0-9]{0,2}|[b#+-][0-9]{1,2}))*)(?:/([A-G][#b]?))?";
   const CHORD_FULL_RE = new RegExp(`^${CHORD_CORE}$`);
   const CHORD_TOKEN_RE = new RegExp(`(^|[\\s|(\\[-])(${CHORD_CORE})(?=$|[\\s|)\\],.;:!?*-])`, "g");
   const SEC_PREFIX_RE = /^((?:intro|verso|verse|coro|chorus|estribillo|puente|bridge|pre-?coro|pre-?chorus|solo|outro|final|interludio|interlude|instrumental|refr[aã]o|parte\s*\d?|coda|tag|riff)\s*\d*)\s*:\s*(.+)$/i;
@@ -161,10 +161,14 @@ window.SongbookEngine = (() => {
     return false;
   }
 
+  function unglueChords(line) {
+    return String(line || "")
+      .replace(/([A-G][#b]?(?:maj|min|m|M|dim|aug|sus|add|º|ø|\+|-)?[0-9]{0,2}(?:\([^)\s]{1,8}\))?(?:\/[A-G][#b]?)?)(?=[A-G][#b]?(?:maj|min|m|M|dim|aug|sus|add|º|ø|\+|-|[0-9]|\/|\(|$))/g, "$1 ")
+      .replace(/([A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]?(?:\([^)]+\))?(?:\/[A-G][#b]?)?)\s*[-–—]\s*(?=[A-G][#b]?)/g, "$1 ");
+  }
+
   function splitChordTokens(line) {
-    // Split by spaces, pipes, and dashes between chord symbols (e.g. "G-D-Em-C", "Em - D - C")
-    return line
-      .replace(/([A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]?(?:\([^)]+\))?(?:\/[A-G][#b]?)?)\s*[-–—]\s*(?=[A-G][#b]?)/g, "$1 ")
+    return unglueChords(line)
       .split(/[\s|]+/)
       .filter(Boolean);
   }
@@ -190,7 +194,7 @@ window.SongbookEngine = (() => {
       if (only === "A" || only === "E" || only === "a" || only === "e") return false;
       return true;
     }
-    return chordHits / nonNoise >= 0.7;
+    return chordHits >= 1 && chordHits / nonNoise >= 0.58;
   }
 
   function normalizeLatinIfNeeded(text) {
@@ -200,7 +204,7 @@ window.SongbookEngine = (() => {
       if (!t) return line;
       const toks = t.split(/[\s|\-]+/).filter((x) => x && !/^([xX]\d+|\d+[xX]|\/\/|[:.,()]+)$/.test(x));
       if (!toks.length) return line;
-      const latinHits = toks.filter((w) => /^(Do|DO|Re|RE|Mi|MI|Fa|FA|Sol|SOL|La|LA|Si|SI)([#b]?)(m|maj|min|dim|aug|sus|add)?[0-9]*$/.test(w)).length;
+      const latinHits = toks.filter((w) => /^(Do|DO|Re|RE|Mi|MI|Fa|FA|Sol|SOL|La|LA|Si|SI)([#b]?)(m|maj|min|dim|aug|sus|add|sus4|sus2|add9)?[0-9]*(?:\/(?:Do|DO|Re|RE|Mi|MI|Fa|FA|Sol|SOL|La|LA|Si|SI)[#b]?)?$/.test(w)).length;
       if (latinHits >= 2 && latinHits / toks.length >= 0.68) {
         let out = line;
         for (const [re, rep] of LATIN_MAP) out = out.replace(re, rep);
@@ -2135,16 +2139,50 @@ window.SongbookEngine = (() => {
   ];
 
   function cleanAndAlignChords(body) {
-    const junkRe = /^(?:descargar|imprimir|compartir|ver video|video aula|cifra club|la cuerda|enviad[oa] por|transcripci[oó]n|calificaci[oó]n|puntuaci[oó]n|acordes de guitarra|www\.|https?:\/\/)/i;
-    const lines = String(body || "").replace(/\r\n?/g, "\n").split("\n");
-    const out = [];
-    for (let ln of lines) {
-      // Expand tabs to exact 4-space tab stops so chords stay aligned above lyrics
+    const lineJunkRe = /^(?:descargar|imprimir|compartir|ver video|video aula|cifra club|la cuerda|lacuerda\.net|ultimate[- ]guitar|enviad[oa] por|transcripci[oó]n|calificaci[oó]n|puntuaci[oó]n|acordes de guitarra|www\.|https?:\/\/|iniciar sesi[oó]n|registrarse|buscar|men[uú]|inicio|artistas|canciones|letras|acordes|tablaturas|afinaci[oó]n|transponer|auto-?scroll|desplazamiento|tama[nñ]o de letra|diagramas|simplificar|versi[oó]n\s*\d*|principal|capo(?:traste)?\s*:?|tono\s*:?|subir tono|bajar tono|1\/2 tono|ver letra|solo letra|mostrar acordes|ocultar acordes|copiar|favoritos?|agregar a|playlist|reportar|corregir|error en la letra|\d+\s*(?:vistas|visitas|votos|me gusta|likes|comentarios)|[+-]\s*1\/?2?|[+-]\d+)$/i;
+    const footerStopRe = /^(?:comentarios(?:\s*\(\d+\))?|canciones relacionadas|tambi[eé]n te puede interesar|m[aá]s canciones de|otras versiones|m[aá]s cifrados|letras relacionadas|sobre el artista|env[ií]a tu comentario|deja tu comentario|publicidad|anuncio|todos los derechos reservados|t[eé]rminos y condiciones|pol[ií]tica de privacidad|©\s*\d{4})$/i;
+
+    const rawLines = String(body || "").replace(/\r\n?/g, "\n").split("\n");
+    const preFiltered = [];
+    for (let ln of rawLines) {
       ln = ln.replace(/\t/g, "    ").replace(/[ \u00A0]+$/g, "");
-      if (junkRe.test(ln.trim())) continue;
-      out.push(ln);
+      const t = ln.trim();
+      if (!t) {
+        preFiltered.push("");
+        continue;
+      }
+      if (footerStopRe.test(t)) break;
+      if (lineJunkRe.test(t)) continue;
+      if (/^(?:inicio|home)\s*[>»\/|]/i.test(t)) continue;
+      preFiltered.push(ln);
     }
-    return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+
+    let startIdx = 0;
+    const firstSignal = preFiltered.findIndex((ln) => {
+      const t = ln.trim();
+      if (!t) return false;
+      return isSectionLine(t) || isChordOnlyLine(ln) || /\[[A-G][#b]?[^\]]*\]/.test(t);
+    });
+    if (firstSignal > 0 && firstSignal <= 14) {
+      let keepFrom = firstSignal;
+      for (let k = firstSignal - 1; k >= Math.max(0, firstSignal - 2); k--) {
+        const prev = preFiltered[k].trim();
+        if (!prev) break;
+        if (prev.length >= 4 && prev.length <= 65 && !/[|><•·]/.test(prev)) {
+          keepFrom = k;
+        } else {
+          break;
+        }
+      }
+      startIdx = keepFrom;
+    }
+
+    const trimmedLines = preFiltered.slice(startIdx).map((ln) => {
+      const cand = unglueChords(ln);
+      return isChordOnlyLine(cand) ? cand : ln;
+    });
+
+    return trimmedLines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
 
   function analyzeSongQuality(body) {

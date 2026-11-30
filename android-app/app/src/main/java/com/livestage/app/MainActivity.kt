@@ -464,15 +464,31 @@ class MainActivity : Activity() {
         val js = """
             (() => {
               try {
-                const chordTok = /^[A-G][#b]?(?:maj|min|m|M|dim|aug|sus|add|º|ø|\+|-)?[0-9]{0,2}(?:(?:sus|add|maj|min|dim|aug|no|b|#)[0-9]{0,2})*(?:\/[A-G][#b]?)?$/;
-                const latinTok = /^(?:Do|Re|Mi|Fa|Sol|La|Si)[#b]?(?:m|maj|min|dim|aug|sus|add)?[0-9]{0,2}$/i;
-                const scoreText = (txt) => {
+                const chordTok = /^[A-G][#b]?(?:maj|min|m|M|dim|aug|sus|add|no|º|ø|\+|-)?[0-9]{0,2}(?:(?:\([^)\s]{1,8}\)|(?:sus|add|maj|min|dim|aug|no|b|#)[0-9]{0,2}|[b#+-][0-9]{1,2}))*(?:\/[A-G][#b]?)?$/;
+                const latinTok = /^(?:Do|Re|Mi|Fa|Sol|La|Si)[#b]?(?:m|maj|min|dim|aug|sus|add|sus4|sus2|add9)?[0-9]{0,2}(?:\/(?:Do|Re|Mi|Fa|Sol|La|Si)[#b]?)?$/i;
+                const cleanCloneText = (el) => {
+                  const clone = el.cloneNode(true);
+                  clone.querySelectorAll('script,style,nav,header,footer,aside,form,button,select,input,textarea,iframe,[class*="comment"],[class*="related"],[class*="share"],[class*="social"],[class*="toolbar"],[class*="menu"],[class*="banner"],[class*="ad-"],[id*="comment"],[id*="related"]').forEach(n => n.remove());
+                  clone.querySelectorAll('b,u,strong,span[data-chord],span[class*="chord"],span[class*="cifra"],a[class*="chord"]').forEach(ch => {
+                    const t = (ch.textContent || '').trim();
+                    if (chordTok.test(t) || latinTok.test(t)) {
+                      ch.textContent = ' ' + t + ' ';
+                    }
+                  });
+                  return (clone.innerText || clone.textContent || '').replace(/\u00a0/g, ' ').trim();
+                };
+                const scoreText = (txt, linkDensity) => {
                   const lines = String(txt || '').split(/\r?\n/);
-                  let chordLines = 0, lyricLines = 0;
+                  let chordLines = 0, lyricLines = 0, navJunk = 0;
                   for (const ln of lines) {
                     const t = ln.trim();
                     if (!t) continue;
-                    const toks = t.split(/[\s|()\[\]]+/).filter(Boolean);
+                    if (/^(iniciar sesi[oó]n|registrarse|buscar|men[uú]|inicio|artistas|comentarios|canciones relacionadas|descargar|imprimir|compartir)/i.test(t)) {
+                      navJunk++;
+                      continue;
+                    }
+                    const unglued = t.replace(/([A-G][#b]?(?:maj|min|m|M|dim|aug|sus|add|º|ø|\+|-)?[0-9]{0,2}(?:\([^)\s]{1,8}\))?(?:\/[A-G][#b]?)?)(?=[A-G][#b]?(?:maj|min|m|M|dim|aug|sus|add|º|ø|\+|-|[0-9]|\/|\(|$))/g, '$1 ');
+                    const toks = unglued.split(/[\s|()\[\]]+/).filter(Boolean);
                     if (!toks.length) continue;
                     let ch = 0, nn = 0;
                     for (const tk of toks) {
@@ -480,21 +496,28 @@ class MainActivity : Activity() {
                       nn++;
                       if (chordTok.test(tk) || latinTok.test(tk)) ch++;
                     }
-                    if (nn > 0 && ch / nn >= 0.65 && !(nn === 1 && (toks[0] === 'A' || toks[0] === 'E'))) chordLines++;
+                    if (nn > 0 && ch / nn >= 0.6 && !(nn === 1 && (toks[0] === 'A' || toks[0] === 'E'))) chordLines++;
                     else if (t.length > 6) lyricLines++;
                   }
-                  return { chordLines, lyricLines, len: txt.length };
+                  return {
+                    chordLines,
+                    lyricLines,
+                    score: chordLines * 18 + Math.min(lyricLines, 60) * 2 - navJunk * 25 - Math.round(linkDensity * 80)
+                  };
                 };
                 const cands = [];
                 const pushEl = (el, bonus) => {
                   if (!el) return;
-                  const txt = (el.innerText || el.textContent || '').replace(/\u00a0/g, ' ').trim();
-                  if (txt.length < 40 || txt.length > 45000) return;
-                  const sc = scoreText(txt);
-                  cands.push({ txt, chordLines: sc.chordLines, lyricLines: sc.lyricLines, score: sc.chordLines * 14 + Math.min(sc.lyricLines, 60) * 2 + bonus });
+                  const txt = cleanCloneText(el);
+                  if (txt.length < 40 || txt.length > 35000) return;
+                  const linksLen = Array.from(el.querySelectorAll('a')).reduce((acc, a) => acc + (a.textContent || '').trim().length, 0);
+                  const linkDensity = Math.min(1, linksLen / Math.max(1, txt.length));
+                  const sc = scoreText(txt, linkDensity);
+                  if (sc.chordLines === 0 && bonus === 0) return;
+                  cands.push({ txt, chordLines: sc.chordLines, lyricLines: sc.lyricLines, score: sc.score + bonus });
                 };
-                document.querySelectorAll('.cifra_cnt pre, #t_body pre, [data-name="tab"] pre, code pre, .js-tab-content pre, pre').forEach(el => pushEl(el, 35));
-                document.querySelectorAll('.cifra_cnt, #t_body, .js-tab-content, [class*="chord"], [class*="cifra"], article').forEach(el => pushEl(el, 0));
+                document.querySelectorAll('.cifra_cnt pre, #t_body pre, [data-name="tab"] pre, code pre, .js-tab-content pre, pre').forEach(el => pushEl(el, 50));
+                document.querySelectorAll('.cifra_cnt, #t_body, .js-tab-content, [class*="chord-sheet"], [class*="cifra-content"], article').forEach(el => pushEl(el, 0));
                 cands.sort((a, b) => b.score - a.score);
                 const best = cands[0];
                 if (!best) return JSON.stringify({ ok: false });
@@ -506,19 +529,22 @@ class MainActivity : Activity() {
                 let artist = getText('h2.t3 a') || getText('h2.t3') || getText('.t3 a') || getText('header a[href*="/artist/"]') || getText('h2 a') || '';
                 let key = getText('#cifra_tom a') || getText('.cifra_tom a') || '';
                 title = title
-                  .replace(/\s*[-|–]\s*(Cifra\s*Club|Ultimate\s*Guitar|LaCuerda(\.net)?|AcordesWeb|E-Chords|Cifras\.com\.br).*$/i, '')
-                  .replace(/\s*(Chords|Acordes|Cifra|Tab)\s*(by\s+.*)?$/i, '')
+                  .replace(/\s*[-|–—]\s*(Cifra\s*Club|Ultimate\s*Guitar|LaCuerda(\.net)?|AcordesWeb|E-Chords|Cifras\.com\.br|Letras\.com).*$/i, '')
+                  .replace(/\s*(Chords|Acordes|Cifra|Tab|Letra)\s*(by\s+.*)?$/i, '')
                   .trim();
                 if (!artist && title.includes(' - ')) {
                   const parts = title.split(' - ');
                   if (parts.length >= 2) { artist = parts[0].trim(); title = parts.slice(1).join(' - ').trim(); }
                 }
-                const body = best.txt
-                  .split(/\r?\n/)
-                  .filter(l => !/^(imprimir|auto-?scroll|cifra club|ver acordes|afinaci[oó]n|transponer|tom:|capotraste)/i.test(l.trim()))
-                  .join('\n')
-                  .replace(/\n{4,}/g, '\n\n')
-                  .trim();
+                const stopRe = /^(comentarios|canciones relacionadas|tambi[eé]n te puede interesar|m[aá]s canciones de|otras versiones|enviada por|©\s*\d{4})/i;
+                const cleanLines = [];
+                for (const l of best.txt.split(/\r?\n/)) {
+                  const tr = l.trim();
+                  if (stopRe.test(tr)) break;
+                  if (/^(imprimir|auto-?scroll|cifra club|ver acordes|afinaci[oó]n|transponer|tom:|capotraste|iniciar sesi[oó]n|compartir|descargar)/i.test(tr)) continue;
+                  cleanLines.push(l);
+                }
+                const body = cleanLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
                 return JSON.stringify({
                   ok: true, title: title || 'Canción importada', artist,
                   key: key.replace(/^tom:\s*/i, '').trim(), body, chordLines: best.chordLines, url: location.href
