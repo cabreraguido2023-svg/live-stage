@@ -1391,8 +1391,12 @@ class MainActivity : Activity() {
                     }
                     writeAtomic("icon.svg", iconBytes)
                     writeAtomic("songbook.js", songbookBytes)
+                    writeAtomic("songbook-engine.js", songbookBytes)
                     if (cloudBytes.isNotEmpty()) writeAtomic("cloud-sync.js", cloudBytes)
-                    if (wpBytes.isNotEmpty()) writeAtomic("worship-pack.json", wpBytes)
+                    if (wpBytes.isNotEmpty()) {
+                        writeAtomic("worship-pack.json", wpBytes)
+                        writeAtomic("worship-catalog.json", wpBytes)
+                    }
                     if (gpEditorBytes.isNotEmpty()) writeAtomic("gp200-editor.html", gpEditorBytes) else ensureFromAssetIfMissing("gp200-editor.html")
                     if (pedalArtBytes.isNotEmpty()) writeAtomic("pedal-art.js", pedalArtBytes) else ensureFromAssetIfMissing("pedal-art.js")
                     if (gpCatBytes.isNotEmpty()) writeAtomic("gp200-catalog.js", gpCatBytes) else ensureFromAssetIfMissing("gp200-catalog.js")

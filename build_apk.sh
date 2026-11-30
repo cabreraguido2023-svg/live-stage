@@ -10,19 +10,15 @@ export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 export PATH="$JAVA_HOME/bin:$HOME/Android/gradle-8.10.2/bin:$ANDROID_HOME/platform-tools:$PATH"
 
 echo "[1/3] Syncing shared engines + embedded Valeton GP-200 rig + OnStage UI for Live Stage v2.1..."
-cp -f "${STUDIO_WEB}/songbook.js" "${DIR}/web/songbook.js"
-cp -f "${STUDIO_WEB}/songbook.js" "${DIR}/web/songbook-engine.js"
-cp -f "${STUDIO_WEB}/cloud-sync.js" "${DIR}/web/cloud-sync.js"
-cp -f "${STUDIO_WEB}/pedal-art.js" "${DIR}/web/pedal-art.js"
-cp -f "${STUDIO_WEB}/worship-pack.json" "${DIR}/web/worship-pack.json"
-cp -f "${STUDIO_WEB}/worship-pack.json" "${DIR}/web/worship-catalog.json"
-if [ -f "${STUDIO_CAT}" ]; then
+cp -f "${DIR}/web/songbook.js" "${DIR}/web/songbook-engine.js"
+cp -f "${DIR}/web/worship-pack.json" "${DIR}/web/worship-catalog.json"
+if [ ! -f "${DIR}/web/gp200-catalog.js" ] && [ -f "${STUDIO_CAT}" ]; then
   cp -f "${STUDIO_CAT}" "${DIR}/web/gp200-catalog.js"
 fi
 
 ASSETS="${DIR}/android-app/app/src/main/assets/www"
 mkdir -p "$ASSETS"
-cp -f "${DIR}/web/songbook.js" "${DIR}/web/cloud-sync.js" "${DIR}/web/pedal-art.js" "${DIR}/web/icon.svg" "${DIR}/web/worship-pack.json" "$ASSETS/"
+cp -f "${DIR}/web/songbook.js" "${DIR}/web/songbook-engine.js" "${DIR}/web/cloud-sync.js" "${DIR}/web/pedal-art.js" "${DIR}/web/icon.svg" "${DIR}/web/worship-pack.json" "${DIR}/web/worship-catalog.json" "$ASSETS/"
 if [ -f "${DIR}/web/gp200-catalog.js" ]; then
   cp -f "${DIR}/web/gp200-catalog.js" "$ASSETS/gp200-catalog.js"
 fi
@@ -32,17 +28,24 @@ import hashlib, os, sys
 root, assets, studio_web = sys.argv[1], sys.argv[2], sys.argv[3]
 
 # 1. Build embedded Valeton GP-200 Editor page (lazy-loaded only when user enables GP-200 Rig)
-gp_html = open(os.path.join(studio_web, "mobile.html"), "r", encoding="utf-8").read()
-gp_html = gp_html.replace('src="/icon.svg"', 'src="icon.svg"').replace('href="/icon.svg"', 'href="icon.svg"')
-gp_html = gp_html.replace('src="/pedal-art.js"', 'src="pedal-art.js"')
-gp_html = gp_html.replace('src="/songbook.js"', 'src="songbook.js"')
-gp_html = gp_html.replace('src="/cloud-sync.js"', 'src="cloud-sync.js"')
-gp_html = gp_html.replace(
-    '<script src="catalog.js" onerror="void 0"></script>',
-    '<script>window.__GP200_EMBEDDED_RIG__ = true;</script>\n  <script src="gp200-catalog.js" onerror="void 0"></script>'
-)
-open(os.path.join(root, "web/gp200-editor.html"), "w", encoding="utf-8").write(gp_html)
-open(os.path.join(assets, "gp200-editor.html"), "w", encoding="utf-8").write(gp_html)
+studio_mobile = os.path.join(studio_web, "mobile.html")
+if os.path.isfile(studio_mobile):
+    gp_html = open(studio_mobile, "r", encoding="utf-8").read()
+    gp_html = gp_html.replace('src="/icon.svg"', 'src="icon.svg"').replace('href="/icon.svg"', 'href="icon.svg"')
+    gp_html = gp_html.replace('src="/pedal-art.js"', 'src="pedal-art.js"')
+    gp_html = gp_html.replace('src="/songbook.js"', 'src="songbook.js"')
+    gp_html = gp_html.replace('src="/cloud-sync.js"', 'src="cloud-sync.js"')
+    gp_html = gp_html.replace(
+        '<script src="catalog.js" onerror="void 0"></script>',
+        '<script>window.__GP200_EMBEDDED_RIG__ = true;</script>\n  <script src="gp200-catalog.js" onerror="void 0"></script>'
+    )
+    open(os.path.join(root, "web/gp200-editor.html"), "w", encoding="utf-8").write(gp_html)
+    open(os.path.join(assets, "gp200-editor.html"), "w", encoding="utf-8").write(gp_html)
+elif os.path.isfile(os.path.join(root, "web/gp200-editor.html")):
+    gp_html = open(os.path.join(root, "web/gp200-editor.html"), "r", encoding="utf-8").read()
+    open(os.path.join(assets, "gp200-editor.html"), "w", encoding="utf-8").write(gp_html)
+else:
+    gp_html = ""
 
 # 2. Assemble Live Stage OnStage shell (self-contained HTML for fast Cloud OTA)
 tpl = open(os.path.join(root, "web/onstage.html"), "r", encoding="utf-8").read()

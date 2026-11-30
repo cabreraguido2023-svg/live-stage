@@ -68,12 +68,32 @@ def import_certified_url(url: str, only_certified: bool = True) -> dict:
             title = _clean(pt.group(1)).split(" - ")[0].strip()
 
     pres = re.findall(r"<pre[^>]*>(.*?)</pre>", raw_html, re.S | re.I)
-    if not pres:
+    raw_body = ""
+    if pres:
+        best = max(pres, key=len)
+        best = re.sub(r"<br\s*/?>", "\n", best, flags=re.I)
+        best = re.sub(r"<[^>]+>", "", best)
+        raw_body = html_mod.unescape(best).replace("\r\n", "\n").replace("\r", "\n")
+    elif "ultimate-guitar" in host_dom:
+        ug_m = re.search(r'class=[\'"][^\'"]*js-store[^\'"]*[\'"][^>]*data-content=[\'"]([^\'"]+)[\'"]', raw_html, re.I)
+        if ug_m:
+            try:
+                ug_data = json.loads(html_mod.unescape(ug_m.group(1)))
+                tab_view = ug_data.get("store", {}).get("page", {}).get("data", {}).get("tab_view", {})
+                raw_body = tab_view.get("wiki_tab", {}).get("content", "")
+                raw_body = re.sub(r"\[/?ch\]", "", raw_body)
+                raw_body = re.sub(r"\[/?tab\]", "", raw_body)
+                if not title:
+                    title = ug_data.get("store", {}).get("page", {}).get("data", {}).get("tab", {}).get("song_name", "")
+                if not artist:
+                    artist = ug_data.get("store", {}).get("page", {}).get("data", {}).get("tab", {}).get("artist_name", "")
+                if not key_txt:
+                    key_txt = tab_view.get("meta", {}).get("tonality", "")
+            except Exception:
+                pass
+
+    if not raw_body:
         raise ValueError("No se encontró un bloque de acordes legible en esa URL. Copiá y pegá el cifrado manualmente.")
-    best = max(pres, key=len)
-    best = re.sub(r"<br\s*/?>", "\n", best, flags=re.I)
-    best = re.sub(r"<[^>]+>", "", best)
-    raw_body = html_mod.unescape(best).replace("\r\n", "\n").replace("\r", "\n")
 
     junk_re = re.compile(
         r"^(?:descargar|imprimir|compartir|cifra club|la cuerda|enviad[oa] por|transcripci[oó]n|calificaci[oó]n|www\.|https?://)",
@@ -113,10 +133,21 @@ class LiveStageHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept, Authorization")
         if use_gz:
             self.send_header("Content-Encoding", "gzip")
         self.end_headers()
         self.wfile.write(payload)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept, Authorization")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def _send_json(self, obj: dict, code: int = 200):
         self._send(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
@@ -125,8 +156,8 @@ class LiveStageHandler(BaseHTTPRequestHandler):
         p = urlparse(self.path).path
         if p in ("/", "/index.html"):
             p = "/index.html"
-        target = os.path.normpath(os.path.join(WEB_DIR, p.lstrip("/")))
-        if not target.startswith(WEB_DIR) or not os.path.isfile(target):
+        target = os.path.abspath(os.path.join(WEB_DIR, p.lstrip("/")))
+        if not (target == WEB_DIR or target.startswith(WEB_DIR + os.sep)) or not os.path.isfile(target):
             return self._send_json({"error": "Not found"}, 404)
         ctype = mimetypes.guess_type(target)[0] or "application/octet-stream"
         if ctype.startswith(("text/", "application/javascript", "application/json")):

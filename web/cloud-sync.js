@@ -730,12 +730,17 @@ window.LiveStageCloud = (() => {
   async function deleteGroupMessage(groupId, msgId) {
     if (!groupId || !msgId) return;
     if (fbReady && fbDb && currentUser?.mode === "firebase") {
-      const ref = fbDb.collection("groups").doc(groupId);
-      const snap = await ref.get();
-      if (snap.exists) {
-        const notes = (snap.data()?.notes || []).filter((n) => n.id !== msgId);
-        await ref.update({ notes });
-      }
+      try {
+        await fbDb.collection("groups").doc(groupId).collection("notes").doc(msgId).delete();
+      } catch (_) {}
+      try {
+        const ref = fbDb.collection("groups").doc(groupId);
+        const snap = await ref.get();
+        if (snap.exists && Array.isArray(snap.data()?.notes)) {
+          const notes = (snap.data().notes || []).filter((n) => n.id !== msgId);
+          await ref.update({ notes });
+        }
+      } catch (_) {}
       return;
     }
     const soc = loadLocalSocial();
@@ -749,24 +754,18 @@ window.LiveStageCloud = (() => {
   async function deleteDirectMessage(friendUid, msgId) {
     if (!friendUid || !msgId) return;
     const myUid = currentUser?.uid || "local_me";
-    const threadId = [myUid, friendUid].sort().join("_");
+    const cid = getDmChatId(myUid, friendUid);
     if (fbReady && fbDb && currentUser?.mode === "firebase") {
       try {
-        await fbDb.collection("dm_threads").doc(threadId).collection("messages").doc(msgId).delete();
-      } catch (_) {
-        const ref = fbDb.collection("dm_threads").doc(threadId);
-        const snap = await ref.get();
-        if (snap.exists && Array.isArray(snap.data()?.messages)) {
-          await ref.update({ messages: snap.data().messages.filter((m) => m.id !== msgId) });
-        }
-      }
+        await fbDb.collection("direct_chats").doc(cid).collection("messages").doc(msgId).delete();
+      } catch (_) {}
       return;
     }
-    const soc = loadLocalSocial();
-    if (soc.directMessages && Array.isArray(soc.directMessages[threadId])) {
-      soc.directMessages[threadId] = soc.directMessages[threadId].filter((m) => m.id !== msgId);
-      saveLocalSocial(soc);
-    }
+    const key = "ls_dm_" + cid;
+    try {
+      const list = JSON.parse(localStorage.getItem(key) || "[]").filter((m) => m.id !== msgId);
+      localStorage.setItem(key, JSON.stringify(list));
+    } catch (_) {}
   }
 
   async function sendFriendRequest(targetUser) {
