@@ -726,6 +726,49 @@ window.LiveStageCloud = (() => {
     return { incoming, outgoing, friends };
   }
 
+
+  async function deleteGroupMessage(groupId, msgId) {
+    if (!groupId || !msgId) return;
+    if (fbReady && fbDb && currentUser?.mode === "firebase") {
+      const ref = fbDb.collection("groups").doc(groupId);
+      const snap = await ref.get();
+      if (snap.exists) {
+        const notes = (snap.data()?.notes || []).filter((n) => n.id !== msgId);
+        await ref.update({ notes });
+      }
+      return;
+    }
+    const soc = loadLocalSocial();
+    const g = (soc.groups || []).find((x) => x.id === groupId);
+    if (g) {
+      g.notes = (g.notes || []).filter((n) => n.id !== msgId);
+      saveLocalSocial(soc);
+    }
+  }
+
+  async function deleteDirectMessage(friendUid, msgId) {
+    if (!friendUid || !msgId) return;
+    const myUid = currentUser?.uid || "local_me";
+    const threadId = [myUid, friendUid].sort().join("_");
+    if (fbReady && fbDb && currentUser?.mode === "firebase") {
+      try {
+        await fbDb.collection("dm_threads").doc(threadId).collection("messages").doc(msgId).delete();
+      } catch (_) {
+        const ref = fbDb.collection("dm_threads").doc(threadId);
+        const snap = await ref.get();
+        if (snap.exists && Array.isArray(snap.data()?.messages)) {
+          await ref.update({ messages: snap.data().messages.filter((m) => m.id !== msgId) });
+        }
+      }
+      return;
+    }
+    const soc = loadLocalSocial();
+    if (soc.directMessages && Array.isArray(soc.directMessages[threadId])) {
+      soc.directMessages[threadId] = soc.directMessages[threadId].filter((m) => m.id !== msgId);
+      saveLocalSocial(soc);
+    }
+  }
+
   async function sendFriendRequest(targetUser) {
     const myUid = currentUser?.uid || "local_me";
     const req = {
@@ -1459,7 +1502,7 @@ window.LiveStageCloud = (() => {
     backupAllSongsToCloud, restoreAllSongsFromCloud,
     fetchCloudPersonalState, savePersonalSong, deleteSongForMe, restoreHiddenCatalogSongs,
     proposeSongToMasterCatalog, listCatalogSubmissions, reviewCatalogSubmission,
-    searchUsers, listFriendRequestsAndFriends, sendFriendRequest, respondFriendRequest,
+    searchUsers, listFriendRequestsAndFriends, sendFriendRequest, deleteGroupMessage, deleteDirectMessage, respondFriendRequest,
     shareSongWithFriend, listDirectShares, dismissDirectShare,
     getGroupRole, listMyGroupsAndInvites, createGroup, joinGroupByCode, inviteUserToGroup, respondGroupInvite,
     setGroupMemberRole, removeGroupMember, setGroupApprovalMode, respondGroupJoinRequest,

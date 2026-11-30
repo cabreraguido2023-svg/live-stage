@@ -1052,47 +1052,24 @@
       const pts = titleVal.split(" - ");
       if (pts.length >= 2) { artistVal = pts[0].trim(); titleVal = pts.slice(1).join(" - ").trim(); }
     }
-    const previewHtml = SE ? SE.renderSongHtml(cleanBody, { baseKey: detKey, viewMode: "both" }).html : `<pre>${esc(cleanBody)}</pre>`;
-
-    openModal(`
-      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="wpvBackTop">✕</button><strong>Canción extraída</strong><span></span></div>
-      <div class="os-row" style="gap:8px;">
-        <input type="text" class="os-input" id="wpvTitle" value="${esc(titleVal)}" placeholder="Título" style="flex:1;">
-        <input type="text" class="os-input" id="wpvKey" value="${esc(detKey)}" placeholder="Tono" style="width:72px;text-align:center;font-family:var(--mono);font-weight:800;">
-      </div>
-      <input type="text" class="os-input" id="wpvArtist" value="${esc(artistVal)}" placeholder="Artista">
-      <div class="os-ws-preview os-sheet-block">${previewHtml}</div>
-      <div class="os-row" style="width:100%;gap:8px;">
-        <button type="button" class="os-btn" id="wpvRetry" style="flex:1;height:44px;">← Volver</button>
-        <button type="button" class="os-btn os-btn-primary" id="wpvAccept" style="flex:1.4;height:44px;">✓ Aceptar y guardar</button>
-      </div>
-    `, (box) => {
-      const goBackToBrowser = () => {
-        closeModal();
-        if (HAS_ANDROID && typeof ANDROID.reopenSongWebBrowser === "function") ANDROID.reopenSongWebBrowser();
-      };
-      box.querySelector("#wpvBackTop").onclick = goBackToBrowser;
-      box.querySelector("#wpvRetry").onclick = goBackToBrowser;
-      box.querySelector("#wpvAccept").onclick = () => {
-        const song = {
-          id: "my_" + Date.now(),
-          title: box.querySelector("#wpvTitle").value.trim() || titleVal,
-          artist: box.querySelector("#wpvArtist").value.trim() || artistVal,
-          key: box.querySelector("#wpvKey").value.trim() || detKey,
-          bpm: 80, capo: 0, setlist: "Importadas", notes: "", fav: false,
-          body: cleanBody,
-          updatedAt: Date.now(),
-        };
-        S.songs.unshift(song);
-        persistSongs();
-        closeModal();
-        $("ovWebSearch").classList.add("hidden");
-        renderSongsList();
-        renderHome();
-        openSongViewer(song);
-        toast(`✓ Guardada en tu cancionero: ${song.title}`);
-      };
-    });
+    $("ovWebSearch")?.classList.add("hidden");
+    const importedDraft = {
+      id: "my_" + Date.now(),
+      title: titleVal,
+      artist: artistVal,
+      key: detKey,
+      bpm: 80,
+      meter: "4/4",
+      capo: 0,
+      setlist: "Importadas",
+      notes: "",
+      fav: false,
+      body: cleanBody,
+      updatedAt: Date.now(),
+    };
+    openSongEditor(importedDraft);
+    setSongEditorTab("content");
+    toast("✓ Canción extraída — revisá y guardá");
   };
 
   /* ==================== EXACT ONSTAGE SONG VIEWER ==================== */
@@ -2748,14 +2725,21 @@
         </div>
       `).join("") : `<div class="os-muted">No se encontraron músicos${q ? ` para "${esc(q)}"` : ""}. Probá buscar por nombre o @usuario.</div>`;
       out.querySelectorAll("[data-addfr]").forEach((b) => b.onclick = async () => {
+        if (b.disabled) return;
         const u = users.find((x) => x.uid === b.dataset.addfr);
         if (!u) return;
+        b.disabled = true;
+        b.textContent = "Enviando...";
         try {
           await CL.sendFriendRequest(u);
+          b.textContent = "✓ Enviada";
           toast(`✓ Solicitud enviada a ${u.displayName || "@" + u.username}`);
-          await refreshSocialAndChats();
-          runUserSearch();
-        } catch (e) { toast(e.message || "Error enviando solicitud", true); }
+          refreshSocialAndChats().catch(() => {});
+        } catch (e) {
+          b.disabled = false;
+          b.textContent = "Agregar";
+          toast(e.message || "Error enviando solicitud", true);
+        }
       });
     } catch (e) {
       if (seq !== _userSearchSeq) return;
@@ -2952,6 +2936,7 @@
       <div class="wa-act-menu">
         ${canWrite ? `<button type="button" id="waActReply">${ico("reply")} Responder</button>` : ""}
         <button type="button" id="waActCopy">${ico("copy") || ico("files")} Copiar texto</button>
+        ${(isDm || canWrite) ? `<button type="button" id="waActDelete" style="color:var(--danger);">${ico("trash") || "🗑"} Eliminar mensaje</button>` : ""}
       </div>
     `;
     tray.querySelectorAll("[data-warq]").forEach((b) => b.onclick = async () => {
@@ -2977,6 +2962,23 @@
       closeWaActionOverlay();
       try { await navigator.clipboard.writeText(copyTxt); toast("✓ Mensaje copiado"); }
       catch { toast("Copiado listo"); }
+    });
+    tray.querySelector("#waActDelete")?.addEventListener("click", async () => {
+      closeWaActionOverlay();
+      haptic();
+      try {
+        if (isDm) {
+          S.dmMessages = (S.dmMessages || []).filter((m) => m.id !== msg.id);
+          renderTeamChat(true, true);
+          await CL.deleteDirectMessage(fr.uid, msg.id);
+        } else {
+          const grp = S.groups.find((x) => x.id === S.activeGroupId);
+          if (grp) grp.notes = (grp.notes || []).filter((n) => n.id !== msg.id);
+          renderTeamChat(true, true);
+          await CL.deleteGroupMessage(S.activeGroupId, msg.id);
+        }
+        toast("✓ Mensaje eliminado");
+      } catch (err) { toast(err.message || "No se pudo eliminar", true); }
     });
     ov.classList.remove("hidden");
   }

@@ -2239,3 +2239,38 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 @media (min-width: 820px) {
   .os-song-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 }
+
+/* MINIMALIST SECTION PILLS OVERRIDE */
+.os-sec-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0 !important;
+  padding: 5px 14px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: rgba(255, 255, 255, 0.78) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  box-shadow: none !important;
+}
+.os-sec-pill > span:first-child:not(:only-child),
+.os-sec-pill .os-sec-code,
+.os-sec-pill .sec-code,
+.os-sec-pill .os-rm-dot {
+  display: none !important;
+}
+.os-sec-pill[data-sec-type="in"],
+.os-sec-pill.sec-in,
+.os-sec-pill.intro {
+  background: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(245, 158, 11, 0.38) !important;
+  color: #fbbf24 !important;
+}
+body.light-mode .os-sec-pill {
+  background: rgba(15, 23, 42, 0.07) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  color: #334155 !important;
+}

@@ -295,7 +295,7 @@ window.SongbookEngine = (() => {
       return tr;
     };
 
-    const lines = normalizeLatinIfNeeded(String(rawBody || "")).split(/\r?\n/);
+    const lines = normalizeLatinIfNeeded(String(rawBody || "").replace(/[\u00A0\u2000-\u200A\u202F]/g, " ").replace(/[\u200B-\u200D\uFEFF]/g, "")).split(/\r?\n/);
     const out = [];
     let inChorus = false;
 
@@ -2139,13 +2139,18 @@ window.SongbookEngine = (() => {
   ];
 
   function cleanAndAlignChords(body) {
-    const lineJunkRe = /^(?:descargar|imprimir|compartir|ver video|video aula|cifra club|la cuerda|lacuerda\.net|ultimate[- ]guitar|enviad[oa] por|transcripci[oó]n|calificaci[oó]n|puntuaci[oó]n|acordes de guitarra|www\.|https?:\/\/|iniciar sesi[oó]n|registrarse|buscar|men[uú]|inicio|artistas|canciones|letras|acordes|tablaturas|afinaci[oó]n|transponer|auto-?scroll|desplazamiento|tama[nñ]o de letra|diagramas|simplificar|versi[oó]n\s*\d*|principal|capo(?:traste)?\s*:?|tono\s*:?|subir tono|bajar tono|1\/2 tono|ver letra|solo letra|mostrar acordes|ocultar acordes|copiar|favoritos?|agregar a|playlist|reportar|corregir|error en la letra|\d+\s*(?:vistas|visitas|votos|me gusta|likes|comentarios)|[+-]\s*1\/?2?|[+-]\d+)$/i;
-    const footerStopRe = /^(?:comentarios(?:\s*\(\d+\))?|canciones relacionadas|tambi[eé]n te puede interesar|m[aá]s canciones de|otras versiones|m[aá]s cifrados|letras relacionadas|sobre el artista|env[ií]a tu comentario|deja tu comentario|publicidad|anuncio|todos los derechos reservados|t[eé]rminos y condiciones|pol[ií]tica de privacidad|©\s*\d{4})$/i;
+    const lineJunkRe = /^(?:descargar|imprimir|compartir|ver video|video aula|cifra club|la cuerda|lacuerda\.net|ultimate[- ]guitar|enviad[oa] por|transcripci[oó]n|calificaci[oó]n|puntuaci[oó]n|acordes de guitarra|www\.|https?:\/\/|iniciar sesi[oó]n|registrarse|buscar|men[uú]|inicio|artistas|canciones|letras|acordes|tablaturas|afinaci[oó]n|transponer|auto-?scroll|desplazar|desplazamiento|medios|opciones|tama[nñ]o de letra|diagramas|simplificar|versi[oó]n\s*\d*|principal|capo(?:traste)?\s*:?.*|tono\s*:?\s*[A-G]?[#b]?m?.*|subir tono|bajar tono|1\/2 tono|ver letra|solo letra|mostrar acordes|ocultar acordes|copiar|favoritos?|agregar a|playlist|reportar|corregir|error en la letra|\d{1,2}|\d+\s*(?:vistas|visitas|votos|me gusta|likes|comentarios)|[+-]\s*1\/?2?|[+-]\d+)$/i;
+    const footerStopRe = /^(?:desplazar|medios|opciones|informaci[oó]n de la canci[oó]n|composici[oó]n\s*:|¿?los datos est[aá]n equivocados\??|revisar composici[oó]n|comentarios(?:\s*\(\d+\))?|canciones relacionadas|tambi[eé]n te puede interesar|m[aá]s canciones de|otras versiones|m[aá]s cifrados|letras relacionadas|sobre el artista|env[ií]a tu comentario|deja tu comentario|publicidad|anuncio|todos los derechos reservados|t[eé]rminos y condiciones|pol[ií]tica de privacidad|©\s*\d{4})/i;
 
-    const rawLines = String(body || "").replace(/\r\n?/g, "\n").split("\n");
+    const rawLines = String(body || "")
+      .replace(/[\u00A0\u2000-\u200A\u202F]/g, " ")
+      .replace(/[\u200B-\u200D\uFEFF]/g, "")
+      .replace(/\r\n?/g, "\n")
+      .split("\n");
+
     const preFiltered = [];
     for (let ln of rawLines) {
-      ln = ln.replace(/\t/g, "    ").replace(/[ \u00A0]+$/g, "");
+      ln = ln.replace(/\t/g, "    ").replace(/ +$/g, "");
       const t = ln.trim();
       if (!t) {
         preFiltered.push("");
@@ -2158,23 +2163,16 @@ window.SongbookEngine = (() => {
     }
 
     let startIdx = 0;
-    const firstSignal = preFiltered.findIndex((ln) => {
-      const t = ln.trim();
-      if (!t) return false;
-      return isSectionLine(t) || isChordOnlyLine(ln) || /\[[A-G][#b]?[^\]]*\]/.test(t);
-    });
-    if (firstSignal > 0 && firstSignal <= 14) {
-      let keepFrom = firstSignal;
-      for (let k = firstSignal - 1; k >= Math.max(0, firstSignal - 2); k--) {
-        const prev = preFiltered[k].trim();
-        if (!prev) break;
-        if (prev.length >= 4 && prev.length <= 65 && !/[|><•·]/.test(prev)) {
-          keepFrom = k;
-        } else {
-          break;
-        }
+    while (startIdx < preFiltered.length && startIdx < 10) {
+      const cur = preFiltered[startIdx].trim();
+      if (!cur) { startIdx++; continue; }
+      const toks = splitChordTokens(cur);
+      const next = (preFiltered[startIdx + 1] || "").trim();
+      if (toks.length === 1 && isChordToken(toks[0]) && (!next || splitChordTokens(next).length <= 1)) {
+        startIdx++;
+        continue;
       }
-      startIdx = keepFrom;
+      break;
     }
 
     const trimmedLines = preFiltered.slice(startIdx).map((ln) => {
