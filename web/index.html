@@ -1987,16 +1987,12 @@ button.gi-row:active { background: var(--s2); }
   padding: 12px 13px; display: flex; flex-direction: column; gap: 9px;
 }
 .se-sec-textarea {
-  width: 100%; min-height: 92px; background: var(--bg); border: 1px solid var(--border);
-  border-radius: 11px; padding: 10px 11px; font-family: var(--mono); font-size: 13.5px;
-  line-height: 1.55; color: var(--fg); resize: vertical; outline: none;
+  width: 100%; min-height: 96px; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 13px; font-family: var(--mono); font-size: 14px;
+  line-height: 1.6; color: var(--fg); resize: vertical; outline: none;
+  box-sizing: border-box;
 }
 .se-sec-textarea:focus { border-color: var(--accent); }
-.se-chord-preview {
-  font-family: var(--mono); font-size: 13px; line-height: 1.55; white-space: pre-wrap;
-  color: var(--fg-soft); padding: 4px 2px;
-}
-.se-chord-preview .se-ch-hl { color: #3898ff; font-weight: 800; }
 .se-struct-row {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 11px 12px; background: var(--s1);
@@ -4010,7 +4006,7 @@ body.light-mode .os-sec-pill {
 
   <div class="os-toast hidden" id="osToast"></div>
 
-  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="470c63057e8b";</script>
+  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="9e9adbe78c7f";</script>
   <script src="songbook.js" onerror="void 0"></script>
   <script>if(!window.SongbookEngine)document.write('<scr'+'ipt src="songbook-engine.js"></scr'+'ipt>');</script>
   <script src="cloud-sync.js" onerror="void 0"></script>
@@ -5767,6 +5763,12 @@ body.light-mode .os-sec-pill {
     return out.join("\n\n").trim();
   }
 
+  function autoResizeTextarea(ta) {
+    if (!ta) return;
+    ta.style.height = "auto";
+    ta.style.height = Math.max(90, ta.scrollHeight + 4) + "px";
+  }
+
   function renderSongEditorContent() {
     const wrap = $("seSectionsWrap");
     if (!wrap) return;
@@ -5781,19 +5783,20 @@ body.light-mode .os-sec-pill {
               <button type="button" class="os-circle-btn" data-semenu="${idx}" style="width:30px;height:30px;background:transparent;">⋮</button>
             </div>
           </div>
-          <textarea class="se-sec-textarea" data-setxt="${idx}" rows="4" placeholder="Escribí letra y acordes (ej: El cielo hoy[Am] / Está carga[F]do)">${esc(sec.text)}</textarea>
-          <div class="se-chord-preview" data-seprev="${idx}">${seHighlightInlineChords(sec.text)}</div>
+          <textarea class="se-sec-textarea" data-setxt="${idx}" placeholder="Escribí letra y acordes (ej: El cielo hoy[Am] / Está carga[F]do)">${esc(sec.text)}</textarea>
         </div>`;
     }).join("");
 
-    wrap.querySelectorAll("[data-setxt]").forEach((ta) => ta.addEventListener("input", () => {
-      const i = Number(ta.dataset.setxt);
-      if (SE_DRAFT.sections[i]) {
-        SE_DRAFT.sections[i].text = ta.value;
-        const pv = wrap.querySelector(`[data-seprev="${i}"]`);
-        if (pv) pv.innerHTML = seHighlightInlineChords(ta.value);
-      }
-    }));
+    wrap.querySelectorAll("[data-setxt]").forEach((ta) => {
+      autoResizeTextarea(ta);
+      ta.addEventListener("input", () => {
+        const i = Number(ta.dataset.setxt);
+        if (SE_DRAFT.sections[i]) {
+          SE_DRAFT.sections[i].text = ta.value;
+        }
+        autoResizeTextarea(ta);
+      });
+    });
     wrap.querySelectorAll("[data-sech]").forEach((btn) => btn.onclick = () => {
       const i = Number(btn.dataset.sech);
       const ta = wrap.querySelector(`[data-setxt="${i}"]`);
@@ -5804,8 +5807,7 @@ body.light-mode .os-sec-pill {
       const ins = `[${ch.trim()}]`;
       ta.value = ta.value.slice(0, pos) + ins + ta.value.slice(pos);
       SE_DRAFT.sections[i].text = ta.value;
-      const pv = wrap.querySelector(`[data-seprev="${i}"]`);
-      if (pv) pv.innerHTML = seHighlightInlineChords(ta.value);
+      autoResizeTextarea(ta);
       ta.focus();
     });
     wrap.querySelectorAll("[data-semenu]").forEach((btn) => btn.onclick = (e) => {

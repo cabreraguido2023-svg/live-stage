@@ -1749,6 +1749,12 @@
     return out.join("\n\n").trim();
   }
 
+  function autoResizeTextarea(ta) {
+    if (!ta) return;
+    ta.style.height = "auto";
+    ta.style.height = Math.max(90, ta.scrollHeight + 4) + "px";
+  }
+
   function renderSongEditorContent() {
     const wrap = $("seSectionsWrap");
     if (!wrap) return;
@@ -1763,19 +1769,20 @@
               <button type="button" class="os-circle-btn" data-semenu="${idx}" style="width:30px;height:30px;background:transparent;">⋮</button>
             </div>
           </div>
-          <textarea class="se-sec-textarea" data-setxt="${idx}" rows="4" placeholder="Escribí letra y acordes (ej: El cielo hoy[Am] / Está carga[F]do)">${esc(sec.text)}</textarea>
-          <div class="se-chord-preview" data-seprev="${idx}">${seHighlightInlineChords(sec.text)}</div>
+          <textarea class="se-sec-textarea" data-setxt="${idx}" placeholder="Escribí letra y acordes (ej: El cielo hoy[Am] / Está carga[F]do)">${esc(sec.text)}</textarea>
         </div>`;
     }).join("");
 
-    wrap.querySelectorAll("[data-setxt]").forEach((ta) => ta.addEventListener("input", () => {
-      const i = Number(ta.dataset.setxt);
-      if (SE_DRAFT.sections[i]) {
-        SE_DRAFT.sections[i].text = ta.value;
-        const pv = wrap.querySelector(`[data-seprev="${i}"]`);
-        if (pv) pv.innerHTML = seHighlightInlineChords(ta.value);
-      }
-    }));
+    wrap.querySelectorAll("[data-setxt]").forEach((ta) => {
+      autoResizeTextarea(ta);
+      ta.addEventListener("input", () => {
+        const i = Number(ta.dataset.setxt);
+        if (SE_DRAFT.sections[i]) {
+          SE_DRAFT.sections[i].text = ta.value;
+        }
+        autoResizeTextarea(ta);
+      });
+    });
     wrap.querySelectorAll("[data-sech]").forEach((btn) => btn.onclick = () => {
       const i = Number(btn.dataset.sech);
       const ta = wrap.querySelector(`[data-setxt="${i}"]`);
@@ -1786,8 +1793,7 @@
       const ins = `[${ch.trim()}]`;
       ta.value = ta.value.slice(0, pos) + ins + ta.value.slice(pos);
       SE_DRAFT.sections[i].text = ta.value;
-      const pv = wrap.querySelector(`[data-seprev="${i}"]`);
-      if (pv) pv.innerHTML = seHighlightInlineChords(ta.value);
+      autoResizeTextarea(ta);
       ta.focus();
     });
     wrap.querySelectorAll("[data-semenu]").forEach((btn) => btn.onclick = (e) => {
