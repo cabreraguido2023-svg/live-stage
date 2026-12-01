@@ -47,13 +47,13 @@ elif os.path.isfile(os.path.join(root, "web/gp200-editor.html")):
 else:
     gp_html = ""
 
-# 2. Assemble Live Stage OnStage shell (self-contained HTML for fast Cloud OTA)
-tpl = open(os.path.join(root, "web/onstage.html"), "r", encoding="utf-8").read()
-css = open(os.path.join(root, "web/onstage.css"), "r", encoding="utf-8").read()
-js  = open(os.path.join(root, "web/onstage-app.js"), "r", encoding="utf-8").read()
+# 2. Assemble Live Stage shell (self-contained HTML for fast Cloud OTA)
+tpl = open(os.path.join(root, "web/live-stage.html"), "r", encoding="utf-8").read()
+css = open(os.path.join(root, "web/live-stage.css"), "r", encoding="utf-8").read()
+js  = open(os.path.join(root, "web/live-stage-app.js"), "r", encoding="utf-8").read()
 
-bundled = tpl.replace('<link rel="stylesheet" href="onstage.css">', f"<style>\n{css}\n</style>")
-bundled = bundled.replace('<script src="onstage-app.js"></script>', f"<script>\n{js}\n</script>")
+bundled = tpl.replace('<link rel="stylesheet" href="live-stage.css">', f"<style>\n{css}\n</style>")
+bundled = bundled.replace('<script src="live-stage-app.js"></script>', f"<script>\n{js}\n</script>")
 
 open(os.path.join(root, "web/mobile.html"), "w", encoding="utf-8").write(bundled)
 open(os.path.join(assets, "mobile.html"), "w", encoding="utf-8").write(bundled)
