@@ -1127,6 +1127,9 @@ body.light-mode .os-rig-card {
   border: 2px solid var(--s3); display: inline-flex; align-items: center; justify-content: center;
   font-size: 12px; font-weight: 900; color: transparent; transition: all 0.12s;
 }
+.os-song-card {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-y;
+}
 .os-song-card.selected .os-check-dot {
   background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
 }
@@ -1296,6 +1299,7 @@ body.light-mode .os-rig-card {
 .wa-msg-row.selectable {
   flex-direction: row; align-items: center; gap: 10px; padding: 3px 6px; cursor: pointer;
 }
+.wa-msg-row.selectable.mine .wa-msg-chk { margin-right: auto; }
 .wa-msg-row.selectable .os-msg { pointer-events: none; }
 .wa-msg-row.selected {
   background: color-mix(in srgb, var(--accent) 16%, transparent);

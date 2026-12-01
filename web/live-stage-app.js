@@ -721,11 +721,11 @@
       let _lpStartX = 0;
       let _lpStartY = 0;
       const clearLp = () => { if (_lpTimer) { clearTimeout(_lpTimer); _lpTimer = null; } };
-      card.addEventListener("pointerdown", (ev) => {
-        if (S.multiSelect || ev.target.closest(".os-heart-btn")) return;
+      const startLp = (x, y, target) => {
+        if (S.multiSelect || target?.closest?.(".os-heart-btn")) return;
         _lpFired = false;
-        _lpStartX = ev.clientX;
-        _lpStartY = ev.clientY;
+        _lpStartX = x;
+        _lpStartY = y;
         clearLp();
         _lpTimer = setTimeout(() => {
           _lpTimer = null;
@@ -735,14 +735,28 @@
           S.selectedIds.clear();
           S.selectedIds.add(s.id);
           renderSongsList();
-        }, 450);
-      });
-      card.addEventListener("pointermove", (ev) => {
+        }, 420);
+      };
+      card.addEventListener("touchstart", (ev) => {
+        const t = ev.touches && ev.touches[0];
+        if (t) startLp(t.clientX, t.clientY, ev.target);
+      }, { passive: true });
+      card.addEventListener("touchmove", (ev) => {
         if (!_lpTimer) return;
-        if (Math.abs(ev.clientX - _lpStartX) > 10 || Math.abs(ev.clientY - _lpStartY) > 10) clearLp();
+        const t = ev.touches && ev.touches[0];
+        if (t && (Math.abs(t.clientX - _lpStartX) > 12 || Math.abs(t.clientY - _lpStartY) > 12)) clearLp();
+      }, { passive: true });
+      card.addEventListener("touchend", clearLp);
+      card.addEventListener("touchcancel", clearLp);
+      card.addEventListener("mousedown", (ev) => {
+        if (ev.button === 0) startLp(ev.clientX, ev.clientY, ev.target);
       });
-      card.addEventListener("pointerup", clearLp);
-      card.addEventListener("pointercancel", clearLp);
+      card.addEventListener("mousemove", (ev) => {
+        if (!_lpTimer) return;
+        if (Math.abs(ev.clientX - _lpStartX) > 12 || Math.abs(ev.clientY - _lpStartY) > 12) clearLp();
+      });
+      card.addEventListener("mouseup", clearLp);
+      card.addEventListener("mouseleave", clearLp);
       card.addEventListener("contextmenu", (ev) => {
         if (!S.multiSelect) ev.preventDefault();
       });

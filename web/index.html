@@ -1135,6 +1135,9 @@ body.light-mode .os-rig-card {
   border: 2px solid var(--s3); display: inline-flex; align-items: center; justify-content: center;
   font-size: 12px; font-weight: 900; color: transparent; transition: all 0.12s;
 }
+.os-song-card {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-y;
+}
 .os-song-card.selected .os-check-dot {
   background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
 }
@@ -1304,6 +1307,7 @@ body.light-mode .os-rig-card {
 .wa-msg-row.selectable {
   flex-direction: row; align-items: center; gap: 10px; padding: 3px 6px; cursor: pointer;
 }
+.wa-msg-row.selectable.mine .wa-msg-chk { margin-right: auto; }
 .wa-msg-row.selectable .os-msg { pointer-events: none; }
 .wa-msg-row.selected {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
@@ -4225,7 +4229,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
   <div class="os-toast hidden" id="osToast"></div>
 
-  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="9c504f003797";</script>
+  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="a03650747b17";</script>
   <script src="songbook.js" onerror="void 0"></script>
   <script>if(!window.SongbookEngine)document.write('<scr'+'ipt src="songbook-engine.js"></scr'+'ipt>');</script>
   <script src="cloud-sync.js" onerror="void 0"></script>
@@ -4954,11 +4958,11 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       let _lpStartX = 0;
       let _lpStartY = 0;
       const clearLp = () => { if (_lpTimer) { clearTimeout(_lpTimer); _lpTimer = null; } };
-      card.addEventListener("pointerdown", (ev) => {
-        if (S.multiSelect || ev.target.closest(".os-heart-btn")) return;
+      const startLp = (x, y, target) => {
+        if (S.multiSelect || target?.closest?.(".os-heart-btn")) return;
         _lpFired = false;
-        _lpStartX = ev.clientX;
-        _lpStartY = ev.clientY;
+        _lpStartX = x;
+        _lpStartY = y;
         clearLp();
         _lpTimer = setTimeout(() => {
           _lpTimer = null;
@@ -4968,14 +4972,28 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
           S.selectedIds.clear();
           S.selectedIds.add(s.id);
           renderSongsList();
-        }, 450);
-      });
-      card.addEventListener("pointermove", (ev) => {
+        }, 420);
+      };
+      card.addEventListener("touchstart", (ev) => {
+        const t = ev.touches && ev.touches[0];
+        if (t) startLp(t.clientX, t.clientY, ev.target);
+      }, { passive: true });
+      card.addEventListener("touchmove", (ev) => {
         if (!_lpTimer) return;
-        if (Math.abs(ev.clientX - _lpStartX) > 10 || Math.abs(ev.clientY - _lpStartY) > 10) clearLp();
+        const t = ev.touches && ev.touches[0];
+        if (t && (Math.abs(t.clientX - _lpStartX) > 12 || Math.abs(t.clientY - _lpStartY) > 12)) clearLp();
+      }, { passive: true });
+      card.addEventListener("touchend", clearLp);
+      card.addEventListener("touchcancel", clearLp);
+      card.addEventListener("mousedown", (ev) => {
+        if (ev.button === 0) startLp(ev.clientX, ev.clientY, ev.target);
       });
-      card.addEventListener("pointerup", clearLp);
-      card.addEventListener("pointercancel", clearLp);
+      card.addEventListener("mousemove", (ev) => {
+        if (!_lpTimer) return;
+        if (Math.abs(ev.clientX - _lpStartX) > 12 || Math.abs(ev.clientY - _lpStartY) > 12) clearLp();
+      });
+      card.addEventListener("mouseup", clearLp);
+      card.addEventListener("mouseleave", clearLp);
       card.addEventListener("contextmenu", (ev) => {
         if (!S.multiSelect) ev.preventDefault();
       });
