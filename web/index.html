@@ -580,16 +580,19 @@ body.light-mode .os-pop-menu { background: #ffffff; border-color: rgba(15, 23, 4
 }
 .os-roadmap::-webkit-scrollbar { display: none; }
 .os-rm-pill {
-  flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px;
-  padding: 2px 8px 2px 2px; border-radius: 999px; font-size: 11px; font-weight: 800;
-  color: #0b0d12; border: none; cursor: pointer; opacity: 0.9;
-  transition: transform 0.12s, opacity 0.12s;
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-width: 32px; height: 32px; padding: 0 7px; border-radius: 999px;
+  background: color-mix(in srgb, var(--sec-clr, var(--sec-v)) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sec-clr, var(--sec-v)) 44%, transparent);
+  color: var(--sec-clr, var(--sec-v));
+  font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: 0.03em;
+  cursor: pointer; transition: transform 0.12s, background 0.15s, border-color 0.15s;
 }
-.os-rm-pill:active { transform: scale(0.94); opacity: 1; }
-.os-rm-pill.has-mult { padding-right: 9px; }
+.os-rm-pill:not(.has-mult) { width: 32px; padding: 0; }
+.os-rm-pill:active { transform: scale(0.94); }
+.os-rm-pill.has-mult { padding: 0 10px; }
 .os-rm-badge {
-  width: 22px; height: 22px; border-radius: 50%; background: rgba(11, 13, 18, 0.88); color: #fff;
-  display: inline-flex; align-items: center; justify-content: center; font-size: 9.5px; font-weight: 900;
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 800;
 }
 
 /* Flat, Distraction-Free Live Studio Chord Sheet Sections */
@@ -613,14 +616,28 @@ body.light-mode .os-pop-menu { background: #ffffff; border-color: rgba(15, 23, 4
 }
 .os-sec-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .os-sec-pill {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 2px 10px 2px 3px; border-radius: 999px;
-  font-size: 11px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
-  color: #0b0d12; opacity: 0.92;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 5px 14px; border-radius: 999px;
+  background: color-mix(in srgb, var(--sec-clr, var(--sec-v)) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sec-clr, var(--sec-v)) 44%, transparent);
+  color: var(--sec-clr, var(--sec-v));
+  font-family: var(--mono); font-size: 11.5px; font-weight: 800;
+  letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.2;
 }
-.os-sec-pill .os-rm-badge { width: 19px; height: 19px; font-size: 9px; }
 .os-sec-mult {
-  padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 900; color: #0b0d12;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 4px 10px; border-radius: 999px;
+  background: color-mix(in srgb, var(--sec-clr, var(--sec-v)) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--sec-clr, var(--sec-v)) 44%, transparent);
+  color: var(--sec-clr, var(--sec-v));
+  font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
+}
+body.light-mode .os-rm-pill,
+body.light-mode .os-sec-pill,
+body.light-mode .os-sec-mult {
+  background: color-mix(in srgb, var(--sec-clr, var(--sec-v)) 20%, transparent);
+  border-color: color-mix(in srgb, var(--sec-clr, var(--sec-v)) 52%, #94a3b8);
+  color: color-mix(in srgb, var(--sec-clr, var(--sec-v)) 52%, #0f172a);
 }
 .os-sec-note {
   font-size: 12.5px; color: #fcd34d; background: rgba(245, 158, 11, 0.1);
@@ -2000,9 +2017,16 @@ button.gi-row:active { background: var(--s2); }
 .se-struct-row + .se-struct-row { border-top: 1px solid var(--border); }
 .se-ring-badge {
   width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
-  border: 2px solid var(--ring-c, #95f29b); color: var(--fg);
-  font-family: var(--mono); font-size: 11.5px; font-weight: 900;
+  background: color-mix(in srgb, var(--ring-c, #95f29b) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ring-c, #95f29b) 44%, transparent);
+  color: var(--ring-c, #95f29b);
+  font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: 0.03em;
   display: inline-flex; align-items: center; justify-content: center;
+}
+body.light-mode .se-ring-badge {
+  background: color-mix(in srgb, var(--ring-c, #95f29b) 20%, transparent);
+  border-color: color-mix(in srgb, var(--ring-c, #95f29b) 52%, #94a3b8);
+  color: color-mix(in srgb, var(--ring-c, #95f29b) 52%, #0f172a);
 }
 .se-mult-pill {
   display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px;
@@ -2242,41 +2266,6 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
 @media (min-width: 820px) {
   .os-song-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-}
-
-/* MINIMALIST SECTION PILLS OVERRIDE */
-.os-sec-pill {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 0 !important;
-  padding: 5px 14px !important;
-  border-radius: 999px !important;
-  background: rgba(255, 255, 255, 0.08) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  color: rgba(255, 255, 255, 0.78) !important;
-  font-size: 11.5px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.08em !important;
-  text-transform: uppercase !important;
-  box-shadow: none !important;
-}
-.os-sec-pill > span:first-child:not(:only-child),
-.os-sec-pill .os-sec-code,
-.os-sec-pill .sec-code,
-.os-sec-pill .os-rm-dot {
-  display: none !important;
-}
-.os-sec-pill[data-sec-type="in"],
-.os-sec-pill.sec-in,
-.os-sec-pill.intro {
-  background: rgba(245, 158, 11, 0.14) !important;
-  border-color: rgba(245, 158, 11, 0.38) !important;
-  color: #fbbf24 !important;
-}
-body.light-mode .os-sec-pill {
-  background: rgba(15, 23, 42, 0.07) !important;
-  border-color: rgba(15, 23, 42, 0.14) !important;
-  color: #334155 !important;
 }
 
 </style>
@@ -4006,7 +3995,7 @@ body.light-mode .os-sec-pill {
 
   <div class="os-toast hidden" id="osToast"></div>
 
-  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="9e9adbe78c7f";</script>
+  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="3e92efdaaf99";</script>
   <script src="songbook.js" onerror="void 0"></script>
   <script>if(!window.SongbookEngine)document.write('<scr'+'ipt src="songbook-engine.js"></scr'+'ipt>');</script>
   <script src="cloud-sync.js" onerror="void 0"></script>
@@ -5111,7 +5100,7 @@ body.light-mode .os-sec-pill {
     const lines = String(body || "").split(/\r?\n/);
     const secs = [];
     let cur = null;
-    const secRe = /^\s*(?:\[([^\]]{1,40})\]|((?:intro|estrofa|verso|verse|coro|chorus|estribillo|pre-?coro|puente|bridge|instrumental|interludio|solo|final|outro|coda|tag)(?:\s*\d*)?(?:\s*x\s*\d+)?)\s*:?)\s*$/i;
+    const secRe = /^\s*(?:\[([^\]]{1,40})\]|((?:intro|estrofa|verso|verse|coro|chorus|estribillo|pre[\s-]?coro|pre[\s-]?chorus|puente|bridge|instrumental|interludio|solo|final|outro|coda|tag|refr[aã]o)(?:\s*\d*)?(?:\s*x\s*\d+)?)\s*:?)\s*$/i;
     for (const ln of lines) {
       const m = ln.match(secRe);
       if (m) {
@@ -5271,7 +5260,7 @@ body.light-mode .os-sec-pill {
     // Horizontal Roadmap Pills (IN | V x2 | C x2 | I | C x3 | F)
     const rm = $("svRoadmap");
     rm.innerHTML = sections.map((sec, idx) => `
-      <button type="button" class="os-rm-pill ${sec.mult ? "has-mult" : ""}" style="background:${sec.color};" data-rmidx="${idx}">
+      <button type="button" class="os-rm-pill ${sec.mult ? "has-mult" : ""}" style="--sec-clr:${sec.color};" data-rmidx="${idx}">
         <span class="os-rm-badge">${esc(sec.badge)}</span>
         ${sec.mult ? `<span>${esc(sec.mult)}</span>` : ""}
       </button>
@@ -5338,11 +5327,8 @@ body.light-mode .os-sec-pill {
       card.dataset.secidx = String(idx);
       card.innerHTML = `
         <div class="os-sec-head">
-          <span class="os-sec-pill" style="background:${sec.color};">
-            <span class="os-rm-badge">${esc(sec.badge)}</span>
-            <span>${esc(sec.label)}</span>
-          </span>
-          ${sec.mult ? `<span class="os-sec-mult" style="background:${sec.color};">${esc(sec.mult)}</span>` : ""}
+          <span class="os-sec-pill" style="--sec-clr:${sec.color};">${esc(sec.label)}</span>
+          ${sec.mult ? `<span class="os-sec-mult" style="--sec-clr:${sec.color};">${esc(sec.mult)}</span>` : ""}
         </div>
         ${annots[idx]?.note ? `<div class="os-sec-note">${esc(annots[idx].note)}</div>` : ""}
         ${contentHtml}
@@ -5777,7 +5763,7 @@ body.light-mode .os-sec-pill {
       return `
         <div class="se-sec-card" data-seidx="${idx}">
           <div class="os-between">
-            <span class="os-sec-pill" style="background:${meta.color};"><span class="os-rm-badge">${esc(meta.code)}</span>${esc(sec.label)}</span>
+            <span class="os-sec-pill" style="--sec-clr:${meta.color};">${esc(sec.label)}</span>
             <div class="os-row" style="gap:4px;">
               <button type="button" class="os-btn os-btn-sm" data-sech="${idx}" style="padding:4px 8px;min-height:28px;font-size:11px;">+[Acorde]</button>
               <button type="button" class="os-circle-btn" data-semenu="${idx}" style="width:30px;height:30px;background:transparent;">⋮</button>
@@ -5936,7 +5922,7 @@ body.light-mode .os-sec-pill {
       <div class="os-group">
         ${SE_SEC_PRESETS.map((p) => `
           <button type="button" class="os-row-item" data-asp="${esc(p.label)}">
-            <span class="os-row-left"><span class="se-ring-badge" style="--ring-c:${p.color};width:28px;height:28px;font-size:10px;">${p.code}</span><span>${esc(p.label)}</span></span>
+            <span class="os-row-left"><span class="se-ring-badge" style="--ring-c:${p.color};width:32px;height:32px;font-size:10.5px;">${p.code}</span><span>${esc(p.label)}</span></span>
             <span>›</span>
           </button>`).join("")}
       </div>
@@ -5959,7 +5945,7 @@ body.light-mode .os-sec-pill {
       <div class="os-group">
         ${SE_DRAFT.sections.map((sec) => {
           const meta = sectionStyle(sec.label);
-          return `<button type="button" class="os-row-item" data-asts="${esc(sec.id)}"><span class="os-row-left"><span class="se-ring-badge" style="--ring-c:${meta.color};width:28px;height:28px;font-size:10px;">${meta.code}</span><span>${esc(sec.label)}</span></span><span>＋</span></button>`;
+          return `<button type="button" class="os-row-item" data-asts="${esc(sec.id)}"><span class="os-row-left"><span class="se-ring-badge" style="--ring-c:${meta.color};width:32px;height:32px;font-size:10.5px;">${meta.code}</span><span>${esc(sec.label)}</span></span><span>＋</span></button>`;
         }).join("")}
       </div>
     `, (box) => {
@@ -5987,8 +5973,8 @@ body.light-mode .os-sec-pill {
       return `
         <div class="os-sec-card">
           <div class="os-sec-head">
-            <span class="os-sec-pill" style="background:${m.color};"><span class="os-rm-badge">${esc(m.code)}</span>${esc(sec.label)}</span>
-            ${sec.mult ? `<span class="os-sec-mult" style="background:${m.color};">${esc(sec.mult)}</span>` : ""}
+            <span class="os-sec-pill" style="--sec-clr:${m.color};">${esc(sec.label)}</span>
+            ${sec.mult ? `<span class="os-sec-mult" style="--sec-clr:${m.color};">${esc(sec.mult)}</span>` : ""}
           </div>
           <div class="os-sheet-block" style="font-size:${prefs.fontSize}px;">${html}</div>
         </div>`;

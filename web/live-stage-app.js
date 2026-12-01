@@ -1097,7 +1097,7 @@
     const lines = String(body || "").split(/\r?\n/);
     const secs = [];
     let cur = null;
-    const secRe = /^\s*(?:\[([^\]]{1,40})\]|((?:intro|estrofa|verso|verse|coro|chorus|estribillo|pre-?coro|puente|bridge|instrumental|interludio|solo|final|outro|coda|tag)(?:\s*\d*)?(?:\s*x\s*\d+)?)\s*:?)\s*$/i;
+    const secRe = /^\s*(?:\[([^\]]{1,40})\]|((?:intro|estrofa|verso|verse|coro|chorus|estribillo|pre[\s-]?coro|pre[\s-]?chorus|puente|bridge|instrumental|interludio|solo|final|outro|coda|tag|refr[aã]o)(?:\s*\d*)?(?:\s*x\s*\d+)?)\s*:?)\s*$/i;
     for (const ln of lines) {
       const m = ln.match(secRe);
       if (m) {
@@ -1257,7 +1257,7 @@
     // Horizontal Roadmap Pills (IN | V x2 | C x2 | I | C x3 | F)
     const rm = $("svRoadmap");
     rm.innerHTML = sections.map((sec, idx) => `
-      <button type="button" class="os-rm-pill ${sec.mult ? "has-mult" : ""}" style="background:${sec.color};" data-rmidx="${idx}">
+      <button type="button" class="os-rm-pill ${sec.mult ? "has-mult" : ""}" style="--sec-clr:${sec.color};" data-rmidx="${idx}">
         <span class="os-rm-badge">${esc(sec.badge)}</span>
         ${sec.mult ? `<span>${esc(sec.mult)}</span>` : ""}
       </button>
@@ -1324,11 +1324,8 @@
       card.dataset.secidx = String(idx);
       card.innerHTML = `
         <div class="os-sec-head">
-          <span class="os-sec-pill" style="background:${sec.color};">
-            <span class="os-rm-badge">${esc(sec.badge)}</span>
-            <span>${esc(sec.label)}</span>
-          </span>
-          ${sec.mult ? `<span class="os-sec-mult" style="background:${sec.color};">${esc(sec.mult)}</span>` : ""}
+          <span class="os-sec-pill" style="--sec-clr:${sec.color};">${esc(sec.label)}</span>
+          ${sec.mult ? `<span class="os-sec-mult" style="--sec-clr:${sec.color};">${esc(sec.mult)}</span>` : ""}
         </div>
         ${annots[idx]?.note ? `<div class="os-sec-note">${esc(annots[idx].note)}</div>` : ""}
         ${contentHtml}
@@ -1763,7 +1760,7 @@
       return `
         <div class="se-sec-card" data-seidx="${idx}">
           <div class="os-between">
-            <span class="os-sec-pill" style="background:${meta.color};"><span class="os-rm-badge">${esc(meta.code)}</span>${esc(sec.label)}</span>
+            <span class="os-sec-pill" style="--sec-clr:${meta.color};">${esc(sec.label)}</span>
             <div class="os-row" style="gap:4px;">
               <button type="button" class="os-btn os-btn-sm" data-sech="${idx}" style="padding:4px 8px;min-height:28px;font-size:11px;">+[Acorde]</button>
               <button type="button" class="os-circle-btn" data-semenu="${idx}" style="width:30px;height:30px;background:transparent;">⋮</button>
@@ -1922,7 +1919,7 @@
       <div class="os-group">
         ${SE_SEC_PRESETS.map((p) => `
           <button type="button" class="os-row-item" data-asp="${esc(p.label)}">
-            <span class="os-row-left"><span class="se-ring-badge" style="--ring-c:${p.color};width:28px;height:28px;font-size:10px;">${p.code}</span><span>${esc(p.label)}</span></span>
+            <span class="os-row-left"><span class="se-ring-badge" style="--ring-c:${p.color};width:32px;height:32px;font-size:10.5px;">${p.code}</span><span>${esc(p.label)}</span></span>
             <span>›</span>
           </button>`).join("")}
       </div>
@@ -1945,7 +1942,7 @@
       <div class="os-group">
         ${SE_DRAFT.sections.map((sec) => {
           const meta = sectionStyle(sec.label);
-          return `<button type="button" class="os-row-item" data-asts="${esc(sec.id)}"><span class="os-row-left"><span class="se-ring-badge" style="--ring-c:${meta.color};width:28px;height:28px;font-size:10px;">${meta.code}</span><span>${esc(sec.label)}</span></span><span>＋</span></button>`;
+          return `<button type="button" class="os-row-item" data-asts="${esc(sec.id)}"><span class="os-row-left"><span class="se-ring-badge" style="--ring-c:${meta.color};width:32px;height:32px;font-size:10.5px;">${meta.code}</span><span>${esc(sec.label)}</span></span><span>＋</span></button>`;
         }).join("")}
       </div>
     `, (box) => {
@@ -1973,8 +1970,8 @@
       return `
         <div class="os-sec-card">
           <div class="os-sec-head">
-            <span class="os-sec-pill" style="background:${m.color};"><span class="os-rm-badge">${esc(m.code)}</span>${esc(sec.label)}</span>
-            ${sec.mult ? `<span class="os-sec-mult" style="background:${m.color};">${esc(sec.mult)}</span>` : ""}
+            <span class="os-sec-pill" style="--sec-clr:${m.color};">${esc(sec.label)}</span>
+            ${sec.mult ? `<span class="os-sec-mult" style="--sec-clr:${m.color};">${esc(sec.mult)}</span>` : ""}
           </div>
           <div class="os-sheet-block" style="font-size:${prefs.fontSize}px;">${html}</div>
         </div>`;
