@@ -9,15 +9,9 @@ window.SongbookEngine = (() => {
     F: 5, "E#": 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11, Cb: 11,
   };
   const FLAT_KEYS = new Set(["F", "Bb", "Eb", "Ab", "Db", "Gb", "Dm", "Gm", "Cm", "Fm", "Bbm", "Ebm"]);
-  const LATIN_MAP = [
-    [/\b(?:Do|DO)(#|b)?(?=$|[^a-zA-ZñÑáéíóúÁÉÍÓÚ])/g, "C$1"],
-    [/\b(?:Re|RE)(#|b)?(?=$|[^a-zA-ZñÑáéíóúÁÉÍÓÚ])/g, "D$1"],
-    [/\b(?:Mi|MI)(#|b)?(?=$|[^a-zA-ZñÑáéíóúÁÉÍÓÚ])/g, "E$1"],
-    [/\b(?:Fa|FA)(#|b)?(?=$|[^a-zA-ZñÑáéíóúÁÉÍÓÚ])/g, "F$1"],
-    [/\b(?:Sol|SOL)(#|b)?(?=$|[^a-zA-ZñÑáéíóúÁÉÍÓÚ])/g, "G$1"],
-    [/\b(?:La|LA)(#|b)?(?=$|[^a-zA-ZñÑáéíóúÁÉÍÓÚ])/g, "A$1"],
-    [/\b(?:Si|SI)(#|b)?(?=$|[^a-zA-ZñÑáéíóúÁÉÍÓÚ])/g, "B$1"],
-  ];
+  const LATIN_TO_AM = { do: "C", re: "D", mi: "E", fa: "F", sol: "G", la: "A", si: "B" };
+  const LATIN_TOK_RE = /^(do|re|mi|fa|sol|la|si)([#b]?)((?:maj|min|m|M|dim|aug|sus|add|no|º|ø|\+|-)?[0-9]{0,2}(?:\([^)\s]{1,8}\))?)(?:\/(do|re|mi|fa|sol|la|si)([#b]?))?$/i;
+  const LATIN_CLEAR_RE = /^(?:(?:do|re|mi|fa|sol|la|si)(?:[#b]|(?:maj|min|m|M|dim|aug|sus|add|no|º|ø|\+|-)[0-9]*|[0-9]+)(?:\/(?:do|re|mi|fa|sol|la|si)[#b]?)?|(?:DO|RE|MI|FA|SOL|LA|SI)(?:[#b]?)(?:\/(?:DO|RE|MI|FA|SOL|LA|SI)[#b]?)?)$/;
 
   // Regex matching standard + worship/jazz guitar chords: C, Am, F#m7, BM7, Bbmaj7, Dsus4, D2, C/G, Bm7(11), D(add4), A(add9), E5, etc.
   const CHORD_CORE = "([A-G])([#b]?)(maj|min|m|M|dim|aug|sus|add|no|º|ø|\\+|-)?([0-9]{0,2})((?:(?:\\([^)\\s]{1,8}\\)|(?:sus|add|maj|min|dim|aug|no|b|#)[0-9]{0,2}|[b#+-][0-9]{1,2}))*)(?:/([A-G][#b]?))?";
@@ -198,17 +192,26 @@ window.SongbookEngine = (() => {
   }
 
   function normalizeLatinIfNeeded(text) {
-    // Convert Latin chord names (Do/DO, Sol/SOL, La/LA...) only on lines that clearly look like chord lines
+    // Convert Latin chord names (Do/DO, Sol/SOL, Lam7, SIm, mim...) only on lines that clearly look like chord lines
     return text.split(/\r?\n/).map((line) => {
       const t = line.trim();
       if (!t) return line;
       const toks = t.split(/[\s|\-]+/).filter((x) => x && !/^([xX]\d+|\d+[xX]|\/\/|[:.,()]+)$/.test(x));
       if (!toks.length) return line;
-      const latinHits = toks.filter((w) => /^(Do|DO|Re|RE|Mi|MI|Fa|FA|Sol|SOL|La|LA|Si|SI)([#b]?)(m|maj|min|dim|aug|sus|add|sus4|sus2|add9)?[0-9]*(?:\/(?:Do|DO|Re|RE|Mi|MI|Fa|FA|Sol|SOL|La|LA|Si|SI)[#b]?)?$/.test(w)).length;
-      if (latinHits >= 2 && latinHits / toks.length >= 0.68) {
-        let out = line;
-        for (const [re, rep] of LATIN_MAP) out = out.replace(re, rep);
-        return out;
+      const latinHits = toks.filter((w) => LATIN_TOK_RE.test(w)).length;
+      const clearHits = toks.filter((w) => LATIN_CLEAR_RE.test(w)).length;
+      const isSingleClear = toks.length === 1 && clearHits === 1;
+      const isMultiLatin = latinHits >= 2 && latinHits / toks.length >= 0.65 && (clearHits >= 1 || latinHits === toks.length);
+      if (isSingleClear || isMultiLatin) {
+        return line.replace(/(^|[\s|(\[-])([a-zA-Z#b0-9/()+ºø-]+)(?=$|[\s|)\],.;:!?*-])/g, (full, lead, tok) => {
+          const m = tok.match(LATIN_TOK_RE);
+          if (!m) return full;
+          const root = LATIN_TO_AM[m[1].toLowerCase()] || m[1];
+          const acc = m[2] || "";
+          const rest = m[3] || "";
+          const bass = m[4] ? "/" + (LATIN_TO_AM[m[4].toLowerCase()] || m[4]) + (m[5] || "") : "";
+          return lead + root + acc + rest + bass;
+        });
       }
       return line;
     }).join("\n");
