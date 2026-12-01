@@ -4462,12 +4462,18 @@
             const r = CL.getGroupRole(g, uid);
             const isOwner = g.ownerUid === uid;
             const canManage = isAdmin && !isOwner;
+            const isFriendOrSelf = uid === myUid || S.friends.some((f) => f.uid === uid);
+            const subParts = [];
+            if (!isFriendOrSelf) subParts.push(`@${info.username || "musico"}`);
+            if (info.instrument) subParts.push(info.instrument);
+            if (isOwner) subParts.push("Creador");
+            const subTxt = subParts.join(" · ");
             return `<button type="button" class="gi-row" ${canManage ? `data-mgr="${esc(uid)}"` : `style="cursor:default;"`}>
               <div class="os-row" style="gap:10px;min-width:0;flex:1;text-align:left;">
                 ${avatarHtml(info, "os-avatar os-avatar-sm", info.displayName || info.username)}
                 <div style="min-width:0;flex:1;">
                   <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(info.displayName || info.username)}${uid === myUid ? " (vos)" : ""}</strong>
-                  <span class="os-muted" style="font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@${esc(info.username || "musico")}${info.instrument ? ` · ${esc(info.instrument)}` : ""}${isOwner ? " · Creador" : ""}</span>
+                  ${subTxt ? `<span class="os-muted" style="font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(subTxt)}</span>` : ""}
                 </div>
               </div>
               <div class="os-row" style="gap:6px;flex-shrink:0;">${roleBadgeHtml(r)}${canManage ? `<span class="os-muted">›</span>` : ""}</div>
@@ -4549,7 +4555,7 @@
         const curRole = CL.getGroupRole(g, uid);
         openModal(`
           <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="mrCl">✕</button><strong>${esc(info.displayName || info.username)}</strong><span></span></div>
-          <div class="os-muted" style="font-size:12.5px;text-align:center;">Elegí los permisos de @${esc(info.username)} en ${esc(g.name)}</div>
+          <div class="os-muted" style="font-size:12.5px;text-align:center;">Elegí los permisos de ${esc(S.friends.some((f) => f.uid === uid) ? (info.displayName || "este amigo") : "@" + info.username)} en ${esc(g.name)}</div>
           <div class="os-group">
             <button type="button" class="os-row-item" data-setr="admin"><span><strong>Admin</strong><span class="os-muted" style="display:block;font-size:11.5px;">Todos los permisos, edita eventos grupales, añade y gestiona miembros</span></span><span style="color:var(--accent);font-weight:800;">${curRole === "admin" ? "✓" : ""}</span></button>
             <button type="button" class="os-row-item" data-setr="member"><span><strong>Miembro</strong><span class="os-muted" style="display:block;font-size:11.5px;">Escribe mensajes, envía e importa canciones (sin permisos de Admin)</span></span><span style="color:var(--ok);font-weight:800;">${curRole === "member" ? "✓" : ""}</span></button>
@@ -4586,11 +4592,14 @@
           if (!invList) return;
           try {
             const users = (await CL.searchUsers(invQ?.value || "")).filter((u) => !memberUids.includes(u.uid));
-            invList.innerHTML = users.slice(0, 15).map((u) => `
+            invList.innerHTML = users.slice(0, 15).map((u) => {
+              const isFr = S.friends.some((f) => f.uid === u.uid);
+              return `
               <div class="os-between" style="padding:4px 0;">
-                <div class="os-row" style="gap:8px;min-width:0;flex:1;">${avatarHtml(u, "os-avatar os-avatar-sm", u.displayName || u.username)}<div style="min-width:0;flex:1;"><strong style="display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(u.displayName)}</strong><span class="os-muted" style="font-size:11.5px;">@${esc(u.username)}</span></div></div>
+                <div class="os-row" style="gap:8px;min-width:0;flex:1;">${avatarHtml(u, "os-avatar os-avatar-sm", u.displayName || u.username)}<div style="min-width:0;flex:1;"><strong style="display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(u.displayName)}</strong>${isFr ? "" : `<span class="os-muted" style="font-size:11.5px;">@${esc(u.username)}</span>`}</div></div>
                 <button type="button" class="os-btn os-btn-primary os-btn-sm" data-inv="${esc(u.uid)}" style="flex-shrink:0;">Invitar</button>
-              </div>`).join("") || `<div class="os-muted" style="font-size:12px;">Sin músicos nuevos para invitar.</div>`;
+              </div>`;
+            }).join("") || `<div class="os-muted" style="font-size:12px;">Sin músicos nuevos para invitar.</div>`;
             invList.querySelectorAll("[data-inv]").forEach((b) => b.onclick = async () => {
               const u = users.find((x) => x.uid === b.dataset.inv);
               if (!u) return;

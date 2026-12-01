@@ -338,30 +338,6 @@
         </div>
 
         <div class="os-song-list" id="osSongsList"></div>
-
-        <!-- Floating Batch Action Dock (Replaces main dock in Multi-Select Mode) -->
-        <div class="os-sv-dock os-batch-dock hidden" id="songsBatchBar">
-          <button type="button" id="batchAddEvent">
-            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-            <span>Lista</span>
-          </button>
-          <button type="button" id="batchShare">
-            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-            <span>Compartir</span>
-          </button>
-          <button type="button" id="batchTag">
-            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-            <span>Etiqueta</span>
-          </button>
-          <button type="button" id="batchDelete" class="danger">
-            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
-            <span>Eliminar</span>
-          </button>
-          <button type="button" id="batchCancel" title="Cancelar selección">
-            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            <span id="songsBatchCount">0 sel.</span>
-          </button>
-        </div>
       </section>
 
       <!-- ==================== TAB 3: EVENTOS (SETLISTS & SERVICIOS) ==================== -->
@@ -597,6 +573,30 @@
         <span>Ajustes</span>
       </button>
     </nav>
+
+    <!-- Floating Batch Action Dock (Replaces main dock in Multi-Select Mode) -->
+    <div class="os-sv-dock os-batch-dock hidden" id="songsBatchBar">
+      <button type="button" id="batchAddEvent">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span>Lista</span>
+      </button>
+      <button type="button" id="batchShare">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        <span>Compartir</span>
+      </button>
+      <button type="button" id="batchTag">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+        <span>Etiqueta</span>
+      </button>
+      <button type="button" id="batchDelete" class="danger">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        <span>Eliminar</span>
+      </button>
+      <button type="button" id="batchCancel" title="Cancelar selección">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <span id="songsBatchCount">0 sel.</span>
+      </button>
+    </div>
   </div>
 
   <!-- ==================== FULLSCREEN ONSTAGE SONG VIEWER ==================== -->

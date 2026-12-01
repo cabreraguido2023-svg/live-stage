@@ -2735,30 +2735,6 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         </div>
 
         <div class="os-song-list" id="osSongsList"></div>
-
-        <!-- Floating Batch Action Dock (Replaces main dock in Multi-Select Mode) -->
-        <div class="os-sv-dock os-batch-dock hidden" id="songsBatchBar">
-          <button type="button" id="batchAddEvent">
-            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-            <span>Lista</span>
-          </button>
-          <button type="button" id="batchShare">
-            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-            <span>Compartir</span>
-          </button>
-          <button type="button" id="batchTag">
-            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-            <span>Etiqueta</span>
-          </button>
-          <button type="button" id="batchDelete" class="danger">
-            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
-            <span>Eliminar</span>
-          </button>
-          <button type="button" id="batchCancel" title="Cancelar selección">
-            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            <span id="songsBatchCount">0 sel.</span>
-          </button>
-        </div>
       </section>
 
       <!-- ==================== TAB 3: EVENTOS (SETLISTS & SERVICIOS) ==================== -->
@@ -2994,6 +2970,30 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         <span>Ajustes</span>
       </button>
     </nav>
+
+    <!-- Floating Batch Action Dock (Replaces main dock in Multi-Select Mode) -->
+    <div class="os-sv-dock os-batch-dock hidden" id="songsBatchBar">
+      <button type="button" id="batchAddEvent">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span>Lista</span>
+      </button>
+      <button type="button" id="batchShare">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        <span>Compartir</span>
+      </button>
+      <button type="button" id="batchTag">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+        <span>Etiqueta</span>
+      </button>
+      <button type="button" id="batchDelete" class="danger">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        <span>Eliminar</span>
+      </button>
+      <button type="button" id="batchCancel" title="Cancelar selección">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <span id="songsBatchCount">0 sel.</span>
+      </button>
+    </div>
   </div>
 
   <!-- ==================== FULLSCREEN ONSTAGE SONG VIEWER ==================== -->
@@ -4229,7 +4229,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
   <div class="os-toast hidden" id="osToast"></div>
 
-  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="a03650747b17";</script>
+  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="f708ae5f2cec";</script>
   <script src="songbook.js" onerror="void 0"></script>
   <script>if(!window.SongbookEngine)document.write('<scr'+'ipt src="songbook-engine.js"></scr'+'ipt>');</script>
   <script src="cloud-sync.js" onerror="void 0"></script>
@@ -8699,12 +8699,18 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
             const r = CL.getGroupRole(g, uid);
             const isOwner = g.ownerUid === uid;
             const canManage = isAdmin && !isOwner;
+            const isFriendOrSelf = uid === myUid || S.friends.some((f) => f.uid === uid);
+            const subParts = [];
+            if (!isFriendOrSelf) subParts.push(`@${info.username || "musico"}`);
+            if (info.instrument) subParts.push(info.instrument);
+            if (isOwner) subParts.push("Creador");
+            const subTxt = subParts.join(" · ");
             return `<button type="button" class="gi-row" ${canManage ? `data-mgr="${esc(uid)}"` : `style="cursor:default;"`}>
               <div class="os-row" style="gap:10px;min-width:0;flex:1;text-align:left;">
                 ${avatarHtml(info, "os-avatar os-avatar-sm", info.displayName || info.username)}
                 <div style="min-width:0;flex:1;">
                   <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(info.displayName || info.username)}${uid === myUid ? " (vos)" : ""}</strong>
-                  <span class="os-muted" style="font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">@${esc(info.username || "musico")}${info.instrument ? ` · ${esc(info.instrument)}` : ""}${isOwner ? " · Creador" : ""}</span>
+                  ${subTxt ? `<span class="os-muted" style="font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(subTxt)}</span>` : ""}
                 </div>
               </div>
               <div class="os-row" style="gap:6px;flex-shrink:0;">${roleBadgeHtml(r)}${canManage ? `<span class="os-muted">›</span>` : ""}</div>
@@ -8786,7 +8792,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         const curRole = CL.getGroupRole(g, uid);
         openModal(`
           <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="mrCl">✕</button><strong>${esc(info.displayName || info.username)}</strong><span></span></div>
-          <div class="os-muted" style="font-size:12.5px;text-align:center;">Elegí los permisos de @${esc(info.username)} en ${esc(g.name)}</div>
+          <div class="os-muted" style="font-size:12.5px;text-align:center;">Elegí los permisos de ${esc(S.friends.some((f) => f.uid === uid) ? (info.displayName || "este amigo") : "@" + info.username)} en ${esc(g.name)}</div>
           <div class="os-group">
             <button type="button" class="os-row-item" data-setr="admin"><span><strong>Admin</strong><span class="os-muted" style="display:block;font-size:11.5px;">Todos los permisos, edita eventos grupales, añade y gestiona miembros</span></span><span style="color:var(--accent);font-weight:800;">${curRole === "admin" ? "✓" : ""}</span></button>
             <button type="button" class="os-row-item" data-setr="member"><span><strong>Miembro</strong><span class="os-muted" style="display:block;font-size:11.5px;">Escribe mensajes, envía e importa canciones (sin permisos de Admin)</span></span><span style="color:var(--ok);font-weight:800;">${curRole === "member" ? "✓" : ""}</span></button>
@@ -8823,11 +8829,14 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
           if (!invList) return;
           try {
             const users = (await CL.searchUsers(invQ?.value || "")).filter((u) => !memberUids.includes(u.uid));
-            invList.innerHTML = users.slice(0, 15).map((u) => `
+            invList.innerHTML = users.slice(0, 15).map((u) => {
+              const isFr = S.friends.some((f) => f.uid === u.uid);
+              return `
               <div class="os-between" style="padding:4px 0;">
-                <div class="os-row" style="gap:8px;min-width:0;flex:1;">${avatarHtml(u, "os-avatar os-avatar-sm", u.displayName || u.username)}<div style="min-width:0;flex:1;"><strong style="display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(u.displayName)}</strong><span class="os-muted" style="font-size:11.5px;">@${esc(u.username)}</span></div></div>
+                <div class="os-row" style="gap:8px;min-width:0;flex:1;">${avatarHtml(u, "os-avatar os-avatar-sm", u.displayName || u.username)}<div style="min-width:0;flex:1;"><strong style="display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(u.displayName)}</strong>${isFr ? "" : `<span class="os-muted" style="font-size:11.5px;">@${esc(u.username)}</span>`}</div></div>
                 <button type="button" class="os-btn os-btn-primary os-btn-sm" data-inv="${esc(u.uid)}" style="flex-shrink:0;">Invitar</button>
-              </div>`).join("") || `<div class="os-muted" style="font-size:12px;">Sin músicos nuevos para invitar.</div>`;
+              </div>`;
+            }).join("") || `<div class="os-muted" style="font-size:12px;">Sin músicos nuevos para invitar.</div>`;
             invList.querySelectorAll("[data-inv]").forEach((b) => b.onclick = async () => {
               const u = users.find((x) => x.uid === b.dataset.inv);
               if (!u) return;
