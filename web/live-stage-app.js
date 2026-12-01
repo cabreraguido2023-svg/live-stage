@@ -716,7 +716,38 @@
         persistSongs();
         renderSongsList();
       });
-      card.addEventListener("click", () => {
+      let _lpTimer = null;
+      let _lpFired = false;
+      let _lpStartX = 0;
+      let _lpStartY = 0;
+      const clearLp = () => { if (_lpTimer) { clearTimeout(_lpTimer); _lpTimer = null; } };
+      card.addEventListener("pointerdown", (ev) => {
+        if (S.multiSelect || ev.target.closest(".os-heart-btn")) return;
+        _lpFired = false;
+        _lpStartX = ev.clientX;
+        _lpStartY = ev.clientY;
+        clearLp();
+        _lpTimer = setTimeout(() => {
+          _lpTimer = null;
+          _lpFired = true;
+          haptic();
+          S.multiSelect = true;
+          S.selectedIds.clear();
+          S.selectedIds.add(s.id);
+          renderSongsList();
+        }, 450);
+      });
+      card.addEventListener("pointermove", (ev) => {
+        if (!_lpTimer) return;
+        if (Math.abs(ev.clientX - _lpStartX) > 10 || Math.abs(ev.clientY - _lpStartY) > 10) clearLp();
+      });
+      card.addEventListener("pointerup", clearLp);
+      card.addEventListener("pointercancel", clearLp);
+      card.addEventListener("contextmenu", (ev) => {
+        if (!S.multiSelect) ev.preventDefault();
+      });
+      card.addEventListener("click", (ev) => {
+        if (_lpFired) { _lpFired = false; ev.preventDefault(); return; }
         if (S.multiSelect) {
           haptic();
           const nowSel = !S.selectedIds.has(s.id);
@@ -725,7 +756,7 @@
           card.classList.toggle("selected", nowSel);
           const dot = card.querySelector(".os-check-dot");
           if (dot) dot.textContent = nowSel ? "✓" : "";
-          if ($("songsBatchCount")) $("songsBatchCount").textContent = `${S.selectedIds.size} sel.`;
+          if ($("songsBatchCount")) $("songsBatchCount").textContent = S.selectedIds.size ? `${S.selectedIds.size} sel.` : "Cerrar";
           return;
         }
         openSongViewer(s);
