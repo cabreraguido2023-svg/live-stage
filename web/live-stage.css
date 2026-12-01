@@ -1130,27 +1130,14 @@ body.light-mode .os-rig-card {
 .os-song-card.selected .os-check-dot {
   background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
 }
-.os-batch-bar {
-  position: fixed; left: 50%; transform: translateX(-50%);
-  bottom: max(96px, calc(env(safe-area-inset-bottom) + 92px)); z-index: 88;
+.os-batch-dock {
+  z-index: 88;
+  bottom: max(14px, env(safe-area-inset-bottom));
   width: min(calc(100% - 20px), 460px);
-  display: flex; align-items: center; justify-content: space-between; gap: 4px;
-  padding: 8px 10px; border-radius: 18px;
-  background: rgba(18, 20, 24, 0.96); backdrop-filter: blur(18px);
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, rgba(255,255,255,0.1));
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
   animation: osDockUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-body.light-mode .os-batch-bar {
-  background: rgba(255, 255, 255, 0.96); box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
-}
-.os-batch-bar button {
-  border: none; background: var(--s2); color: var(--fg); border-radius: 11px;
-  padding: 7px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer;
-  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-}
-.os-batch-bar button.danger { background: rgba(239, 68, 68, 0.18); color: #f87171; }
-.os-batch-bar button.primary { background: var(--accent); color: var(--accent-ink); }
+.os-batch-dock button.danger { color: #f87171; }
+.os-batch-dock button.danger:active { background: rgba(239, 68, 68, 0.18); }
 
 .os-ws-step {
   display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--fg-soft); line-height: 1.45;
@@ -1302,10 +1289,31 @@ body.light-mode .os-batch-bar {
 /* Message Row Wrapper (Enables Swipe-to-Reply Track + Smooth Grouping) */
 .wa-msg-row {
   position: relative; display: flex; flex-direction: column; width: 100%;
-  margin-top: 8px; touch-action: pan-y;
+  margin-top: 8px; touch-action: pan-y; border-radius: 14px; transition: background 0.14s;
 }
 .wa-msg-row.grouped { margin-top: 2px; }
 .wa-msg-row.has-reacts { margin-bottom: 11px; }
+.wa-msg-row.selectable {
+  flex-direction: row; align-items: center; gap: 10px; padding: 3px 6px; cursor: pointer;
+}
+.wa-msg-row.selectable .os-msg { pointer-events: none; }
+.wa-msg-row.selected {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.wa-msg-chk {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  border: 2px solid var(--muted); display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 900; color: transparent; transition: all 0.14s;
+}
+.wa-msg-row.selected .wa-msg-chk {
+  background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
+}
+.wa-msg-batch {
+  justify-content: space-between; padding: 8px 14px;
+  background: var(--s1); border-top: 1px solid var(--border);
+}
+.wa-emoji-ico { font-size: 22px; line-height: 1; display: inline-block; }
+.wa-react-emoji { font-size: 13px; line-height: 1; display: inline-block; }
 .wa-swipe-ico {
   position: absolute; left: 6px; top: 50%; transform: translateY(-50%) scale(0.45);
   width: 34px; height: 34px; border-radius: 50%; pointer-events: none;

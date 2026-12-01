@@ -339,16 +339,28 @@
 
         <div class="os-song-list" id="osSongsList"></div>
 
-        <!-- Floating Batch Action Bar (Multi-Select Mode) -->
-        <div class="os-batch-bar hidden" id="songsBatchBar">
-          <span id="songsBatchCount" style="font-size:12px;font-weight:800;padding:0 6px;color:var(--accent);">0 sel.</span>
-          <div class="os-row" style="gap:5px;flex-wrap:nowrap;">
-            <button type="button" class="primary" id="batchAddEvent"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Evento</button>
-            <button type="button" id="batchFav" title="Favoritas"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></button>
-            <button type="button" id="batchExport" title="Exportar"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg></button>
-            <button type="button" class="danger" id="batchDelete" title="Eliminar"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
-            <button type="button" id="batchCancel" title="Cerrar"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-          </div>
+        <!-- Floating Batch Action Dock (Replaces main dock in Multi-Select Mode) -->
+        <div class="os-sv-dock os-batch-dock hidden" id="songsBatchBar">
+          <button type="button" id="batchAddEvent">
+            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <span>Lista</span>
+          </button>
+          <button type="button" id="batchShare">
+            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <span>Compartir</span>
+          </button>
+          <button type="button" id="batchTag">
+            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            <span>Etiqueta</span>
+          </button>
+          <button type="button" id="batchDelete" class="danger">
+            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            <span>Eliminar</span>
+          </button>
+          <button type="button" id="batchCancel" title="Cancelar selección">
+            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <span id="songsBatchCount">0 sel.</span>
+          </button>
         </div>
       </section>
 
@@ -388,47 +400,29 @@
         </div>
 
         <div class="os-seg wa-seg" id="osChatSeg">
-          <button type="button" class="active" data-csub="teams">Equipos</button>
+          <button type="button" class="active" data-csub="general">General</button>
+          <button type="button" data-csub="groups">Grupos</button>
           <button type="button" data-csub="friends">Amigos</button>
-          <button type="button" data-csub="inbox">Recibidas</button>
         </div>
 
-        <!-- SUB 1: TEAM CHATS -->
-        <div id="chatPane-teams" style="display:flex;flex-direction:column;gap:10px;">
+        <!-- SUB 1: GENERAL (ALL GROUP + PRIVATE CHATS + INVITES/REQUESTS) -->
+        <div id="chatPane-general" style="display:flex;flex-direction:column;gap:10px;">
           <div id="osGroupInvitesWrap" style="display:flex;flex-direction:column;gap:8px;"></div>
-          <div class="os-sec-lbl">Conversaciones</div>
+          <div id="osGeneralChatsList" class="wa-chat-list"></div>
+        </div>
+
+        <!-- SUB 2: GROUP CHATS ONLY -->
+        <div id="chatPane-groups" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
           <div id="osTeamChatsList" class="wa-chat-list"></div>
         </div>
 
-        <!-- SUB 2: USER DIRECTORY & FRIENDS -->
+        <!-- SUB 3: FRIENDS & PRIVATE CHATS -->
         <div id="chatPane-friends" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-          <div class="os-card">
-            <div class="os-between">
-              <strong style="font-size:14.5px;">Buscar músicos por nombre o @usuario</strong>
-              <button type="button" class="os-btn os-btn-primary os-btn-sm" id="btnRunUserSearch">Buscar</button>
-            </div>
-            <div id="osDirResults" style="display:flex;flex-direction:column;gap:8px;"></div>
-          </div>
-          <div class="os-card" id="osFriendReqsCard">
+          <div class="os-card hidden" id="osFriendReqsCard">
             <strong style="font-size:14px;">Solicitudes de amistad</strong>
             <div id="osFriendReqsList" style="display:flex;flex-direction:column;gap:8px;"></div>
           </div>
-          <div class="os-card">
-            <strong style="font-size:14px;">Mis amigos agendados</strong>
-            <div id="osFriendsList" style="display:flex;flex-direction:column;gap:8px;"></div>
-          </div>
-        </div>
-
-        <!-- SUB 3: RECEIVED SONGS & CATALOG PROPOSALS -->
-        <div id="chatPane-inbox" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-          <div class="os-card">
-            <strong style="font-size:14.5px;">Canciones compartidas conmigo</strong>
-            <div id="osDirectSharesList" style="display:flex;flex-direction:column;gap:8px;"></div>
-          </div>
-          <div class="os-card">
-            <strong style="font-size:14.5px;">Propuestas al Catálogo Principal</strong>
-            <div id="osCatSubsList" style="display:flex;flex-direction:column;gap:8px;"></div>
-          </div>
+          <div id="osFriendsList" class="wa-chat-list"></div>
         </div>
       </section>
 
@@ -959,6 +953,17 @@
     </div>
     <div class="os-chat-bar hidden" id="tcGuestBar" style="justify-content:center;padding:12px 16px;">
       <span class="os-muted" style="font-size:13px;font-weight:700;">Modo invitado · Solo lectura en este grupo</span>
+    </div>
+    <div class="os-chat-bar wa-msg-batch hidden" id="tcMsgBatchBar">
+      <div class="os-row" style="gap:8px;">
+        <button type="button" class="os-circle-btn" id="tcBatchCancel" style="width:34px;height:34px;" title="Cancelar">✕</button>
+        <strong id="tcBatchCount" style="font-size:13.5px;">0 sel.</strong>
+      </div>
+      <div class="os-row" style="gap:6px;">
+        <button type="button" class="os-btn os-btn-sm" id="tcBatchSelectAll">Todos</button>
+        <button type="button" class="os-btn os-btn-sm" id="tcBatchCopy">Copiar</button>
+        <button type="button" class="os-btn os-btn-sm os-btn-danger" id="tcBatchDelete">Eliminar</button>
+      </div>
     </div>
 
     <!-- Floating WhatsApp Long-Press Reaction & Action Bar -->
