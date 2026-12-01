@@ -608,15 +608,15 @@
   <!-- ==================== FULLSCREEN ONSTAGE SONG VIEWER ==================== -->
   <div class="os-overlay hidden" id="ovSongViewer">
     <div class="os-ov-head">
-      <div class="os-row" style="gap:8px;">
-        <button type="button" class="os-circle-btn" id="svBtnBack" style="background:transparent;">
+      <div class="os-row" id="svViewTopLeft" style="gap:8px;">
+        <button type="button" class="os-circle-btn" id="svBtnBack" title="Volver">
           <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
         </button>
         <button type="button" class="os-circle-btn" id="svBtnAutoScroll" title="Auto-Scroll">
           <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="7 15 12 20 17 15"/><polyline points="7 9 12 4 17 9"/></svg>
         </button>
       </div>
-      <div class="os-sv-pillbar">
+      <div class="os-sv-pillbar" id="svViewPillbar">
         <button type="button" id="svBtnKey" title="Cambiar tonalidad">G</button>
         <button type="button" id="svBtnAnnot" title="Anotaciones y diagramas">
           <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
@@ -627,6 +627,20 @@
         <button type="button" id="svBtnPrefs" title="Preferencias">
           <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2"/></svg>
         </button>
+      </div>
+
+      <!-- Edit Mode Floating Top Controls -->
+      <div class="os-row hidden" id="svEditTopLeft" style="gap:8px;">
+        <button type="button" class="os-circle-btn" id="svEditCancelBtn" title="Salir de edición">
+          <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <button type="button" class="os-circle-btn" id="svEditUndoBtn" title="Deshacer">
+          <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        </button>
+        <span class="os-edit-badge">EDITANDO</span>
+      </div>
+      <div class="os-row hidden" id="svEditTopRight" style="gap:8px;">
+        <button type="button" class="os-btn os-btn-primary os-btn-sm os-edit-save-fab" id="svEditSaveBtn">✓ Guardar</button>
       </div>
     </div>
 
@@ -691,6 +705,30 @@
       <button type="button" id="svDockGp200" class="hidden">
         <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2.2"/></svg>
         <span>GP-200</span>
+      </button>
+    </div>
+
+    <!-- Edit Mode Floating Bottom Dock (Tono · + Sección · Orden · Detalles · Texto) -->
+    <div class="os-sv-dock hidden" id="svEditDock">
+      <button type="button" id="svEdDockKey">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span id="svEdDockKeyLbl">Tono: G</span>
+      </button>
+      <button type="button" id="svEdDockAddSec">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>Sección</span>
+      </button>
+      <button type="button" id="svEdDockStruct">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+        <span>Orden</span>
+      </button>
+      <button type="button" id="svEdDockDetails">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>Detalles</span>
+      </button>
+      <button type="button" id="svEdDockRaw">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        <span>Texto</span>
       </button>
     </div>
 
@@ -1557,6 +1595,51 @@
     </div>
   </div>
 
+  <!-- ==================== BOTTOM SHEET: SELECTOR DE ACORDE (MODO EDICIÓN) ==================== -->
+  <div class="os-sheet-bg hidden" id="shChordPicker">
+    <div class="os-sheet" style="gap:12px;">
+      <div class="os-sheet-head">
+        <button type="button" class="os-circle-btn" id="cpBtnClose">
+          <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <strong id="cpTitle">Cambiar acorde</strong>
+        <button type="button" class="os-circle-btn" id="cpBtnPlay" title="Escuchar acorde">
+          <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+        </button>
+      </div>
+
+      <div class="os-between" style="gap:10px;background:var(--s2);padding:10px 14px;border-radius:14px;border:1px solid var(--border);">
+        <div class="os-row" style="gap:8px;">
+          <span class="os-muted" style="font-size:12px;">Actual:</span>
+          <span class="sb-ch" id="cpOrigBadge" style="pointer-events:none;">G</span>
+          <span class="os-muted">→</span>
+          <span class="sb-ch" id="cpPreviewBadge" style="pointer-events:none;font-size:15px;">Am7</span>
+        </div>
+        <input type="text" class="os-input" id="cpManualInput" placeholder="Ej: Bm7" style="width:94px;padding:6px 10px;font-family:var(--mono);font-weight:800;text-align:center;font-size:13.5px;">
+      </div>
+
+      <div>
+        <div class="os-sec-lbl" style="margin-bottom:6px;">Nota raíz</div>
+        <div class="os-cp-grid" id="cpRootGrid"></div>
+      </div>
+
+      <div>
+        <div class="os-sec-lbl" style="margin-bottom:6px;">Tipo / Cualidad</div>
+        <div class="os-cp-quals" id="cpQualGrid"></div>
+      </div>
+
+      <div>
+        <div class="os-sec-lbl" style="margin-bottom:6px;">Bajo (inversión opcional)</div>
+        <div class="os-cp-bass" id="cpBassGrid"></div>
+      </div>
+
+      <div class="os-row" style="gap:8px;width:100%;margin-top:2px;">
+        <button type="button" class="os-btn" id="cpBtnDelete" style="flex:0.85;height:46px;color:#f87171;border-color:rgba(239,68,68,0.32);">Quitar</button>
+        <button type="button" class="os-btn os-btn-primary" id="cpBtnApply" style="flex:1.6;height:46px;font-size:15px;border-radius:14px;">✓ Aplicar acorde</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== BOTTOM SHEET: PREFERENCIAS DE CANCIÓN (REDESIGNED + SVG ICONS) ==================== -->
   <div class="os-sheet-bg hidden" id="shPrefs">
     <div class="os-sheet" style="gap:12px;">
@@ -1604,6 +1687,18 @@
             <button type="button" class="os-btn os-btn-sm" id="spFontDown" style="min-width:36px;">A−</button>
             <strong id="spFontVal" style="min-width:26px;text-align:center;font-family:var(--mono);font-size:14px;">15</strong>
             <button type="button" class="os-btn os-btn-sm" id="spFontUp" style="min-width:36px;">A+</button>
+          </span>
+        </div>
+
+        <div class="os-pref-row">
+          <span class="os-row-left">
+            <span class="os-pref-ico"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+            <span>Tamaño de acordes</span>
+          </span>
+          <span class="os-row" style="gap:6px;flex-shrink:0;">
+            <button type="button" class="os-btn os-btn-sm" id="spChordFontDown" style="min-width:36px;">C−</button>
+            <strong id="spChordFontVal" style="min-width:26px;text-align:center;font-family:var(--mono);font-size:14px;">14</strong>
+            <button type="button" class="os-btn os-btn-sm" id="spChordFontUp" style="min-width:36px;">C+</button>
           </span>
         </div>
 

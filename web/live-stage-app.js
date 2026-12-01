@@ -61,6 +61,7 @@
     viewMode: "both",
     notation: "american",
     fontSize: 15,
+    chordSize: 14,
     showDetails: true,
     compact: false,
     showDiags: false,
@@ -109,6 +110,14 @@
     keyDraftNote: "G",
     keyDraftAcc: "",
     keyDraftCapo: 0,
+    keyEditMode: false,
+    editMode: false,
+    editIsNew: false,
+    editDraft: null,
+    editSections: [],
+    editStructure: [],
+    editUndoStack: [],
+    cpDraft: null,
     setQueue: [],
     setName: "",
     scrolling: false,
@@ -420,6 +429,8 @@
     const rawChordCol = prefs.chordColor || "#e14b5a";
     const effChordCol = (!prefs.darkMode && rawChordCol.toLowerCase() === "#f8fafc") ? "#1e293b" : rawChordCol;
     document.documentElement.style.setProperty("--chord-pill-color", effChordCol);
+    const cSz = Math.max(10, Math.min(26, Number(prefs.chordSize) || 14));
+    document.documentElement.style.setProperty("--chord-font-size", `${cSz}px`);
     $("swDarkMode")?.classList.toggle("on", !!prefs.darkMode);
     $("swGlassMode")?.classList.toggle("on", !!prefs.glassMode);
     $("swNotifs")?.classList.toggle("on", !!prefs.notifs);
@@ -1068,7 +1079,6 @@
       updatedAt: Date.now(),
     };
     openSongEditor(importedDraft);
-    setSongEditorTab("content");
     toast("✓ Canción extraída — revisá y guardá");
   };
 
@@ -1125,6 +1135,11 @@
 
   function openSongViewer(song, opts = {}) {
     stopViewerTimers();
+    S.editMode = false;
+    S.editDraft = null;
+    S.editSections = [];
+    S.editStructure = [];
+    S.editUndoStack = [];
     S.activeSong = song;
     S.transpose = 0;
     S.capo = Number(song.capo) || 0;
@@ -1156,16 +1171,32 @@
   }
 
   function renderSongViewer() {
-    const s = S.activeSong;
+    const s = S.editMode ? S.editDraft : S.activeSong;
     if (!s || !SE) return;
+    const isEd = !!S.editMode;
+    $("ovSongViewer").classList.toggle("edit-mode", isEd);
+    $("svViewTopLeft")?.classList.toggle("hidden", isEd);
+    $("svViewPillbar")?.classList.toggle("hidden", isEd);
+    $("svStageDock")?.classList.toggle("hidden", isEd);
+    $("svEditTopLeft")?.classList.toggle("hidden", !isEd);
+    $("svEditTopRight")?.classList.toggle("hidden", !isEd);
+    $("svEditDock")?.classList.toggle("hidden", !isEd);
+    if (isEd) {
+      $("svAnnotDock")?.classList.add("hidden");
+      if ($("svEditUndoBtn")) $("svEditUndoBtn").disabled = !S.editUndoStack.length;
+    }
+
     const cleanBody = decodeHtmlEntities(s.body || "");
     const baseKey = s.key || SE.detectKeyFromText(cleanBody) || "G";
-    const effKey = SE.transposeChord(baseKey, S.transpose);
-    const playKey = SE.transposeChord(baseKey, S.transpose - S.capo);
+    const shiftVal = isEd ? 0 : S.transpose;
+    const capoVal = isEd ? (Number(s.capo) || 0) : S.capo;
+    const effKey = SE.transposeChord(baseKey, shiftVal);
+    const playKey = SE.transposeChord(baseKey, shiftVal - capoVal);
 
-    const keyTxt = formatChordDisplay(S.capo > 0 ? `${effKey}·C${S.capo}` : effKey);
+    const keyTxt = formatChordDisplay(capoVal > 0 ? `${effKey}·C${capoVal}` : effKey);
     $("svBtnKey").textContent = keyTxt;
     $("svDockKeyLbl").textContent = keyTxt;
+    if ($("svEdDockKeyLbl")) $("svEdDockKeyLbl").textContent = `Tono: ${formatChordDisplay(effKey)}`;
     $("svDockBpmLbl").textContent = String(Number(s.bpm) || 80);
     $("svDockChords").classList.toggle("active", !!prefs.showDiags);
     $("anBtnDiags")?.classList.toggle("active", !!prefs.showDiags);
@@ -1173,26 +1204,29 @@
     $("svBtnAutoScroll")?.classList.toggle("active", !!S.scrolling);
     $("svDockMetro").classList.toggle("active", !!S.metroTimer);
     $("anBtnMetro")?.classList.toggle("active", !!S.metroTimer);
-    $("svDockGp200").classList.toggle("hidden", !prefs.gp200Enabled);
-    $("svHeaderMeta").classList.toggle("hidden", !prefs.showDetails);
-    $("svTitle").textContent = decodeHtmlEntities(s.title || "Sin título");
-    $("svSubtitle").textContent = `${decodeHtmlEntities(s.artist || "Sin artista")} • ${Number(s.bpm) || 80} BPM${S.capo > 0 ? ` • Capo ${S.capo} (${formatChordDisplay(playKey)})` : ""}`;
+    $("svDockGp200").classList.toggle("hidden", isEd || !prefs.gp200Enabled);
+    $("svHeaderMeta").classList.toggle("hidden", !isEd && !prefs.showDetails);
+    $("svTitle").textContent = decodeHtmlEntities(s.title || (isEd ? "Nueva canción (tocá para nombrar)" : "Sin título"));
+    $("svSubtitle").textContent = `${decodeHtmlEntities(s.artist || "Sin artista")} • ${Number(s.bpm) || 80} BPM${capoVal > 0 ? ` • Capo ${capoVal} (${formatChordDisplay(playKey)})` : ""}`;
 
     // Favorite heart in viewer header
     const favBtn = $("svBtnFav");
-    if (favBtn) favBtn.classList.toggle("fav", !!s.fav);
+    if (favBtn) {
+      favBtn.classList.toggle("fav", !!s.fav);
+      favBtn.classList.toggle("hidden", isEd);
+    }
 
     // Optional Hardware & Audio Modules in Song Viewer (GP-200, M-VAVE, Worship Pad)
     const gpRow = $("svGpRow");
     if (gpRow) {
-      const anyMod = !!prefs.gp200Enabled || !!prefs.mvaveEnabled || !!prefs.padsEnabled;
+      const anyMod = !isEd && (!!prefs.gp200Enabled || !!prefs.mvaveEnabled || !!prefs.padsEnabled);
       gpRow.classList.toggle("hidden", !anyMod);
       $("svGpChip")?.classList.toggle("hidden", !prefs.gp200Enabled);
       $("svGpOpenEd")?.classList.toggle("hidden", !prefs.gp200Enabled);
       $("svMvaveChip")?.classList.toggle("hidden", !prefs.mvaveEnabled);
       $("svPadChip")?.classList.toggle("hidden", !prefs.padsEnabled);
 
-      if (prefs.gp200Enabled) {
+      if (!isEd && prefs.gp200Enabled) {
         const slTxt = gpSlotLabel(s.gpSlot);
         $("svGpChip").innerHTML = `${ico("sliders")} <span>${slTxt ? `GP-200: ${slTxt}` : "Vincular preset GP-200"}</span>`;
         if (slTxt) {
@@ -1206,7 +1240,7 @@
           } catch {}
         }
       }
-      if (prefs.mvaveEnabled) {
+      if (!isEd && prefs.mvaveEnabled) {
         const mvSl = Number.isFinite(Number(s.mvSlot)) && Number(s.mvSlot) >= 0 ? Number(s.mvSlot) : -1;
         const mvTxt = mvSl >= 0 ? mvaveSlotLabel(mvSl) : "";
         $("svMvaveChip").innerHTML = `${ico("sliders")} <span>${mvTxt ? `M-VAVE: ${mvTxt}` : "Preset M-VAVE"}</span>`;
@@ -1214,7 +1248,7 @@
           mvSelectPreset(mvSl, true);
         }
       }
-      if (prefs.padsEnabled) {
+      if (!isEd && prefs.padsEnabled) {
         const padKey = effKey.replace(/m.*$/i, "").replace(/[^A-G#b]/g, "") || "G";
         const isThisPad = PAD.activeKey === padKey && PAD.playing;
         $("svPadChip").classList.toggle("playing", isThisPad);
@@ -1224,7 +1258,7 @@
     }
 
     // Setlist prev/next
-    const hasSet = S.setQueue.length > 1;
+    const hasSet = !isEd && S.setQueue.length > 1;
     $("svSetlistBar").classList.toggle("hidden", !hasSet);
     if (hasSet) {
       const idx = S.setQueue.indexOf(s.id);
@@ -1236,8 +1270,8 @@
     // Redesigned Attractive Arrangement / Stage Notes Card
     const noteTxt = decodeHtmlEntities(s.notes || "").trim();
     const noteEl = $("svStageNote");
-    noteEl.classList.toggle("hidden", !noteTxt);
-    if (noteTxt) {
+    noteEl.classList.toggle("hidden", isEd || !noteTxt);
+    if (!isEd && noteTxt) {
       const pts = noteTxt.split(/\r?\n|;\s*/).map((x) => x.trim()).filter(Boolean);
       noteEl.innerHTML = `
         <div class="os-notes-head">
@@ -1251,7 +1285,25 @@
       noteEl.querySelector("#svEditNoteInline").onclick = () => openSongStageNoteModal();
     }
 
-    const sections = splitBodyIntoSections(cleanBody);
+    let sections;
+    if (isEd) {
+      const byId = new Map(S.editSections.map((x) => [x.id, x]));
+      sections = S.editStructure.map((st, stIdx) => {
+        const sec = byId.get(st.secId);
+        if (!sec) return null;
+        const meta = classifySection(sec.label);
+        return {
+          ...meta,
+          label: sec.label,
+          mult: st.mult > 1 ? `x${st.mult}` : "",
+          lines: String(sec.text || "").split(/\r?\n/),
+          secId: sec.id,
+          stIdx,
+        };
+      }).filter(Boolean);
+    } else {
+      sections = splitBodyIntoSections(cleanBody);
+    }
     const annots = S.annotMap[s.id] || {};
 
     // Horizontal Roadmap Pills (IN | V x2 | C x2 | I | C x3 | F)
@@ -1271,25 +1323,28 @@
     const renderSectionContent = (secLines) => {
       const parts = [];
       let textBuf = [];
+      const effViewMode = isEd ? "both" : (prefs.viewMode || "both");
+      const effSemitones = isEd ? 0 : S.transpose;
+      const effCapo = isEd ? 0 : S.capo;
       const flushText = () => {
         if (!textBuf.length) return;
         const r = SE.renderSongHtml(textBuf.join("\n"), {
-          semitones: S.transpose,
-          capo: S.capo,
+          semitones: effSemitones,
+          capo: effCapo,
           baseKey,
-          viewMode: prefs.viewMode || "both",
+          viewMode: effViewMode,
         });
         (r.chords || []).forEach((c) => allChords.add(c));
         parts.push(`<div class="os-sheet-block" style="font-size:${prefs.fontSize}px;">${r.html}</div>`);
         textBuf = [];
       };
 
-      const shift = S.transpose - S.capo;
+      const shift = effSemitones - effCapo;
       const useFlats = SE.shouldUseFlats(baseKey, shift, "auto");
 
       for (const ln of secLines) {
         const tr = ln.trim();
-        if (prefs.viewMode !== "lyrics" && tr.startsWith("|") && tr.endsWith("|") && (tr.match(/\|/g) || []).length >= 3) {
+        if (effViewMode !== "lyrics" && tr.startsWith("|") && tr.endsWith("|") && (tr.match(/\|/g) || []).length >= 3) {
           flushText();
           const bars = tr.slice(1, -1).split("|").map((b) => b.trim()).filter(Boolean);
           const cellsHtml = bars.map((bar) => {
@@ -1317,17 +1372,26 @@
     const wrap = $("svSectionsWrap");
     wrap.innerHTML = "";
     sections.forEach((sec, idx) => {
-      const contentHtml = renderSectionContent(sec.lines);
+      const hasContent = sec.lines.join("\n").trim().length > 0;
+      const contentHtml = hasContent
+        ? renderSectionContent(sec.lines)
+        : (isEd ? `<div class="os-edit-empty-sec" data-edtxt="${esc(sec.secId)}">Tocá acá para escribir letra y acordes</div>` : "");
       const isChorusSec = /^(coro|chorus|estribillo|refr[aã]o|pre-?coro)/i.test(sec.label || "");
       const card = document.createElement("div");
-      card.className = `os-sec-card${isChorusSec ? " is-chorus-sec" : ""}${prefs.compact ? " compact" : ""}${annots[idx]?.hi ? " highlighted" : ""}`;
+      card.className = `os-sec-card${isChorusSec ? " is-chorus-sec" : ""}${prefs.compact ? " compact" : ""}${!isEd && annots[idx]?.hi ? " highlighted" : ""}`;
       card.dataset.secidx = String(idx);
       card.innerHTML = `
         <div class="os-sec-head">
           <span class="os-sec-pill" style="--sec-clr:${sec.color};">${esc(sec.label)}</span>
           ${sec.mult ? `<span class="os-sec-mult" style="--sec-clr:${sec.color};">${esc(sec.mult)}</span>` : ""}
+          ${isEd ? `
+            <span class="os-sec-edit-tools">
+              <button type="button" class="os-sec-edit-btn" data-edaddch="${esc(sec.secId)}">+ Acorde</button>
+              <button type="button" class="os-sec-edit-btn" data-edtxt="${esc(sec.secId)}">✎ Texto</button>
+              <button type="button" class="os-sec-edit-btn" data-edmenu="${sec.stIdx}" style="padding:4px 8px;">⋮</button>
+            </span>` : ""}
         </div>
-        ${annots[idx]?.note ? `<div class="os-sec-note">${esc(annots[idx].note)}</div>` : ""}
+        ${!isEd && annots[idx]?.note ? `<div class="os-sec-note">${esc(annots[idx].note)}</div>` : ""}
         ${contentHtml}
       `;
       if (prefs.notation === "latin") {
@@ -1336,17 +1400,65 @@
           el.textContent = formatChordDisplay(orig);
         });
       }
-      card.querySelectorAll(".sb-ch[data-chord]").forEach((el) => el.addEventListener("click", (ev) => {
+      card.querySelectorAll(".sb-ch[data-chord]").forEach((el, chIdx) => el.addEventListener("click", (ev) => {
         ev.stopPropagation();
         haptic();
-        showChordPopup(el.dataset.chord);
+        if (isEd) {
+          openChordPickerModal(sec.secId, chIdx, el.dataset.chord);
+        } else {
+          showChordPopup(el.dataset.chord);
+        }
       }));
+      if (isEd) {
+        card.querySelectorAll("[data-edtxt]").forEach((b) => b.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          haptic();
+          openEditSectionTextModal(b.dataset.edtxt);
+        }));
+        card.querySelectorAll("[data-edaddch]").forEach((b) => b.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          haptic();
+          openChordPickerModal(b.dataset.edaddch, -1, baseKey || "C");
+        }));
+        card.querySelectorAll("[data-edmenu]").forEach((b) => b.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          haptic();
+          const stIdx = Number(b.dataset.edmenu);
+          const st = S.editStructure[stIdx];
+          const secObj = S.editSections.find((x) => x.id === st?.secId);
+          if (!secObj) return;
+          showPopMenu(b, [
+            { ico: ico("edit"), label: "Renombrar sección", onClick: () => {
+              const nl = prompt("Nombre de sección (ej: Intro, Estrofa 1, Coro 1, Puente):", secObj.label);
+              if (nl && nl.trim()) {
+                pushEditUndo();
+                secObj.label = nl.trim();
+                renderSongViewer();
+              }
+            }},
+            { ico: ico("plus"), label: "Repetir en orden", onClick: () => {
+              pushEditUndo();
+              S.editStructure.splice(stIdx + 1, 0, { secId: secObj.id, mult: 1 });
+              renderSongViewer();
+              toast(`"${secObj.label}" agregada`);
+            }},
+            { ico: ico("trash"), label: "Quitar sección", onClick: () => {
+              pushEditUndo();
+              S.editStructure.splice(stIdx, 1);
+              if (!S.editStructure.some((x) => x.secId === secObj.id)) {
+                S.editSections = S.editSections.filter((x) => x.id !== secObj.id);
+              }
+              renderSongViewer();
+            }},
+          ]);
+        }));
+      }
       wrap.appendChild(card);
     });
 
     // Multi-instrument chord diagrams strip
     const strip = $("svChordsStrip");
-    const showD = !!prefs.showDiags && allChords.size > 0 && prefs.viewMode !== "lyrics";
+    const showD = !isEd && !!prefs.showDiags && allChords.size > 0 && prefs.viewMode !== "lyrics";
     strip.classList.toggle("hidden", !showD);
     if (showD) {
       const inst = prefs.defInst || "guitar";
@@ -1506,15 +1618,19 @@
   $("anBtnMetro").addEventListener("click", toggleViewerMetro);
 
   /* ==================== BOTTOM SHEET: CAMBIAR TONALIDAD (EXACT ONSTAGE) ==================== */
-  function openKeySheet() {
-    if (!S.activeSong || !SE) return;
-    const baseKey = S.activeSong.key || SE.detectKeyFromText(S.activeSong.body || "") || "G";
-    const curKey = SE.transposeChord(baseKey, S.transpose);
+  function openKeySheet(forEditMode = false) {
+    const targetSong = forEditMode ? S.editDraft : S.activeSong;
+    if (!targetSong || !SE) return;
+    S.keyEditMode = !!forEditMode;
+    const baseKey = targetSong.key || SE.detectKeyFromText(targetSong.body || "") || "G";
+    const curKey = forEditMode ? baseKey : SE.transposeChord(baseKey, S.transpose);
     const m = curKey.match(/^([A-G])([#b]?)/);
     S.keyDraftNote = m ? m[1] : "G";
     S.keyDraftAcc = m ? (m[2] || "") : "";
-    S.keyDraftCapo = S.capo;
-    $("skOrigLbl").textContent = `Original ${formatChordDisplay(baseKey)}`;
+    S.keyDraftCapo = forEditMode ? (Number(targetSong.capo) || 0) : S.capo;
+    $("skOrigLbl").textContent = forEditMode
+      ? `Tonalidad actual: ${formatChordDisplay(baseKey)} (transpone la canción)`
+      : `Original ${formatChordDisplay(baseKey)}`;
     renderKeySheetUi(baseKey);
     openElAnim($("shKey"));
   }
@@ -1536,16 +1652,43 @@
     $("skCapoVal").innerHTML = `${S.keyDraftCapo} <span class="os-muted">(${esc(formatChordDisplay(playShape))})</span>`;
   }
 
-  $("svBtnKey").addEventListener("click", openKeySheet);
+  $("svBtnKey").addEventListener("click", () => openKeySheet(false));
   $("skBtnClose").addEventListener("click", () => closeElAnim($("shKey")));
   $("shKey").addEventListener("click", (e) => { if (e.target === $("shKey")) closeElAnim($("shKey")); });
-  $("skCapoDown").addEventListener("click", () => { haptic(); S.keyDraftCapo = Math.max(0, S.keyDraftCapo - 1); renderKeySheetUi(S.activeSong?.key || "G"); });
-  $("skCapoUp").addEventListener("click", () => { haptic(); S.keyDraftCapo = Math.min(11, S.keyDraftCapo + 1); renderKeySheetUi(S.activeSong?.key || "G"); });
+  $("skCapoDown").addEventListener("click", () => { haptic(); S.keyDraftCapo = Math.max(0, S.keyDraftCapo - 1); renderKeySheetUi((S.keyEditMode ? S.editDraft?.key : S.activeSong?.key) || "G"); });
+  $("skCapoUp").addEventListener("click", () => { haptic(); S.keyDraftCapo = Math.min(11, S.keyDraftCapo + 1); renderKeySheetUi((S.keyEditMode ? S.editDraft?.key : S.activeSong?.key) || "G"); });
   $("skBtnSave").addEventListener("click", () => {
-    if (!S.activeSong || !SE) return;
-    const baseKey = S.activeSong.key || SE.detectKeyFromText(S.activeSong.body || "") || "G";
+    const targetSong = S.keyEditMode ? S.editDraft : S.activeSong;
+    if (!targetSong || !SE) return;
+    const baseKey = targetSong.key || SE.detectKeyFromText(targetSong.body || "") || "G";
     const pOrig = SE.parseChord(baseKey);
-    const pNew = SE.parseChord(S.keyDraftNote + S.keyDraftAcc);
+    const newRoot = S.keyDraftNote + S.keyDraftAcc;
+    const pNew = SE.parseChord(newRoot);
+    if (S.keyEditMode) {
+      let diff = 0;
+      if (pOrig && pNew) {
+        diff = (pNew.rootPc - pOrig.rootPc + 12) % 12;
+        if (diff > 6) diff -= 12;
+      }
+      const isMinorOrig = /^([A-G][#b]?)(m(?!aj))/i.test(baseKey);
+      const newKeyStr = newRoot + (isMinorOrig ? "m" : "");
+      const useFlats = S.keyDraftAcc === "b" || ["F", "Bb", "Eb", "Ab", "Db", "Gb", "Dm", "Gm", "Cm", "Fm", "Bbm"].includes(newKeyStr);
+      pushEditUndo();
+      if (diff !== 0) {
+        S.editSections.forEach((sec) => {
+          sec.text = SE.transposeSongBody(sec.text, diff, useFlats);
+        });
+      }
+      S.editDraft.key = newKeyStr;
+      S.editDraft.capo = S.keyDraftCapo;
+      S.capo = S.keyDraftCapo;
+      S.transpose = 0;
+      S.keyEditMode = false;
+      closeElAnim($("shKey"));
+      renderSongViewer();
+      toast(`✓ Tonalidad cambiada a ${formatChordDisplay(newKeyStr)}`);
+      return;
+    }
     if (pOrig && pNew) {
       let diff = (pNew.rootPc - pOrig.rootPc + 12) % 12;
       if (diff > 6) diff -= 12;
@@ -1570,6 +1713,7 @@
     });
     $("spNotationLbl").textContent = prefs.notation === "latin" ? "Latino (Do Re Mi)" : "Americano (C D E)";
     $("spFontVal").textContent = String(prefs.fontSize);
+    if ($("spChordFontVal")) $("spChordFontVal").textContent = String(Number(prefs.chordSize) || 14);
     $("spInstLbl").textContent = INST_SHORT[prefs.defInst] || "Guitarra";
     $("spSwDetails").classList.toggle("on", !!prefs.showDetails);
     $("spSwCompact").classList.toggle("on", !!prefs.compact);
@@ -1590,6 +1734,8 @@
   });
   $("spFontDown").addEventListener("click", () => { prefs.fontSize = Math.max(11, prefs.fontSize - 1); applyPrefs(); syncPrefsSheetUi(); renderSongViewer(); });
   $("spFontUp").addEventListener("click", () => { prefs.fontSize = Math.min(24, prefs.fontSize + 1); applyPrefs(); syncPrefsSheetUi(); renderSongViewer(); });
+  $("spChordFontDown")?.addEventListener("click", () => { prefs.chordSize = Math.max(10, (Number(prefs.chordSize) || 14) - 1); haptic(); applyPrefs(); syncPrefsSheetUi(); });
+  $("spChordFontUp")?.addEventListener("click", () => { prefs.chordSize = Math.min(26, (Number(prefs.chordSize) || 14) + 1); haptic(); applyPrefs(); syncPrefsSheetUi(); });
   $("spBtnInst").addEventListener("click", () => { $("shPrefs").classList.add("hidden"); openInstrumentPicker(); });
   $("spSwDetails").addEventListener("click", () => { prefs.showDetails = !prefs.showDetails; applyPrefs(); syncPrefsSheetUi(); renderSongViewer(); });
   $("spSwCompact").addEventListener("click", () => { prefs.compact = !prefs.compact; applyPrefs(); syncPrefsSheetUi(); renderSongViewer(); });
@@ -1876,40 +2022,567 @@
     if (tab === "structure") renderSongEditorStructure();
   }
 
-  function openSongEditor(existing = null) {
-    const isNew = !existing;
-    const s = existing || {
+  function pushEditUndo() {
+    if (!S.editMode || !S.editDraft) return;
+    S.editUndoStack.push({
+      key: S.editDraft.key,
+      capo: S.editDraft.capo,
+      title: S.editDraft.title,
+      artist: S.editDraft.artist,
+      bpm: S.editDraft.bpm,
+      meter: S.editDraft.meter,
+      setlist: S.editDraft.setlist,
+      sections: S.editSections.map((x) => ({ ...x })),
+      structure: S.editStructure.map((x) => ({ ...x })),
+    });
+    if (S.editUndoStack.length > 35) S.editUndoStack.shift();
+  }
+
+  function buildBodyFromEditDraft() {
+    const out = [];
+    const byId = new Map(S.editSections.map((x) => [x.id, x]));
+    const list = S.editStructure.length ? S.editStructure : S.editSections.map((x) => ({ secId: x.id, mult: 1 }));
+    list.forEach((item) => {
+      const sec = byId.get(item.secId);
+      if (!sec) return;
+      const multTxt = item.mult > 1 ? ` x${item.mult}` : "";
+      out.push(`[${sec.label}${multTxt}]\n${(sec.text || "").trim()}`);
+    });
+    return out.join("\n\n").trim();
+  }
+
+  function enterInPlaceEditMode(existing = null) {
+    stopViewerTimers();
+    const isNew = !existing || !S.songs.some((x) => x.id === existing.id);
+    const s = existing ? { ...existing } : {
       id: "my_" + Date.now(), title: "", artist: "", key: "C", bpm: 80, meter: "4/4", capo: 0,
       setlist: "WORSHIP", notes: "", fav: false,
-      body: "[Intro]\n[C]   [F]\n\n[Estrofa 1]\nEl cielo hoy[Am]\nEstá carga[F]do\n\n[Coro 1]\nH[C]az llover\nPor todo el mundo te cantamos\n",
+      body: "[Intro]\nC   F\n\n[Estrofa 1]\n[C]El cielo hoy[Am]\nEstá carga[F]do\n\n[Coro 1]\n[C]Haz llover\nPor todo el mundo te cantamos\n",
     };
-    SE_DRAFT.song = s;
-    $("seHeaderTitle").textContent = isNew ? "Añadir canción" : "Editar canción";
-    $("seTitle").value = s.title || "";
-    $("seBpm").value = Number(s.bpm) || 80;
-    $("seMeter").value = s.meter || "4/4";
-    const keySel = $("seKey");
-    const cleanKey = String(s.key || "G").trim();
-    if (![...keySel.options].some((o) => o.value === cleanKey)) {
-      const opt = document.createElement("option"); opt.value = cleanKey; opt.textContent = cleanKey; keySel.appendChild(opt);
-    }
-    keySel.value = cleanKey;
-    $("seArtist").value = s.artist || "";
-    $("seCat").value = s.setlist || "WORSHIP";
-
     const parsed = splitBodyIntoSections(decodeHtmlEntities(s.body || ""));
-    SE_DRAFT.sections = parsed.map((sec, idx) => ({
+    S.editDraft = s;
+    S.editIsNew = isNew;
+    S.editSections = parsed.map((sec, idx) => ({
       id: "sec_" + idx + "_" + Date.now(),
       label: sec.label || `Estrofa ${idx + 1}`,
       text: (sec.lines || []).join("\n"),
     }));
-    SE_DRAFT.structure = SE_DRAFT.sections.map((sec, idx) => ({
+    S.editStructure = S.editSections.map((sec, idx) => ({
       secId: sec.id,
       mult: parsed[idx]?.mult ? Number(String(parsed[idx].mult).replace(/[^0-9]/g, "")) || 1 : 1,
     }));
-    setSongEditorTab("details");
-    openElAnim($("ovSongEditor"));
+    S.editUndoStack = [];
+    S.editMode = true;
+    S.transpose = 0;
+    S.capo = Number(s.capo) || 0;
+    S.activeSong = S.editDraft;
+    S.annotOpen = false;
+    $("svAnnotDock")?.classList.add("hidden");
+    $("svBtnAnnot")?.classList.remove("active");
+    if ($("ovSongViewer").classList.contains("hidden")) {
+      $("ovSongViewer").classList.remove("hidden");
+      $("svScrollBody").scrollTop = 0;
+    }
+    renderSongViewer();
+    if (!existing) {
+      setTimeout(() => openEditDetailsModal(true), 120);
+    }
   }
+
+  function openSongEditor(existing = null) {
+    enterInPlaceEditMode(existing);
+  }
+
+  async function cancelInPlaceEditMode() {
+    if (!S.editMode) return;
+    if (S.editUndoStack.length > 0) {
+      const ok = await confirmSheet("Salir de edición", "¿Querés descartar los cambios sin guardar?", "Descartar", true);
+      if (!ok) return;
+    }
+    const wasNew = S.editIsNew;
+    const orig = S.songs.find((x) => x.id === S.editDraft?.id) || null;
+    S.editMode = false;
+    S.editDraft = null;
+    S.editSections = [];
+    S.editStructure = [];
+    S.editUndoStack = [];
+    if (wasNew || !orig) {
+      closeElAnim($("ovSongViewer"));
+    } else {
+      S.activeSong = orig;
+      S.transpose = 0;
+      S.capo = Number(orig.capo) || 0;
+      renderSongViewer();
+    }
+  }
+
+  function saveInPlaceEditMode() {
+    if (!S.editMode || !S.editDraft) return;
+    const title = String(S.editDraft.title || "").trim();
+    if (!title) {
+      openEditDetailsModal(true);
+      return toast("Poné el título de la canción", true);
+    }
+    const rawBody = buildBodyFromEditDraft();
+    const body = SE ? SE.cleanAndAlignChords(rawBody) : rawBody;
+    const updated = {
+      ...S.editDraft,
+      title,
+      artist: String(S.editDraft.artist || "").trim(),
+      key: String(S.editDraft.key || "").trim() || (SE ? SE.detectKeyFromText(body) : "G"),
+      bpm: Number(S.editDraft.bpm) || 80,
+      meter: S.editDraft.meter || "4/4",
+      capo: Number(S.editDraft.capo) || 0,
+      setlist: String(S.editDraft.setlist || "").trim() || "WORSHIP",
+      body,
+      updatedAt: Date.now(),
+    };
+    const idx = S.songs.findIndex((x) => x.id === updated.id);
+    if (idx >= 0) S.songs[idx] = updated; else S.songs.unshift(updated);
+    persistSongs();
+    S.editMode = false;
+    S.editDraft = null;
+    S.editSections = [];
+    S.editStructure = [];
+    S.editUndoStack = [];
+    S.activeSong = updated;
+    S.transpose = 0;
+    S.capo = Number(updated.capo) || 0;
+    renderSongViewer();
+    renderSongsList();
+    renderHome();
+    toast("✓ Canción guardada");
+  }
+
+  function openEditSectionTextModal(secId) {
+    const sec = S.editSections.find((x) => x.id === secId);
+    if (!sec) return;
+    openModal(`
+      <div class="os-sheet-head">
+        <button type="button" class="os-circle-btn" id="edSecCl">✕</button>
+        <strong>${esc(sec.label)}</strong>
+        <button type="button" class="os-btn os-btn-sm" id="edSecInsCh" style="padding:4px 10px;min-height:30px;font-size:11.5px;">+[Acorde]</button>
+      </div>
+      <textarea class="se-sec-textarea" id="edSecTa" rows="7" placeholder="Escribí letra y acordes (ej: [C]El cielo [Am]hoy / Está carga[F]do)">${esc(sec.text || "")}</textarea>
+      <button type="button" class="os-btn os-btn-primary" id="edSecOk" style="width:100%;height:46px;border-radius:14px;">✓ Aplicar texto</button>
+    `, (box) => {
+      const ta = box.querySelector("#edSecTa");
+      autoResizeTextarea(ta);
+      ta.addEventListener("input", () => autoResizeTextarea(ta));
+      box.querySelector("#edSecCl").onclick = closeModal;
+      box.querySelector("#edSecInsCh").onclick = () => {
+        const ch = prompt("Acorde a insertar (ej: Am, F, G/B):", S.editDraft?.key || "G");
+        if (!ch) return;
+        const pos = ta.selectionStart ?? ta.value.length;
+        const ins = `[${ch.trim()}]`;
+        ta.value = ta.value.slice(0, pos) + ins + ta.value.slice(pos);
+        autoResizeTextarea(ta);
+        ta.focus();
+      };
+      box.querySelector("#edSecOk").onclick = () => {
+        pushEditUndo();
+        sec.text = ta.value;
+        closeModal();
+        renderSongViewer();
+      };
+      setTimeout(() => ta.focus(), 80);
+    });
+  }
+
+  function openEditDetailsModal(fromSave = false) {
+    if (!S.editDraft) return;
+    const d = S.editDraft;
+    const keyOpts = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B", "Am", "Bm", "Cm", "Dm", "Em", "F#m", "Gm"];
+    const curK = String(d.key || "G").trim();
+    if (!keyOpts.includes(curK)) keyOpts.unshift(curK);
+    openModal(`
+      <div class="os-sheet-head">
+        <button type="button" class="os-circle-btn" id="edDetCl">✕</button>
+        <strong>Detalles de la canción</strong>
+        <span></span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div>
+          <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Título <span style="color:#ef4444;">*</span></label>
+          <input type="text" class="os-input" id="edDetTitle" value="${esc(d.title || "")}" placeholder="Ej: Haz Llover">
+        </div>
+        <div>
+          <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Artista</label>
+          <input type="text" class="os-input" id="edDetArtist" value="${esc(d.artist || "")}" placeholder="Ej: En Espíritu y en Verdad">
+        </div>
+        <div class="os-row" style="gap:8px;">
+          <div style="flex:1;">
+            <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Tonalidad</label>
+            <select class="os-select" id="edDetKey">${keyOpts.map((k) => `<option value="${esc(k)}"${k === curK ? " selected" : ""}>${esc(formatChordDisplay(k))}</option>`).join("")}</select>
+          </div>
+          <div style="flex:1;">
+            <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">BPM</label>
+            <input type="number" class="os-input" id="edDetBpm" value="${Number(d.bpm) || 80}" min="30" max="260">
+          </div>
+          <div style="flex:1;">
+            <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Compás</label>
+            <select class="os-select" id="edDetMeter">
+              ${["4/4", "3/4", "6/8", "2/4"].map((m) => `<option value="${m}"${(d.meter || "4/4") === m ? " selected" : ""}>${m}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div>
+          <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:4px;">Categoría / Setlist</label>
+          <input type="text" class="os-input" id="edDetCat" value="${esc(d.setlist || "WORSHIP")}" placeholder="WORSHIP / ADORACIÓN / JÚBILO">
+        </div>
+        <button type="button" class="os-btn os-btn-primary" id="edDetOk" style="width:100%;height:46px;border-radius:14px;margin-top:4px;">✓ ${fromSave ? "Aplicar y guardar" : "Aplicar detalles"}</button>
+      </div>
+    `, (box) => {
+      box.querySelector("#edDetCl").onclick = closeModal;
+      box.querySelector("#edDetOk").onclick = () => {
+        const nt = box.querySelector("#edDetTitle").value.trim();
+        if (!nt) return toast("Poné el título de la canción", true);
+        pushEditUndo();
+        d.title = nt;
+        d.artist = box.querySelector("#edDetArtist").value.trim();
+        d.key = box.querySelector("#edDetKey").value;
+        d.bpm = Number(box.querySelector("#edDetBpm").value) || 80;
+        d.meter = box.querySelector("#edDetMeter").value || "4/4";
+        d.setlist = box.querySelector("#edDetCat").value.trim() || "WORSHIP";
+        closeModal();
+        renderSongViewer();
+        if (fromSave) saveInPlaceEditMode();
+      };
+      setTimeout(() => box.querySelector("#edDetTitle")?.focus(), 80);
+    });
+  }
+
+  function openEditAddSectionModal() {
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="asCl">✕</button><strong>Nueva sección</strong><span></span></div>
+      <div class="os-group">
+        ${SE_SEC_PRESETS.map((p) => `
+          <button type="button" class="os-row-item" data-asp="${esc(p.label)}">
+            <span class="os-row-left"><span class="se-ring-badge" style="--ring-c:${p.color};width:32px;height:32px;font-size:10.5px;">${p.code}</span><span>${esc(p.label)}</span></span>
+            <span>›</span>
+          </button>`).join("")}
+        <button type="button" class="os-row-item" id="asCustom">
+          <span class="os-row-left"><span class="se-ring-badge" style="--ring-c:var(--sec-v);width:32px;height:32px;font-size:12px;">＋</span><span>Otra sección personalizada...</span></span>
+          <span>›</span>
+        </button>
+      </div>
+    `, (box) => {
+      const addLabel = (lbl) => {
+        pushEditUndo();
+        const id = "sec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
+        S.editSections.push({ id, label: lbl, text: "" });
+        S.editStructure.push({ secId: id, mult: 1 });
+        closeModal();
+        renderSongViewer();
+        const sb = $("svScrollBody");
+        if (sb) setTimeout(() => { sb.scrollTop = sb.scrollHeight; }, 40);
+      };
+      box.querySelector("#asCl").onclick = closeModal;
+      box.querySelectorAll("[data-asp]").forEach((b) => b.onclick = () => addLabel(b.dataset.asp));
+      box.querySelector("#asCustom").onclick = () => {
+        const lbl = prompt("Nombre de la nueva sección (ej: Verso 3, Tag, Solo):", "Verso 1");
+        if (lbl && lbl.trim()) addLabel(lbl.trim());
+      };
+    });
+  }
+
+  function openEditStructureModal() {
+    const drawStruct = (box) => {
+      const byId = new Map(S.editSections.map((x) => [x.id, x]));
+      box.querySelector("#edStList").innerHTML = S.editStructure.map((st, idx) => {
+        const sec = byId.get(st.secId);
+        if (!sec) return "";
+        const meta = sectionStyle(sec.label);
+        return `
+          <div class="se-struct-row">
+            <div class="os-row" style="gap:10px;min-width:0;flex:1;">
+              <div class="os-row" style="gap:2px;flex-direction:column;">
+                <button type="button" data-stmv="-1" data-sti="${idx}" style="border:none;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;padding:0 4px;">▲</button>
+                <button type="button" data-stmv="1" data-sti="${idx}" style="border:none;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;padding:0 4px;">▼</button>
+              </div>
+              <span class="se-ring-badge" style="--ring-c:${meta.color};">${esc(meta.code)}</span>
+              <strong style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(sec.label)}</strong>
+            </div>
+            <div class="os-row" style="gap:6px;flex-shrink:0;">
+              <div class="se-mult-pill">
+                <button type="button" data-stmul="-1" data-sti="${idx}">−</button>
+                <strong style="font-family:var(--mono);font-size:12.5px;min-width:22px;text-align:center;">×${st.mult}</strong>
+                <button type="button" data-stmul="1" data-sti="${idx}">+</button>
+              </div>
+              <button type="button" data-stdel="${idx}" style="border:none;background:transparent;color:var(--muted);font-size:14px;cursor:pointer;padding:4px;">✕</button>
+            </div>
+          </div>`;
+      }).join("") || `<div class="os-row-item os-muted">Sin secciones</div>`;
+
+      box.querySelectorAll("[data-stmv]").forEach((b) => b.onclick = () => {
+        const i = Number(b.dataset.sti), j = i + Number(b.dataset.stmv);
+        if (j < 0 || j >= S.editStructure.length) return;
+        pushEditUndo();
+        const tmp = S.editStructure[i]; S.editStructure[i] = S.editStructure[j]; S.editStructure[j] = tmp;
+        haptic(); drawStruct(box); renderSongViewer();
+      });
+      box.querySelectorAll("[data-stmul]").forEach((b) => b.onclick = () => {
+        const st = S.editStructure[Number(b.dataset.sti)]; if (!st) return;
+        pushEditUndo();
+        st.mult = Math.max(1, Math.min(8, (st.mult || 1) + Number(b.dataset.stmul)));
+        haptic(); drawStruct(box); renderSongViewer();
+      });
+      box.querySelectorAll("[data-stdel]").forEach((b) => b.onclick = () => {
+        pushEditUndo();
+        S.editStructure.splice(Number(b.dataset.stdel), 1);
+        haptic(); drawStruct(box); renderSongViewer();
+      });
+    };
+
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="edStCl">✕</button><strong>Orden de secciones</strong><span></span></div>
+      <div class="os-group" id="edStList" style="max-height:54dvh;overflow-y:auto;"></div>
+      <button type="button" class="os-btn" id="edStAdd" style="width:100%;height:42px;border-style:dashed;">＋ Repetir una sección</button>
+    `, (box) => {
+      box.querySelector("#edStCl").onclick = closeModal;
+      drawStruct(box);
+      box.querySelector("#edStAdd").onclick = () => {
+        if (!S.editSections.length) { closeModal(); return openEditAddSectionModal(); }
+        openModal(`
+          <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="astCl">✕</button><strong>Repetir sección</strong><span></span></div>
+          <div class="os-group">
+            ${S.editSections.map((sec) => {
+              const meta = sectionStyle(sec.label);
+              return `<button type="button" class="os-row-item" data-asts="${esc(sec.id)}"><span class="os-row-left"><span class="se-ring-badge" style="--ring-c:${meta.color};width:32px;height:32px;font-size:10.5px;">${meta.code}</span><span>${esc(sec.label)}</span></span><span>＋</span></button>`;
+            }).join("")}
+          </div>
+        `, (b2) => {
+          b2.querySelector("#astCl").onclick = closeModal;
+          b2.querySelectorAll("[data-asts]").forEach((btn) => btn.onclick = () => {
+            pushEditUndo();
+            S.editStructure.push({ secId: btn.dataset.asts, mult: 1 });
+            closeModal();
+            renderSongViewer();
+          });
+        });
+      };
+    });
+  }
+
+  function openEditRawBodyModal() {
+    if (!S.editMode) return;
+    const raw = buildBodyFromEditDraft();
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="edRawCl">✕</button><strong>Editar letra y acordes</strong><span></span></div>
+      <textarea class="se-sec-textarea" id="edRawTa" rows="12" placeholder="[Intro]&#10;C   F&#10;&#10;[Estrofa 1]&#10;...">${esc(raw)}</textarea>
+      <button type="button" class="os-btn os-btn-primary" id="edRawOk" style="width:100%;height:46px;border-radius:14px;">✓ Aplicar cambios</button>
+    `, (box) => {
+      const ta = box.querySelector("#edRawTa");
+      box.querySelector("#edRawCl").onclick = closeModal;
+      box.querySelector("#edRawOk").onclick = () => {
+        pushEditUndo();
+        const parsed = splitBodyIntoSections(decodeHtmlEntities(ta.value || ""));
+        S.editSections = parsed.map((sec, idx) => ({
+          id: "sec_" + idx + "_" + Date.now(),
+          label: sec.label || `Estrofa ${idx + 1}`,
+          text: (sec.lines || []).join("\n"),
+        }));
+        S.editStructure = S.editSections.map((sec, idx) => ({
+          secId: sec.id,
+          mult: parsed[idx]?.mult ? Number(String(parsed[idx].mult).replace(/[^0-9]/g, "")) || 1 : 1,
+        }));
+        closeModal();
+        renderSongViewer();
+      };
+    });
+  }
+
+  /* ==================== INTERACTIVE CHORD PICKER SHEET (IN-PLACE EDITING) ==================== */
+  const CP_ROOTS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+  const CP_QUALS = [
+    { id: "", label: "Mayor" },
+    { id: "m", label: "m" },
+    { id: "7", label: "7" },
+    { id: "maj7", label: "maj7" },
+    { id: "m7", label: "m7" },
+    { id: "sus4", label: "sus4" },
+    { id: "sus2", label: "sus2" },
+    { id: "add9", label: "add9" },
+    { id: "9", label: "9" },
+    { id: "6", label: "6" },
+    { id: "dim", label: "dim" },
+    { id: "aug", label: "aug" },
+    { id: "5", label: "5" },
+    { id: "m7b5", label: "m7b5" },
+    { id: "add4", label: "add4" },
+  ];
+
+  function openChordPickerModal(secId, chIdx, currentChord) {
+    if (!SE) return;
+    const isInsert = chIdx < 0;
+    const p = SE.parseChord(currentChord);
+    const rootNote = p ? (CP_ROOTS.find((r) => SE.parseChord(r)?.rootPc === p.rootPc) || p.root) : "C";
+    S.cpDraft = {
+      secId,
+      chIdx,
+      isInsert,
+      origChord: currentChord,
+      root: p ? p.root : rootNote,
+      qual: p ? p.suffix : "",
+      bass: p ? p.bass : "",
+      manual: "",
+    };
+    $("cpTitle").textContent = isInsert ? "Insertar acorde" : "Cambiar acorde";
+    $("cpOrigBadge").textContent = isInsert ? "Nuevo" : formatChordDisplay(currentChord);
+    $("cpBtnDelete").classList.toggle("hidden", isInsert);
+    $("cpManualInput").value = "";
+    renderChordPickerUi();
+    openElAnim($("shChordPicker"));
+  }
+
+  function normalizeManualChord(raw) {
+    let s = String(raw || "").trim();
+    if (!s) return "";
+    const map = [
+      [/^Sol/i, "G"], [/^Do/i, "C"], [/^Re/i, "D"], [/^Mi/i, "E"], [/^Fa/i, "F"], [/^La/i, "A"], [/^Si/i, "B"],
+    ];
+    for (const [re, rep] of map) s = s.replace(re, rep);
+    s = s.replace(/\/(Sol|Do|Re|Mi|Fa|La|Si)/gi, (_, n) => {
+      const k = n.toLowerCase();
+      return "/" + ({ do: "C", re: "D", mi: "E", fa: "F", sol: "G", la: "A", si: "B" }[k] || n);
+    });
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  function currentPickedChord() {
+    const d = S.cpDraft;
+    if (!d) return "C";
+    if (d.manual && d.manual.trim()) return normalizeManualChord(d.manual);
+    return `${d.root}${d.qual}${d.bass ? "/" + d.bass : ""}`;
+  }
+
+  function renderChordPickerUi() {
+    const d = S.cpDraft;
+    if (!d || !SE) return;
+    const curCh = currentPickedChord();
+    $("cpPreviewBadge").textContent = formatChordDisplay(curCh);
+
+    const curRootPc = SE.parseChord(d.root)?.rootPc ?? -1;
+    $("cpRootGrid").innerHTML = CP_ROOTS.map((r) => {
+      const rpc = SE.parseChord(r)?.rootPc ?? -2;
+      const isAct = !d.manual && rpc === curRootPc;
+      return `<button type="button" class="${isAct ? "active" : ""}" data-cproot="${r}">${esc(formatChordDisplay(r))}</button>`;
+    }).join("");
+    $("cpRootGrid").querySelectorAll("[data-cproot]").forEach((b) => b.onclick = () => {
+      haptic();
+      d.root = b.dataset.cproot;
+      d.manual = "";
+      $("cpManualInput").value = "";
+      renderChordPickerUi();
+      SE.playInstrumentChord(currentPickedChord(), prefs.defInst || "guitar", 0);
+    });
+
+    $("cpQualGrid").innerHTML = CP_QUALS.map((q) => {
+      const isAct = !d.manual && d.qual === q.id;
+      return `<button type="button" class="${isAct ? "active" : ""}" data-cpqual="${q.id}">${esc(q.label)}</button>`;
+    }).join("");
+    $("cpQualGrid").querySelectorAll("[data-cpqual]").forEach((b) => b.onclick = () => {
+      haptic();
+      d.qual = b.dataset.cpqual;
+      d.manual = "";
+      $("cpManualInput").value = "";
+      renderChordPickerUi();
+      SE.playInstrumentChord(currentPickedChord(), prefs.defInst || "guitar", 0);
+    });
+
+    const curBassPc = d.bass ? (SE.parseChord(d.bass)?.rootPc ?? -1) : -1;
+    $("cpBassGrid").innerHTML = [
+      `<button type="button" class="${!d.manual && !d.bass ? "active" : ""}" data-cpbass="">Natural</button>`,
+      ...CP_ROOTS.map((r) => {
+        const bpc = SE.parseChord(r)?.rootPc ?? -2;
+        return `<button type="button" class="${!d.manual && curBassPc === bpc ? "active" : ""}" data-cpbass="${r}">/${esc(formatChordDisplay(r))}</button>`;
+      }),
+    ].join("");
+    $("cpBassGrid").querySelectorAll("[data-cpbass]").forEach((b) => b.onclick = () => {
+      haptic();
+      d.bass = b.dataset.cpbass;
+      d.manual = "";
+      $("cpManualInput").value = "";
+      renderChordPickerUi();
+      SE.playInstrumentChord(currentPickedChord(), prefs.defInst || "guitar", 0);
+    });
+  }
+
+  $("cpManualInput")?.addEventListener("input", () => {
+    if (!S.cpDraft) return;
+    S.cpDraft.manual = $("cpManualInput").value.trim();
+    $("cpPreviewBadge").textContent = formatChordDisplay(currentPickedChord());
+  });
+  $("cpBtnClose")?.addEventListener("click", () => closeElAnim($("shChordPicker")));
+  $("shChordPicker")?.addEventListener("click", (e) => { if (e.target === $("shChordPicker")) closeElAnim($("shChordPicker")); });
+  $("cpBtnPlay")?.addEventListener("click", () => {
+    if (!SE) return;
+    haptic();
+    SE.playInstrumentChord(currentPickedChord(), prefs.defInst || "guitar", 0);
+  });
+  $("cpBtnDelete")?.addEventListener("click", () => {
+    const d = S.cpDraft;
+    if (!d || d.isInsert) return;
+    const sec = S.editSections.find((x) => x.id === d.secId);
+    if (!sec) return;
+    pushEditUndo();
+    sec.text = SE.replaceChordOccurrence(sec.text, d.chIdx, "");
+    closeElAnim($("shChordPicker"));
+    renderSongViewer();
+    toast("Acorde quitado");
+  });
+  $("cpBtnApply")?.addEventListener("click", () => {
+    const d = S.cpDraft;
+    if (!d) return;
+    const sec = S.editSections.find((x) => x.id === d.secId);
+    if (!sec) return;
+    const newCh = currentPickedChord();
+    if (!newCh || !SE.isChordToken(newCh)) {
+      return toast("Ingresá un acorde válido (ej: G, Am7, D/F#)", true);
+    }
+    pushEditUndo();
+    if (d.isInsert) {
+      const cur = (sec.text || "").replace(/\s+$/, "");
+      sec.text = cur ? `${cur} [${newCh}]` : `[${newCh}] `;
+    } else {
+      sec.text = SE.replaceChordOccurrence(sec.text, d.chIdx, newCh);
+    }
+    closeElAnim($("shChordPicker"));
+    renderSongViewer();
+    toast(d.isInsert ? `✓ Acorde ${formatChordDisplay(newCh)} agregado` : `✓ Acorde cambiado a ${formatChordDisplay(newCh)}`);
+  });
+
+  // Wire In-Place Edit Floating Bars & Bottom Dock
+  $("svEditCancelBtn")?.addEventListener("click", () => { haptic(); cancelInPlaceEditMode(); });
+  $("svEditSaveBtn")?.addEventListener("click", () => { haptic(); saveInPlaceEditMode(); });
+  $("svEditUndoBtn")?.addEventListener("click", () => {
+    if (!S.editUndoStack.length) return;
+    haptic();
+    const prev = S.editUndoStack.pop();
+    if (prev && S.editDraft) {
+      S.editDraft.key = prev.key;
+      S.editDraft.capo = prev.capo;
+      S.editDraft.title = prev.title;
+      S.editDraft.artist = prev.artist;
+      S.editDraft.bpm = prev.bpm;
+      S.editDraft.meter = prev.meter;
+      S.editDraft.setlist = prev.setlist;
+      S.capo = Number(prev.capo) || 0;
+      S.editSections = prev.sections;
+      S.editStructure = prev.structure;
+      renderSongViewer();
+    }
+  });
+  $("svEdDockKey")?.addEventListener("click", () => { haptic(); openKeySheet(true); });
+  $("svEdDockAddSec")?.addEventListener("click", () => { haptic(); openEditAddSectionModal(); });
+  $("svEdDockStruct")?.addEventListener("click", () => { haptic(); openEditStructureModal(); });
+  $("svEdDockDetails")?.addEventListener("click", () => { haptic(); openEditDetailsModal(false); });
+  $("svEdDockRaw")?.addEventListener("click", () => { haptic(); openEditRawBodyModal(); });
+  $("svHeaderMeta")?.addEventListener("click", (e) => {
+    if (!S.editMode || e.target.closest("button")) return;
+    haptic();
+    openEditDetailsModal(false);
+  });
 
   $("seTabs")?.querySelectorAll("[data-setab]").forEach((b) => b.onclick = () => { haptic(); setSongEditorTab(b.dataset.setab); });
   $("seBtnBack")?.addEventListener("click", () => closeElAnim($("ovSongEditor")));
@@ -7080,10 +7753,14 @@
       $("ovGp200Editor").classList.add("hidden");
       return true;
     }
-    for (const id of ["shModal", "shKey", "shPrefs", "shSync", "ovSongPreview", "ovSongEditor", "ovAttachments", "ovWebSearch", "ovSongViewer", "ovPads", "ovMvaveRig", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail"]) {
+    for (const id of ["shModal", "shChordPicker", "shKey", "shPrefs", "shSync", "ovSongPreview", "ovSongEditor", "ovAttachments", "ovWebSearch", "ovSongViewer", "ovPads", "ovMvaveRig", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {
         if (id === "ovSongViewer") {
+          if (S.editMode) {
+            cancelInPlaceEditMode();
+            return true;
+          }
           stopViewerTimers();
           S.annotOpen = false;
           $("svAnnotDock").classList.add("hidden");

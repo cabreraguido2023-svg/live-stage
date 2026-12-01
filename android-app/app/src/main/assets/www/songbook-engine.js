@@ -295,6 +295,83 @@ window.SongbookEngine = (() => {
       return tr;
     };
 
+    const renderWordGroupedPairs = (tokens, extraCls = "") => {
+      const groups = [];
+      for (const tok of tokens) {
+        if (groups.length && tok.joinPrev && groups[groups.length - 1][groups[groups.length - 1].length - 1].joinNext) {
+          groups[groups.length - 1].push(tok);
+        } else {
+          groups.push([tok]);
+        }
+      }
+      const pairHtml = (t) => {
+        const chHtml = t.chord
+          ? `<button type="button" class="sb-ch" data-chord="${escHtml(t.chord)}">${escHtml(t.chord)}</button>`
+          : `<span class="sb-ch-empty">&nbsp;</span>`;
+        const tx = t.text ? escHtml(t.text) : "&nbsp;";
+        return `<span class="sb-pair">${chHtml}<span class="sb-tx">${tx}</span></span>`;
+      };
+      const inner = groups.map((grp) => {
+        if (grp.length === 1) return pairHtml(grp[0]);
+        return `<span class="sb-wg">${grp.map(pairHtml).join("")}</span>`;
+      }).join("");
+      return `<div class="sb-pro-line${extraCls}${inChorus ? " in-chorus" : ""}">${inner}</div>`;
+    };
+
+    const pushSegmentedText = (tokens, text, firstChord) => {
+      if (!text) {
+        if (firstChord) tokens.push({ chord: registerChord(firstChord), text: "", joinPrev: false, joinNext: false });
+        return;
+      }
+      const chunks = text.match(/^\s+\S+\s*|\S+\s*|\s+/g) || [text];
+      chunks.forEach((chunk, idx) => {
+        const ch = idx === 0 && firstChord ? registerChord(firstChord) : "";
+        const startsWs = /^\s/.test(chunk);
+        const endsWs = /\s$/.test(chunk);
+        tokens.push({
+          chord: ch,
+          text: chunk,
+          joinPrev: idx === 0 && !startsWs,
+          joinNext: idx === chunks.length - 1 && !endsWs,
+        });
+      });
+    };
+
+    const renderWrappedChordLine = (rawLine) => {
+      const tokenRe = new RegExp(`(^|[\\s|(\\[-])(${CHORD_CORE})(?=$|[\\s|)\\],.;:!?*-])`, "g");
+      let lastIdx = 0;
+      let html = "";
+      let m;
+      while ((m = tokenRe.exec(rawLine)) !== null) {
+        const lead = m[1] || "";
+        const tok = m[2] || "";
+        const before = rawLine.slice(lastIdx, m.index) + lead;
+        const cleanBefore = before.replace(/\s+/g, " ").trim();
+        if (cleanBefore) html += `<span class="sb-chord-sep">${escHtml(cleanBefore)}</span>`;
+        if (isChordToken(tok)) {
+          const tr = registerChord(tok);
+          html += `<button type="button" class="sb-ch${chordsOnly ? " chord-chip" : " inline"}" data-chord="${escHtml(tr)}">${escHtml(tr)}</button>`;
+        } else {
+          html += `<span class="sb-chord-sep">${escHtml(tok)}</span>`;
+        }
+        lastIdx = m.index + m[0].length;
+      }
+      const tail = rawLine.slice(lastIdx).replace(/\s+/g, " ").trim();
+      if (tail) html += `<span class="sb-chord-sep">${escHtml(tail)}</span>`;
+      return `<div class="sb-chord-line chord-wrap${inChorus ? " in-chorus" : ""}">${html}</div>`;
+    };
+
+    const isLyricFollowerLine = (ln) => {
+      if (ln === undefined || ln === null) return false;
+      const t = ln.trim();
+      if (!t || isSectionLine(t) || isTabLine(ln)) return false;
+      if (/\[[A-G][#b]?[^\]]*\]/.test(t)) return false;
+      if (SEC_PREFIX_RE.test(t)) return false;
+      if (isChordOnlyLine(ln)) return false;
+      if ((t === "A" || t === "E") && t.length === 1) return false;
+      return true;
+    };
+
     const lines = normalizeLatinIfNeeded(String(rawBody || "").replace(/[\u00A0\u2000-\u200A\u202F]/g, " ").replace(/[\u200B-\u200D\uFEFF]/g, "")).split(/\r?\n/);
     const out = [];
     let inChorus = false;
@@ -339,37 +416,30 @@ window.SongbookEngine = (() => {
             const tr = registerChord(ch);
             return `<button type="button" class="sb-ch chord-chip" data-chord="${escHtml(tr)}">${escHtml(tr)}</button>`;
           }).join(" ");
-          if (btns) out.push(`<div class="sb-chord-line${inChorus ? " in-chorus" : ""}">${btns}</div>`);
+          if (btns) out.push(`<div class="sb-chord-line chord-wrap${inChorus ? " in-chorus" : ""}">${btns}</div>`);
           continue;
         }
-        // Build stacked chord-over-lyric segments (smartChord / ChordPro style)
+        // Build word-grouped stacked chord-over-lyric segments (smartChord / ChordPro style)
         const parts = line.split(/(\[[A-G][#b]?[^\]]*\])/g);
-        let segHtml = "";
+        const tokens = [];
         let pendingChord = "";
         for (const part of parts) {
           if (!part) continue;
           const cm = part.match(/^\[([A-G][#b]?[^\]]*)\]$/);
           if (cm && isChordToken(cm[1])) {
             if (pendingChord) {
-              const tr = registerChord(pendingChord);
-              segHtml += `<span class="sb-pair"><button type="button" class="sb-ch" data-chord="${escHtml(tr)}">${escHtml(tr)}</button><span class="sb-tx">&nbsp;</span></span>`;
+              pushSegmentedText(tokens, "", pendingChord);
             }
             pendingChord = cm[1];
           } else {
-            if (pendingChord) {
-              const tr = registerChord(pendingChord);
-              pendingChord = "";
-              segHtml += `<span class="sb-pair"><button type="button" class="sb-ch" data-chord="${escHtml(tr)}">${escHtml(tr)}</button><span class="sb-tx">${escHtml(part)}</span></span>`;
-            } else {
-              segHtml += `<span class="sb-pair"><span class="sb-ch-empty">&nbsp;</span><span class="sb-tx">${escHtml(part)}</span></span>`;
-            }
+            pushSegmentedText(tokens, part, pendingChord);
+            pendingChord = "";
           }
         }
         if (pendingChord) {
-          const tr = registerChord(pendingChord);
-          segHtml += `<span class="sb-pair"><button type="button" class="sb-ch" data-chord="${escHtml(tr)}">${escHtml(tr)}</button><span class="sb-tx">&nbsp;</span></span>`;
+          pushSegmentedText(tokens, "", pendingChord);
         }
-        out.push(`<div class="sb-pro-line${inChorus ? " in-chorus" : ""}">${segHtml}</div>`);
+        out.push(renderWordGroupedPairs(tokens));
         continue;
       }
 
@@ -385,15 +455,7 @@ window.SongbookEngine = (() => {
         const cls = isChorus ? " chorus" : (isBridge ? " bridge" : (isSolo ? " solo" : ""));
         out.push(`<div class="sb-sec${cls}"><span>${escHtml(label)}</span></div>`);
         if (showChords) {
-          const htmlPart = escHtml(chordPart).replace(
-            new RegExp(`(^|[\\s|(\\[-])(${CHORD_CORE})(?=$|[\\s|)\\],.;:!?*-])`, "g"),
-            (full, lead, tok) => {
-              if (!isChordToken(tok)) return full;
-              const tr = registerChord(tok);
-              return `${lead}<button type="button" class="sb-ch${chordsOnly ? " chord-chip" : " inline"}" data-chord="${escHtml(tr)}">${escHtml(tr)}</button>`;
-            }
-          );
-          out.push(`<div class="sb-chord-line${inChorus ? " in-chorus" : ""}">${htmlPart}</div>`);
+          out.push(renderWrappedChordLine(chordPart));
         }
         continue;
       }
@@ -408,30 +470,167 @@ window.SongbookEngine = (() => {
             const tr = registerChord(tok);
             return `<button type="button" class="sb-ch chord-chip" data-chord="${escHtml(tr)}">${escHtml(tr)}</button>`;
           }).join(" ");
-          if (btns) out.push(`<div class="sb-chord-line${inChorus ? " in-chorus" : ""}">${btns}</div>`);
+          if (btns) out.push(`<div class="sb-chord-line chord-wrap${inChorus ? " in-chorus" : ""}">${btns}</div>`);
           continue;
         }
-        // Replace each chord token preserving spacing alignment (supports G-D-Em-C & D(add4)!)
-        const htmlLine = escHtml(line).replace(
-          new RegExp(`(^|[\\s|(\\[-])(${CHORD_CORE})(?=$|[\\s|)\\],.;:!?*-])`, "g"),
-          (full, lead, tok) => {
-            if (!isChordToken(tok)) return full;
-            const tr = registerChord(tok);
-            return `${lead}<button type="button" class="sb-ch inline" data-chord="${escHtml(tr)}">${escHtml(tr)}</button>`;
+        // Pair chord line with lyric line underneath into word-grouped flex-wrap blocks so large fonts never clip horizontally!
+        const nextLine = i + 1 < lines.length ? lines[i + 1] : null;
+        if (isLyricFollowerLine(nextLine)) {
+          const chordMatches = [];
+          const tokenRe = new RegExp(`(^|[\\s|(\\[-])(${CHORD_CORE})(?=$|[\\s|)\\],.;:!?*-])`, "g");
+          let m;
+          while ((m = tokenRe.exec(line)) !== null) {
+            const tok = m[2];
+            if (isChordToken(tok)) {
+              chordMatches.push({ col: m.index + (m[1] || "").length, tok });
+            }
           }
-        );
-        out.push(`<div class="sb-chord-line${inChorus ? " in-chorus" : ""}">${htmlLine}</div>`);
+          if (chordMatches.length) {
+            const tokens = [];
+            let cursor = 0;
+            for (let k = 0; k < chordMatches.length; k++) {
+              const { col, tok } = chordMatches[k];
+              if (col > cursor) {
+                const preText = cursor < nextLine.length ? nextLine.slice(cursor, col) : "";
+                if (preText) pushSegmentedText(tokens, preText, "");
+                cursor = col;
+              }
+              const nextCol = k + 1 < chordMatches.length ? chordMatches[k + 1].col : Math.max(nextLine.length, col);
+              const segText = cursor < nextLine.length ? nextLine.slice(cursor, nextCol) : "";
+              pushSegmentedText(tokens, segText, tok);
+              cursor = nextCol;
+            }
+            if (cursor < nextLine.length) {
+              pushSegmentedText(tokens, nextLine.slice(cursor), "");
+            }
+            out.push(renderWordGroupedPairs(tokens, " mono-align"));
+            i++; // consumed lyric line underneath
+            continue;
+          }
+        }
+        out.push(renderWrappedChordLine(line));
         continue;
       }
 
       if (chordsOnly) continue;
-      // Regular lyric line (preserve spaces if preceded by a chord line so alignment matches CifraClub!)
-      const prevTrim = i > 0 ? lines[i - 1].trim() : "";
-      const prevWasChord = i > 0 && (isChordOnlyLine(lines[i - 1]) || prevTrim === "A" || prevTrim === "E");
-      out.push(`<div class="sb-lyric${prevWasChord && showChords ? " mono-align" : ""}${inChorus ? " in-chorus" : ""}">${escHtml(line)}</div>`);
+      out.push(`<div class="sb-lyric${inChorus ? " in-chorus" : ""}">${escHtml(line)}</div>`);
     }
 
     return { html: out.join(""), chords: uniqueChords, useFlats };
+  }
+
+  function _walkSongChords(rawBody, onChord) {
+    const norm = normalizeLatinIfNeeded(
+      String(rawBody || "").replace(/[\u00A0\u2000-\u200A\u202F]/g, " ").replace(/[\u200B-\u200D\uFEFF]/g, "")
+    );
+    const lines = norm.split(/\r?\n/);
+    const outLines = [];
+    let count = 0;
+
+    const replaceLineTokens = (ln) => {
+      const tokenRe = new RegExp(`(^|[\\s|(\\[-])(${CHORD_CORE})(?=$|[\\s|)\\],.;:!?*-])`, "g");
+      let res = "";
+      let last = 0;
+      let deltaSpace = 0;
+      let m;
+      while ((m = tokenRe.exec(ln)) !== null) {
+        const lead = m[1] || "";
+        const tok = m[2] || "";
+        const segStart = m.index + lead.length;
+        let between = ln.slice(last, segStart);
+        if (deltaSpace < 0 && /^[ ]+/.test(between)) {
+          const leadSp = between.match(/^[ ]+/)[0].length;
+          const trim = Math.min(Math.max(0, leadSp - 1), -deltaSpace);
+          between = between.slice(trim);
+          deltaSpace = 0;
+        } else if (deltaSpace > 0 && /^[ ]+/.test(between)) {
+          between = " ".repeat(deltaSpace) + between;
+          deltaSpace = 0;
+        } else {
+          deltaSpace = 0;
+        }
+        res += between;
+        if (isChordToken(tok)) {
+          const rep = onChord(tok, count++);
+          if (rep === "") {
+            res += " ".repeat(tok.length);
+            deltaSpace = 0;
+          } else {
+            res += rep;
+            deltaSpace = tok.length - rep.length;
+          }
+        } else {
+          res += tok;
+        }
+        last = m.index + m[0].length;
+      }
+      let tail = ln.slice(last);
+      if (deltaSpace < 0 && /^[ ]+/.test(tail)) {
+        const leadSp = tail.match(/^[ ]+/)[0].length;
+        const trim = Math.min(Math.max(0, leadSp - 1), -deltaSpace);
+        tail = tail.slice(trim);
+      }
+      res += tail;
+      return res;
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const trimmed = line.trim();
+      if (!trimmed || isSectionLine(trimmed) || isTabLine(line)) {
+        outLines.push(line);
+        continue;
+      }
+      // Pipe bar-chart line (|G |D/F# |Em7 |C2 |)
+      if (trimmed.startsWith("|") && trimmed.endsWith("|") && (trimmed.match(/\|/g) || []).length >= 3) {
+        const updated = line.replace(/[^|\s]+/g, (tok) => (isChordToken(tok) ? onChord(tok, count++) : tok));
+        outLines.push(updated);
+        continue;
+      }
+      // Inline ChordPro line: [Am]Hello [G]world
+      if (/\[[A-G][#b]?[^\]]*\]/.test(line)) {
+        const updated = line.replace(/\[([A-G][#b]?[^\]]*)\]/g, (full, ch) => {
+          if (!isChordToken(ch)) return full;
+          const rep = onChord(ch, count++);
+          return rep === "" ? "" : `[${rep}]`;
+        });
+        outLines.push(updated);
+        continue;
+      }
+      // Section label + chords on the same line (e.g. "Intro: D A Bm G")
+      const secPref = trimmed.match(SEC_PREFIX_RE);
+      if (secPref && (isChordOnlyLine(secPref[2]) || isChordToken(secPref[2].trim()))) {
+        const colonIdx = line.indexOf(":");
+        if (colonIdx >= 0) {
+          const head = line.slice(0, colonIdx + 1);
+          const rest = replaceLineTokens(line.slice(colonIdx + 1));
+          outLines.push(head + rest);
+          continue;
+        }
+      }
+      // 2-line chord-over-lyric or standalone chord line
+      const isStandaloneAE = (trimmed === "A" || trimmed === "E") && (i + 1 < lines.length) && lines[i + 1].trim().length > 2 && !isChordOnlyLine(lines[i + 1]) && !isSectionLine(lines[i + 1].trim());
+      if (isChordOnlyLine(line) || isStandaloneAE) {
+        const updated = replaceLineTokens(line);
+        if (updated.trim() === "" && trimmed !== "") {
+          continue; // drop now-empty chord line after deleting its last chord
+        }
+        outLines.push(updated.replace(/ +$/, ""));
+        continue;
+      }
+      outLines.push(line);
+    }
+    return outLines.join("\n");
+  }
+
+  function replaceChordOccurrence(rawBody, targetIdx, newChord) {
+    const cleanNew = String(newChord || "").trim();
+    return _walkSongChords(rawBody, (tok, idx) => (idx === targetIdx ? cleanNew : tok));
+  }
+
+  function transposeSongBody(rawBody, semitones, useFlats = false) {
+    if (!semitones) return String(rawBody || "");
+    return _walkSongChords(rawBody, (tok) => transposeChord(tok, semitones, useFlats));
   }
 
   function exportChordPro(song) {
@@ -2606,6 +2805,7 @@ window.SongbookEngine = (() => {
     getInstrumentChordVoicings, renderInstrumentChordSvg, playInstrumentChord, renderInstrumentScaleSvg, playInstrumentScale,
     getTuning, getScaleDef, parseStrumTokens, formatDuration, parseDuration,
     isChordToken, parseChord, transposeChord, simplifyChord, shouldUseFlats, suggestBestCapo,
+    replaceChordOccurrence, transposeSongBody,
     extractChordProMeta, detectKeyFromText, renderSongHtml, exportChordPro,
     getChordVoicings, searchChordVoicings, getChordTheory, renderChordSvg, strumChord, playMetronomeClick,
     analyzeSongScales, getScaleBoxRange, renderScaleFretboardSvg, playScaleAudio,

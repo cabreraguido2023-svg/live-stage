@@ -126,6 +126,10 @@ body.glass-mode .os-overlay {
     radial-gradient(circle at 85% 90%, color-mix(in srgb, var(--hero-a) 14%, transparent) 0%, transparent 45%),
     var(--bg);
 }
+body.glass-mode .os-ov-head {
+  background: transparent;
+  border-bottom-color: color-mix(in srgb, var(--border) 35%, transparent);
+}
 body.glass-mode .os-sheet {
   background: color-mix(in srgb, var(--s1) 80%, transparent);
   backdrop-filter: blur(26px) saturate(175%);
@@ -557,10 +561,72 @@ body.light-mode .os-pop-menu { background: #ffffff; border-color: rgba(15, 23, 4
 .os-sv-pillbar button.active { background: var(--accent); color: var(--accent-ink); }
 /* ==================== CLEAN LIVE STUDIO-INSPIRED SONG VIEWER ==================== */
 #ovSongViewer .os-ov-head {
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
-  padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: 9px;
+  position: absolute; top: 0; left: 0; right: 0; z-index: 103;
+  background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
+  border-bottom: none;
+  padding: max(10px, env(safe-area-inset-top)) 14px 8px;
+  pointer-events: none;
+}
+#ovSongViewer .os-ov-head .os-circle-btn,
+#ovSongViewer .os-ov-head .os-sv-pillbar,
+#ovSongViewer .os-ov-head .os-edit-badge,
+#ovSongViewer .os-ov-head .os-edit-save-fab {
+  pointer-events: auto;
+}
+#ovSongViewer .os-ov-head .os-circle-btn {
+  background: color-mix(in srgb, var(--s1) 80%, transparent);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+body.light-mode #ovSongViewer .os-ov-head .os-circle-btn {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+}
+#ovSongViewer .os-sv-pillbar {
+  background: color-mix(in srgb, var(--s1) 80%, transparent);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+body.light-mode #ovSongViewer .os-sv-pillbar {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+}
+.os-edit-badge {
+  padding: 5px 11px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, var(--s1));
+  border: 1px solid color-mix(in srgb, var(--accent) 44%, transparent);
+  color: var(--accent); font-family: var(--mono); font-size: 10.5px; font-weight: 800;
+  letter-spacing: 0.08em; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+}
+.os-edit-save-fab {
+  border-radius: 999px !important; padding: 8px 16px !important; min-height: 38px;
+  font-weight: 800; box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 34%, rgba(0,0,0,0.4));
+}
+.os-sec-edit-tools {
+  display: inline-flex; align-items: center; gap: 5px; margin-left: auto;
+}
+.os-sec-edit-btn {
+  border: 1px solid var(--border); background: color-mix(in srgb, var(--s1) 82%, transparent);
+  color: var(--fg); border-radius: 999px; padding: 4px 10px; min-height: 28px;
+  font-size: 11px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.os-sec-edit-btn:active { transform: scale(0.95); background: var(--s2); }
+.os-edit-empty-sec {
+  padding: 14px 12px; border-radius: 12px; border: 1px dashed var(--border);
+  color: var(--muted); font-size: 13px; text-align: center; cursor: pointer;
+  background: color-mix(in srgb, var(--s1) 45%, transparent);
+}
+#ovSongViewer.edit-mode .os-sheet-block .sb-ch,
+#ovSongViewer.edit-mode .os-bar-cell .sb-ch {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--chord-pill-color, var(--accent)) 28%, transparent);
+}
+#ovSongViewer .os-ov-head .os-circle-btn:disabled {
+  opacity: 0.35; pointer-events: none;
 }
 #svHeaderMeta {
   padding-bottom: 10px;
@@ -675,11 +741,17 @@ body.light-mode .os-sec-mult {
 /* PIXEL-PERFECT LIVE STUDIO CHORD-PILL & SONGBOOK RENDERING */
 .os-sheet-block {
   font-family: var(--mono); line-height: 1.56; white-space: pre-wrap; word-break: break-word;
-  overflow-x: auto;
+  overflow-x: hidden; max-width: 100%;
 }
 .os-sheet-block .sb-chord-line {
   color: var(--chord-fg); font-family: var(--mono); font-weight: 900;
-  line-height: 1.48; margin-top: 9px; margin-bottom: 2px; white-space: pre;
+  line-height: 1.48; margin-top: 9px; margin-bottom: 3px; white-space: pre-wrap;
+}
+.os-sheet-block .sb-chord-line.chord-wrap {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; white-space: normal;
+}
+.os-sheet-block .sb-chord-sep {
+  color: var(--muted); font-family: var(--mono); font-size: 0.9em; font-weight: 700;
 }
 .os-sheet-block .sb-ch,
 .os-bar-cell .sb-ch {
@@ -687,10 +759,18 @@ body.light-mode .os-sec-mult {
   display: inline-block; padding: 1px 7px; margin: 0 1px; border-radius: 7px;
   background: color-mix(in srgb, var(--chord-pill-color, var(--sb-root-color, #e14b5a)) 15%, var(--bg));
   border: 1px solid color-mix(in srgb, var(--chord-pill-color, var(--sb-root-color, #e14b5a)) 44%, transparent);
-  font-family: var(--mono); font-size: 0.94em; font-weight: 900;
+  font-family: var(--mono); font-size: var(--chord-font-size, 14px); font-weight: 900;
   color: color-mix(in srgb, var(--chord-pill-color, var(--sb-root-color, #f87171)) 82%, var(--fg));
   cursor: pointer; line-height: 1.28; letter-spacing: 0.01em;
   transition: transform 0.1s, background 0.12s, color 0.12s;
+}
+#shChordPicker .sb-ch {
+  appearance: none; -webkit-appearance: none;
+  display: inline-block; padding: 3px 10px; border-radius: 8px;
+  background: color-mix(in srgb, var(--chord-pill-color, var(--sb-root-color, #e14b5a)) 18%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--chord-pill-color, var(--sb-root-color, #e14b5a)) 48%, transparent);
+  font-family: var(--mono); font-size: 13.5px; font-weight: 900;
+  color: color-mix(in srgb, var(--chord-pill-color, var(--sb-root-color, #f87171)) 84%, var(--fg));
 }
 body.ch-style-solid .os-sheet-block .sb-ch,
 body.ch-style-solid .os-bar-cell .sb-ch {
@@ -719,10 +799,10 @@ body.ui-compact .os-song-card { padding: 9px 12px; }
 }
 .os-sheet-block .sb-lyric {
   color: var(--fg-soft); font-family: var(--font); font-weight: 500;
-  line-height: 1.52; margin-bottom: 5px;
+  line-height: 1.52; margin-bottom: 5px; white-space: pre-wrap; overflow-wrap: break-word;
 }
 .os-sheet-block .sb-lyric.mono-align {
-  font-family: var(--mono); white-space: pre; font-weight: 500;
+  font-family: var(--mono); white-space: pre-wrap; overflow-wrap: break-word; font-weight: 500;
   color: var(--fg); letter-spacing: 0; font-size: 0.95em;
 }
 .os-sheet-block .in-chorus {
@@ -731,19 +811,58 @@ body.ui-compact .os-song-card { padding: 9px 12px; }
   padding: 2px 10px 2px 12px; border-radius: 0 8px 8px 0;
 }
 .os-sheet-block .sb-pro-line {
-  display: flex; flex-wrap: wrap; align-items: flex-end; line-height: 1.38; margin: 5px 0 6px;
+  display: flex; flex-wrap: wrap; align-items: flex-end; row-gap: 6px;
+  line-height: 1.38; margin: 5px 0 7px; max-width: 100%;
+}
+.os-sheet-block .sb-wg {
+  display: inline-flex; flex-wrap: nowrap; align-items: flex-end; max-width: 100%;
 }
 .os-sheet-block .sb-pair {
-  display: inline-flex; flex-direction: column; align-items: flex-start; white-space: pre; gap: 2px;
+  display: inline-flex; flex-direction: column; align-items: flex-start;
+  gap: 2px; max-width: 100%;
 }
-.os-sheet-block .sb-ch-empty { height: 1.3em; display: inline-block; }
-.os-sheet-block .sb-tx { color: var(--fg); font-family: var(--font); font-weight: 500; }
+.os-sheet-block .sb-ch-empty {
+  font-size: var(--chord-font-size, 14px); line-height: 1.28;
+  padding: 1px 0; border: 1px solid transparent; height: calc(1.28em + 4px);
+  display: inline-block; pointer-events: none;
+}
+.os-sheet-block .sb-tx {
+  color: var(--fg); font-family: var(--font); font-weight: 500;
+  white-space: pre-wrap; overflow-wrap: break-word;
+}
+.os-sheet-block .sb-pro-line.mono-align .sb-tx {
+  font-family: var(--mono); font-size: 0.96em;
+}
 .os-sheet-block .sb-tab {
   font-family: var(--mono); font-size: 0.85em; color: var(--muted);
   background: var(--bg); padding: 8px 10px; border-radius: 9px; overflow-x: auto; white-space: pre;
 }
 .os-sheet-block .sb-blank { height: 10px; }
 .os-sheet-block .sb-sec, .os-sheet-block .sb-section { display: none; }
+
+/* CHORD PICKER SHEET (IN-PLACE SONG EDITING) */
+.os-cp-grid {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px;
+}
+.os-cp-grid button, .os-cp-quals button, .os-cp-bass button {
+  height: 36px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--s2); color: var(--fg); font-family: var(--mono);
+  font-size: 13px; font-weight: 800; cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.os-cp-quals {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;
+}
+.os-cp-quals button { font-size: 12px; height: 34px; }
+.os-cp-bass {
+  display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto;
+  padding-bottom: 4px; scrollbar-width: none;
+}
+.os-cp-bass::-webkit-scrollbar { display: none; }
+.os-cp-bass button { flex-shrink: 0; padding: 0 11px; height: 32px; font-size: 12px; }
+.os-cp-grid button.active, .os-cp-quals button.active, .os-cp-bass button.active {
+  background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
+}
 
 /* LIVE STUDIO STAGE BOTTOM DOCK INSIDE SONG VIEWER */
 .os-sv-dock {
@@ -772,7 +891,10 @@ body.light-mode .os-sv-dock {
   color: var(--accent);
 }
 .os-sv-dock button:active { transform: scale(0.94); }
-#ovSongViewer .os-ov-body { padding-bottom: calc(118px + env(safe-area-inset-bottom)); }
+#ovSongViewer .os-ov-body {
+  padding-top: calc(max(10px, env(safe-area-inset-top)) + 56px);
+  padding-bottom: calc(118px + env(safe-area-inset-bottom));
+}
 .os-chords-strip {
   display: flex; align-items: stretch; gap: 8px; overflow-x: auto;
   padding: 4px 0 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
