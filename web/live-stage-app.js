@@ -3318,6 +3318,27 @@
     });
   }
 
+  const _markedReadIds = new Set();
+  function msgCheckHtml(msg, isGroup) {
+    if (!msg) return "";
+    const myUid = CL?.getUser?.()?.uid || "local_me";
+    const isOpt = String(msg.id || "").startsWith("opt_");
+    const readBy = Array.isArray(msg.readBy) ? msg.readBy : [];
+    const isRead = readBy.some((u) => u && u !== myUid && u !== msg.authorUid) || (!isGroup && Number(msg.readAt) > 0);
+    if (isGroup) {
+      return isRead
+        ? ico("checkDbl", "width:14px;height:14px;color:#38bdf8;flex-shrink:0;")
+        : ico("checkDbl", "width:14px;height:14px;color:var(--muted);opacity:0.75;flex-shrink:0;");
+    }
+    if (isOpt || msg.delivered === false) {
+      return ico("check", "width:14px;height:14px;color:var(--muted);opacity:0.75;flex-shrink:0;");
+    }
+    if (isRead) {
+      return ico("checkDbl", "width:14px;height:14px;color:#38bdf8;flex-shrink:0;");
+    }
+    return ico("checkDbl", "width:14px;height:14px;color:var(--muted);opacity:0.75;flex-shrink:0;");
+  }
+
   function renderChatsUi() {
     const q = ($("osChatSearch").value || "").trim().toLowerCase();
     const myUList = CL.getUser()?.username || "";
@@ -3361,7 +3382,7 @@
             </div>
             <div class="wa-row-bot">
               <div class="wa-row-prev">
-                ${isLastMe ? ico("checkDbl", "width:14px;height:14px;color:var(--accent);flex-shrink:0;") : ""}
+                ${isLastMe ? msgCheckHtml(last, true) : ""}
                 <span>${esc(authorPre + previewBody)}</span>
               </div>
               ${pendCnt > 0
@@ -3389,7 +3410,7 @@
             </div>
             <div class="wa-row-bot">
               <div class="wa-row-prev">
-                ${isLastMe ? ico("checkDbl", "width:14px;height:14px;color:var(--accent);flex-shrink:0;") : ""}
+                ${isLastMe ? msgCheckHtml(last, false) : ""}
                 <span>${esc(previewBody)}</span>
               </div>
               <span class="wa-row-pill">Amigo</span>
@@ -3965,7 +3986,7 @@
             ${contentHtml}
             <div class="os-msg-meta">
               <span>${tm}</span>
-              ${isMe ? ico("checkDbl", "width:14px;height:14px;color:#38bdf8;") : ""}
+              ${isMe ? msgCheckHtml(n, !isDm) : ""}
             </div>
             ${hasReacts ? `<div class="wa-react-float">${activeReacts}</div>` : ""}
           </div>
@@ -4165,6 +4186,25 @@
     });
 
     if (!preserveScroll || wasAtBottom) wrap.scrollTop = wrap.scrollHeight;
+
+    // Mark unread messages from other users as read when viewing this chat
+    const unreadIds = notes
+      .filter((n) => {
+        if (!n || !n.id || String(n.id).startsWith("opt_") || _markedReadIds.has(n.id)) return false;
+        const fromMe = (n.authorUid && n.authorUid === myUid) || (n.author && n.author === myU);
+        if (fromMe) return false;
+        const rb = Array.isArray(n.readBy) ? n.readBy : [];
+        return !rb.includes(myUid);
+      })
+      .map((n) => n.id);
+    if (unreadIds.length) {
+      unreadIds.forEach((id) => _markedReadIds.add(id));
+      if (isDm && fr?.uid && typeof CL.markDirectMessagesRead === "function") {
+        CL.markDirectMessagesRead(fr.uid, unreadIds).catch(() => {});
+      } else if (!isDm && S.activeGroupId && typeof CL.markGroupNotesRead === "function") {
+        CL.markGroupNotesRead(S.activeGroupId, unreadIds).catch(() => {});
+      }
+    }
   }
 
   $("tcBtnBack").addEventListener("click", () => {

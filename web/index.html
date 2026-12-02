@@ -4229,7 +4229,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
   <div class="os-toast hidden" id="osToast"></div>
 
-  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="14c28e86d169";</script>
+  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="8e30f76798f7";</script>
   <script src="songbook.js" onerror="void 0"></script>
   <script>if(!window.SongbookEngine)document.write('<scr'+'ipt src="songbook-engine.js"></scr'+'ipt>');</script>
   <script src="cloud-sync.js" onerror="void 0"></script>
@@ -7555,6 +7555,27 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     });
   }
 
+  const _markedReadIds = new Set();
+  function msgCheckHtml(msg, isGroup) {
+    if (!msg) return "";
+    const myUid = CL?.getUser?.()?.uid || "local_me";
+    const isOpt = String(msg.id || "").startsWith("opt_");
+    const readBy = Array.isArray(msg.readBy) ? msg.readBy : [];
+    const isRead = readBy.some((u) => u && u !== myUid && u !== msg.authorUid) || (!isGroup && Number(msg.readAt) > 0);
+    if (isGroup) {
+      return isRead
+        ? ico("checkDbl", "width:14px;height:14px;color:#38bdf8;flex-shrink:0;")
+        : ico("checkDbl", "width:14px;height:14px;color:var(--muted);opacity:0.75;flex-shrink:0;");
+    }
+    if (isOpt || msg.delivered === false) {
+      return ico("check", "width:14px;height:14px;color:var(--muted);opacity:0.75;flex-shrink:0;");
+    }
+    if (isRead) {
+      return ico("checkDbl", "width:14px;height:14px;color:#38bdf8;flex-shrink:0;");
+    }
+    return ico("checkDbl", "width:14px;height:14px;color:var(--muted);opacity:0.75;flex-shrink:0;");
+  }
+
   function renderChatsUi() {
     const q = ($("osChatSearch").value || "").trim().toLowerCase();
     const myUList = CL.getUser()?.username || "";
@@ -7598,7 +7619,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
             </div>
             <div class="wa-row-bot">
               <div class="wa-row-prev">
-                ${isLastMe ? ico("checkDbl", "width:14px;height:14px;color:var(--accent);flex-shrink:0;") : ""}
+                ${isLastMe ? msgCheckHtml(last, true) : ""}
                 <span>${esc(authorPre + previewBody)}</span>
               </div>
               ${pendCnt > 0
@@ -7626,7 +7647,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
             </div>
             <div class="wa-row-bot">
               <div class="wa-row-prev">
-                ${isLastMe ? ico("checkDbl", "width:14px;height:14px;color:var(--accent);flex-shrink:0;") : ""}
+                ${isLastMe ? msgCheckHtml(last, false) : ""}
                 <span>${esc(previewBody)}</span>
               </div>
               <span class="wa-row-pill">Amigo</span>
@@ -8202,7 +8223,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
             ${contentHtml}
             <div class="os-msg-meta">
               <span>${tm}</span>
-              ${isMe ? ico("checkDbl", "width:14px;height:14px;color:#38bdf8;") : ""}
+              ${isMe ? msgCheckHtml(n, !isDm) : ""}
             </div>
             ${hasReacts ? `<div class="wa-react-float">${activeReacts}</div>` : ""}
           </div>
@@ -8402,6 +8423,25 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     });
 
     if (!preserveScroll || wasAtBottom) wrap.scrollTop = wrap.scrollHeight;
+
+    // Mark unread messages from other users as read when viewing this chat
+    const unreadIds = notes
+      .filter((n) => {
+        if (!n || !n.id || String(n.id).startsWith("opt_") || _markedReadIds.has(n.id)) return false;
+        const fromMe = (n.authorUid && n.authorUid === myUid) || (n.author && n.author === myU);
+        if (fromMe) return false;
+        const rb = Array.isArray(n.readBy) ? n.readBy : [];
+        return !rb.includes(myUid);
+      })
+      .map((n) => n.id);
+    if (unreadIds.length) {
+      unreadIds.forEach((id) => _markedReadIds.add(id));
+      if (isDm && fr?.uid && typeof CL.markDirectMessagesRead === "function") {
+        CL.markDirectMessagesRead(fr.uid, unreadIds).catch(() => {});
+      } else if (!isDm && S.activeGroupId && typeof CL.markGroupNotesRead === "function") {
+        CL.markGroupNotesRead(S.activeGroupId, unreadIds).catch(() => {});
+      }
+    }
   }
 
   $("tcBtnBack").addEventListener("click", () => {
