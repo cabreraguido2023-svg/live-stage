@@ -3463,8 +3463,36 @@
         </div>
       </div>
     `).join("");
-    $("osFriendReqsList").querySelectorAll("[data-fok]").forEach((b) => b.onclick = async () => { await CL.respondFriendRequest(b.dataset.fok, true); toast("Amigo agregado"); refreshSocialAndChats(); });
-    $("osFriendReqsList").querySelectorAll("[data-fno]").forEach((b) => b.onclick = async () => { await CL.respondFriendRequest(b.dataset.fno, false); refreshSocialAndChats(); });
+    $("osFriendReqsList").querySelectorAll("[data-fok]").forEach((b) => b.onclick = async () => {
+      const reqId = b.dataset.fok;
+      const req = S.incomingReqs.find((x) => x.id === reqId);
+      // Optimistic UI: update immediately (0ms lag)
+      S.incomingReqs = S.incomingReqs.filter((x) => x.id !== reqId);
+      if (req && !S.friends.some((f) => f.uid === req.fromUid)) {
+        S.friends.unshift({
+          reqId: req.id,
+          uid: req.fromUid,
+          username: req.fromUsername,
+          displayName: req.fromName || req.fromUsername,
+          photoURL: req.fromPhoto || "",
+        });
+      }
+      haptic();
+      renderChatsUi();
+      toast("✓ Amigo agregado");
+      CL.respondFriendRequest(reqId, true)
+        .then(() => refreshSocialAndChats().catch(() => {}))
+        .catch((e) => { toast(e.message || "Error aceptando solicitud", true); refreshSocialAndChats().catch(() => {}); });
+    });
+    $("osFriendReqsList").querySelectorAll("[data-fno]").forEach((b) => b.onclick = async () => {
+      const reqId = b.dataset.fno;
+      S.incomingReqs = S.incomingReqs.filter((x) => x.id !== reqId);
+      haptic();
+      renderChatsUi();
+      CL.respondFriendRequest(reqId, false)
+        .then(() => refreshSocialAndChats().catch(() => {}))
+        .catch(() => refreshSocialAndChats().catch(() => {}));
+    });
 
     const frEl = $("osFriendsList");
     frEl.innerHTML = frs.length
@@ -3511,20 +3539,24 @@
               </div>
             `;
           }).join("") : `<div class="os-muted">No se encontraron músicos${q ? ` para "${esc(q)}"` : ""}.</div>`;
-          out.querySelectorAll("[data-addfr]").forEach((b) => b.onclick = async () => {
+          out.querySelectorAll("[data-addfr]").forEach((b) => b.onclick = () => {
             if (b.disabled) return;
             const u = users.find((x) => x.uid === b.dataset.addfr);
             if (!u) return;
-            b.disabled = true; b.textContent = "Enviando...";
-            try {
-              await CL.sendFriendRequest(u);
-              b.textContent = "✓ Enviada";
-              toast(`✓ Solicitud enviada a ${u.displayName || "@" + u.username}`);
-              refreshSocialAndChats().catch(() => {});
-            } catch (e) {
-              b.disabled = false; b.textContent = "＋ Agregar";
-              toast(e.message || "Error enviando solicitud", true);
+            // Optimistic UI: mark sent immediately
+            b.disabled = true; b.textContent = "✓ Enviada";
+            haptic();
+            if (!S.outgoingReqs.some((r) => r.toUid === u.uid)) {
+              S.outgoingReqs.unshift({ toUid: u.uid, toUsername: u.username, toName: u.displayName || u.username, status: "pending" });
             }
+            toast(`✓ Solicitud enviada a ${u.displayName || "@" + u.username}`);
+            CL.sendFriendRequest(u)
+              .then(() => refreshSocialAndChats().catch(() => {}))
+              .catch((e) => {
+                S.outgoingReqs = S.outgoingReqs.filter((r) => r.toUid !== u.uid);
+                b.disabled = false; b.textContent = "＋ Agregar";
+                toast(e.message || "Error enviando solicitud", true);
+              });
           });
         } catch (e) {
           if (seq !== _userSearchSeq) return;
@@ -4293,23 +4325,62 @@
   async function sendActiveChatPayload(payload) {
     const full = { ...payload, replyTo: S.replyDraft || null };
     clearReplyDraft();
-    try {
-      if (S.activeChatMode === "dm" && S.activeDmFriend) {
-        await CL.sendDirectMessage(S.activeDmFriend, full);
-        if (full.type === "song" && full.song) {
-          await CL.shareSongWithFriend(S.activeDmFriend, full.song, "").catch(() => {});
+    const u = CL?.getUser?.() || {};
+    const optId = "opt_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+    const optMsg = {
+      ...full,
+      id: optId,
+      authorUid: u.uid || "local_me",
+      author: u.username || "musico",
+      authorName: u.displayName || u.username || "Vos",
+      authorPhoto: u.photoData || u.photoURL || "",
+      reactions: {},
+      createdAt: Date.now(),
+    };
+
+    if (S.activeChatMode === "dm" && S.activeDmFriend) {
+      const fr = S.activeDmFriend;
+      // Optimistic render (0ms lag!)
+      S.dmMessages = [optMsg, ...(S.dmMessages || [])];
+      renderTeamChat(false, true);
+      try {
+        const saved = await CL.sendDirectMessage(fr, full);
+        if (saved && saved.id) {
+          const hit = (S.dmMessages || []).find((m) => m.id === optId);
+          if (hit) hit.id = saved.id;
         }
-        S.dmMessages = await CL.listDirectMessages(S.activeDmFriend.uid);
-        renderTeamChat();
-      } else if (S.activeGroupId) {
-        await CL.postGroupNote(S.activeGroupId, full);
         if (full.type === "song" && full.song) {
-          await CL.addSongToGroup(S.activeGroupId, full.song, "").catch(() => {});
+          CL.shareSongWithFriend(fr, full.song, "").catch(() => {});
         }
-        await refreshSocialAndChats();
+      } catch (e) {
+        S.dmMessages = (S.dmMessages || []).filter((m) => m.id !== optId);
+        renderTeamChat(true, true);
+        toast("No se pudo enviar: " + (e.message || "error"), true);
       }
-    } catch (e) {
-      toast("No se pudo enviar: " + (e.message || "error"), true);
+    } else if (S.activeGroupId) {
+      const gid = S.activeGroupId;
+      const g = S.groups.find((x) => x.id === gid);
+      // Optimistic render (0ms lag!)
+      if (g) {
+        g.notes = [optMsg, ...(Array.isArray(g.notes) ? g.notes : [])];
+        renderTeamChat(false, true);
+      }
+      try {
+        const saved = await CL.postGroupNote(gid, full);
+        if (g && saved && saved.id) {
+          const hit = (g.notes || []).find((m) => m.id === optId);
+          if (hit) hit.id = saved.id;
+        }
+        if (full.type === "song" && full.song) {
+          CL.addSongToGroup(gid, full.song, "").catch(() => {});
+        }
+      } catch (e) {
+        if (g) {
+          g.notes = (g.notes || []).filter((m) => m.id !== optId);
+          renderTeamChat(true, true);
+        }
+        toast("No se pudo enviar: " + (e.message || "error"), true);
+      }
     }
   }
 
