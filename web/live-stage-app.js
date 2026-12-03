@@ -7694,7 +7694,7 @@
   });
 
   /* ==================== CLOUD SYNC & RELIABLE ZERO-CACHE OTA ==================== */
-  const OTA_REPO = "cabreraguido2023-svg/live-stage";
+  const OTA_REPO = "livestage-labs/live-stage";
   const RAW_BASE = `https://raw.githubusercontent.com/${OTA_REPO}/main`;
   let pendingOtaApk = null;
 
