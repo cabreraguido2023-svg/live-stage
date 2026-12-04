@@ -2501,13 +2501,6 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
             </span>
             <button type="button" class="os-switch on" id="obSwDark"></button>
           </div>
-          <div class="os-row-item" style="cursor:default;">
-            <span class="os-row-left">
-              <svg class="os-ico" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
-              <span style="font-weight:700;">Estilo Glass atmosférico</span>
-            </span>
-            <button type="button" class="os-switch" id="obSwGlass"></button>
-          </div>
         </div>
         <div class="os-sec-lbl">Tema de color</div>
         <div class="os-swatches" id="obAccentGrid"></div>
@@ -4666,7 +4659,6 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     const cSz = Math.max(10, Math.min(26, Number(prefs.chordSize) || 14));
     document.documentElement.style.setProperty("--chord-font-size", `${cSz}px`);
     $("swDarkMode")?.classList.toggle("on", !!prefs.darkMode);
-    $("swGlassMode")?.classList.toggle("on", !!prefs.glassMode);
     $("swNotifs")?.classList.toggle("on", !!prefs.notifs);
     $("swUiCompact")?.classList.toggle("on", !!prefs.uiCompact);
     $("swGp200Rig")?.classList.toggle("on", !!prefs.gp200Enabled);
@@ -9585,7 +9577,6 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   });
 
   $("swDarkMode").addEventListener("click", () => { prefs.darkMode = !prefs.darkMode; applyPrefs(); });
-  $("swGlassMode")?.addEventListener("click", () => { prefs.glassMode = !prefs.glassMode; haptic(); applyPrefs(); toast(prefs.glassMode ? "✨ Estilo Glass atmosférico activado" : "Estilo Glass desactivado"); });
   $("swNotifs").addEventListener("click", () => { prefs.notifs = !prefs.notifs; applyPrefs(); });
   $("swUiCompact").addEventListener("click", () => { prefs.uiCompact = !prefs.uiCompact; applyPrefs(); });
   $("rowChordStyle").addEventListener("click", () => {
@@ -12140,7 +12131,6 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       $("obSwGp200").classList.toggle("on", !!prefs.gp200Enabled);
     } else if (s === 3) {
       $("obSwDark").classList.toggle("on", !!prefs.darkMode);
-      $("obSwGlass")?.classList.toggle("on", !!prefs.glassMode);
       $("obAccentGrid").innerHTML = ACCENTS.map((t) => `
         <button type="button" class="os-swatch ${prefs.accent === t.id ? "active" : ""}" data-obacc="${t.id}">
           <span class="os-swatch-dot" style="background:${t.dot};"></span>
@@ -12271,7 +12261,6 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   $("obSwMvave")?.addEventListener("click", () => { prefs.mvaveEnabled = !prefs.mvaveEnabled; applyPrefs(); haptic(); renderOnboardingStep(false); });
   $("obSwGp200")?.addEventListener("click", () => { prefs.gp200Enabled = !prefs.gp200Enabled; applyPrefs(); haptic(); renderOnboardingStep(false); });
   $("obSwDark")?.addEventListener("click", () => { prefs.darkMode = !prefs.darkMode; applyPrefs(); haptic(); renderOnboardingStep(false); });
-  $("obSwGlass")?.addEventListener("click", () => { prefs.glassMode = !prefs.glassMode; applyPrefs(); haptic(); renderOnboardingStep(false); });
   $("obChordStyleSeg")?.querySelectorAll("[data-obcs]").forEach((b) => b.onclick = () => {
     prefs.chordStyle = b.dataset.obcs; applyPrefs(); haptic(); renderOnboardingStep(false);
   });

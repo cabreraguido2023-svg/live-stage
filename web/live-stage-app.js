@@ -437,7 +437,6 @@
     const cSz = Math.max(10, Math.min(26, Number(prefs.chordSize) || 14));
     document.documentElement.style.setProperty("--chord-font-size", `${cSz}px`);
     $("swDarkMode")?.classList.toggle("on", !!prefs.darkMode);
-    $("swGlassMode")?.classList.toggle("on", !!prefs.glassMode);
     $("swNotifs")?.classList.toggle("on", !!prefs.notifs);
     $("swUiCompact")?.classList.toggle("on", !!prefs.uiCompact);
     $("swGp200Rig")?.classList.toggle("on", !!prefs.gp200Enabled);
@@ -5356,7 +5355,6 @@
   });
 
   $("swDarkMode").addEventListener("click", () => { prefs.darkMode = !prefs.darkMode; applyPrefs(); });
-  $("swGlassMode")?.addEventListener("click", () => { prefs.glassMode = !prefs.glassMode; haptic(); applyPrefs(); toast(prefs.glassMode ? "✨ Estilo Glass atmosférico activado" : "Estilo Glass desactivado"); });
   $("swNotifs").addEventListener("click", () => { prefs.notifs = !prefs.notifs; applyPrefs(); });
   $("swUiCompact").addEventListener("click", () => { prefs.uiCompact = !prefs.uiCompact; applyPrefs(); });
   $("rowChordStyle").addEventListener("click", () => {
@@ -7911,7 +7909,6 @@
       $("obSwGp200").classList.toggle("on", !!prefs.gp200Enabled);
     } else if (s === 3) {
       $("obSwDark").classList.toggle("on", !!prefs.darkMode);
-      $("obSwGlass")?.classList.toggle("on", !!prefs.glassMode);
       $("obAccentGrid").innerHTML = ACCENTS.map((t) => `
         <button type="button" class="os-swatch ${prefs.accent === t.id ? "active" : ""}" data-obacc="${t.id}">
           <span class="os-swatch-dot" style="background:${t.dot};"></span>
@@ -8042,7 +8039,6 @@
   $("obSwMvave")?.addEventListener("click", () => { prefs.mvaveEnabled = !prefs.mvaveEnabled; applyPrefs(); haptic(); renderOnboardingStep(false); });
   $("obSwGp200")?.addEventListener("click", () => { prefs.gp200Enabled = !prefs.gp200Enabled; applyPrefs(); haptic(); renderOnboardingStep(false); });
   $("obSwDark")?.addEventListener("click", () => { prefs.darkMode = !prefs.darkMode; applyPrefs(); haptic(); renderOnboardingStep(false); });
-  $("obSwGlass")?.addEventListener("click", () => { prefs.glassMode = !prefs.glassMode; applyPrefs(); haptic(); renderOnboardingStep(false); });
   $("obChordStyleSeg")?.querySelectorAll("[data-obcs]").forEach((b) => b.onclick = () => {
     prefs.chordStyle = b.dataset.obcs; applyPrefs(); haptic(); renderOnboardingStep(false);
   });

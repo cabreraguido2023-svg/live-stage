@@ -2501,13 +2501,6 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
             </span>
             <button type="button" class="os-switch on" id="obSwDark"></button>
           </div>
-          <div class="os-row-item" style="cursor:default;">
-            <span class="os-row-left">
-              <svg class="os-ico" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
-              <span style="font-weight:700;">Estilo Glass atmosférico</span>
-            </span>
-            <button type="button" class="os-switch" id="obSwGlass"></button>
-          </div>
         </div>
         <div class="os-sec-lbl">Tema de color</div>
         <div class="os-swatches" id="obAccentGrid"></div>
@@ -2885,13 +2878,6 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
               <span>Modo oscuro</span>
             </span>
             <button type="button" class="os-switch on" id="swDarkMode" aria-label="Modo oscuro"></button>
-          </div>
-          <div class="os-row-item" style="cursor:default;">
-            <span class="os-row-left">
-              <svg class="os-ico" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
-              <span>Estilo Glass y brillo atmosférico</span>
-            </span>
-            <button type="button" class="os-switch" id="swGlassMode" aria-label="Estilo Glass y brillo atmosférico"></button>
           </div>
           <button type="button" class="os-row-item" id="rowAccentTheme">
             <span class="os-row-left">
@@ -4229,7 +4215,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
   <div class="os-toast hidden" id="osToast"></div>
 
-  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="7fdd05ac78ef";</script>
+  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="d993fe70ce81";</script>
   <script src="songbook.js" onerror="void 0"></script>
   <script>if(!window.SongbookEngine)document.write('<scr'+'ipt src="songbook-engine.js"></scr'+'ipt>');</script>
   <script src="cloud-sync.js" onerror="void 0"></script>
@@ -4291,7 +4277,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
   const prefs = Object.assign({
     darkMode: true,
-    glassMode: false,
+    glassMode: true,
     accent: "onstage-blue",
     defInst: "guitar",
     notifs: true,
@@ -4662,7 +4648,8 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   /* ==================== THEME & PREFERENCES ==================== */
   function applyPrefs() {
     document.body.classList.toggle("light-mode", !prefs.darkMode);
-    document.body.classList.toggle("glass-mode", !!prefs.glassMode);
+    prefs.glassMode = true;
+    document.body.classList.add("glass-mode");
     document.body.dataset.accent = prefs.accent || "onstage-blue";
     document.body.classList.remove("ch-style-pill", "ch-style-solid", "ch-style-minimal");
     document.body.classList.add("ch-style-" + (prefs.chordStyle || "pill"));
@@ -4673,7 +4660,6 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     const cSz = Math.max(10, Math.min(26, Number(prefs.chordSize) || 14));
     document.documentElement.style.setProperty("--chord-font-size", `${cSz}px`);
     $("swDarkMode")?.classList.toggle("on", !!prefs.darkMode);
-    $("swGlassMode")?.classList.toggle("on", !!prefs.glassMode);
     $("swNotifs")?.classList.toggle("on", !!prefs.notifs);
     $("swUiCompact")?.classList.toggle("on", !!prefs.uiCompact);
     $("swGp200Rig")?.classList.toggle("on", !!prefs.gp200Enabled);
@@ -9592,7 +9578,6 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   });
 
   $("swDarkMode").addEventListener("click", () => { prefs.darkMode = !prefs.darkMode; applyPrefs(); });
-  $("swGlassMode")?.addEventListener("click", () => { prefs.glassMode = !prefs.glassMode; haptic(); applyPrefs(); toast(prefs.glassMode ? "✨ Estilo Glass atmosférico activado" : "Estilo Glass desactivado"); });
   $("swNotifs").addEventListener("click", () => { prefs.notifs = !prefs.notifs; applyPrefs(); });
   $("swUiCompact").addEventListener("click", () => { prefs.uiCompact = !prefs.uiCompact; applyPrefs(); });
   $("rowChordStyle").addEventListener("click", () => {
@@ -12147,7 +12132,6 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       $("obSwGp200").classList.toggle("on", !!prefs.gp200Enabled);
     } else if (s === 3) {
       $("obSwDark").classList.toggle("on", !!prefs.darkMode);
-      $("obSwGlass")?.classList.toggle("on", !!prefs.glassMode);
       $("obAccentGrid").innerHTML = ACCENTS.map((t) => `
         <button type="button" class="os-swatch ${prefs.accent === t.id ? "active" : ""}" data-obacc="${t.id}">
           <span class="os-swatch-dot" style="background:${t.dot};"></span>
@@ -12278,7 +12262,6 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   $("obSwMvave")?.addEventListener("click", () => { prefs.mvaveEnabled = !prefs.mvaveEnabled; applyPrefs(); haptic(); renderOnboardingStep(false); });
   $("obSwGp200")?.addEventListener("click", () => { prefs.gp200Enabled = !prefs.gp200Enabled; applyPrefs(); haptic(); renderOnboardingStep(false); });
   $("obSwDark")?.addEventListener("click", () => { prefs.darkMode = !prefs.darkMode; applyPrefs(); haptic(); renderOnboardingStep(false); });
-  $("obSwGlass")?.addEventListener("click", () => { prefs.glassMode = !prefs.glassMode; applyPrefs(); haptic(); renderOnboardingStep(false); });
   $("obChordStyleSeg")?.querySelectorAll("[data-obcs]").forEach((b) => b.onclick = () => {
     prefs.chordStyle = b.dataset.obcs; applyPrefs(); haptic(); renderOnboardingStep(false);
   });
