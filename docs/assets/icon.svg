@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="osIconBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4B7BFF"/>
+      <stop offset="55%" stop-color="#355BFF"/>
+      <stop offset="100%" stop-color="#223FD4"/>
+    </linearGradient>
+    <linearGradient id="osIconShine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#osIconBg)"/>
+  <rect x="2" y="2" width="124" height="62" rx="28" fill="url(#osIconShine)"/>
+  <!-- Clean OnStage-inspired geometric Stage + Music emblem -->
+  <rect x="26" y="47" width="10" height="34" rx="5" fill="#FFFFFF" opacity="0.82"/>
+  <rect x="44" y="31" width="11" height="66" rx="5.5" fill="#FFFFFF"/>
+  <rect x="63" y="39" width="11" height="50" rx="5.5" fill="#FFFFFF"/>
+  <path d="M84 36 C84 32.7 86.7 30 90 30 L94 30 C97.3 30 100 32.7 100 36 L100 76 C100 84.8 92.8 92 84 92 L84 92 C79.6 92 76 88.4 76 84 C76 79.6 79.6 76 84 76 L89 76 L89 36 Z" fill="#FFFFFF"/>
+  <circle cx="88" cy="84" r="9.5" fill="#FFFFFF"/>
+</svg>
