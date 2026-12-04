@@ -2886,13 +2886,6 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
             </span>
             <button type="button" class="os-switch on" id="swDarkMode" aria-label="Modo oscuro"></button>
           </div>
-          <div class="os-row-item" style="cursor:default;">
-            <span class="os-row-left">
-              <svg class="os-ico" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
-              <span>Estilo Glass y brillo atmosférico</span>
-            </span>
-            <button type="button" class="os-switch" id="swGlassMode" aria-label="Estilo Glass y brillo atmosférico"></button>
-          </div>
           <button type="button" class="os-row-item" id="rowAccentTheme">
             <span class="os-row-left">
               <svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="15" cy="10" r="1"/></svg>
@@ -4290,7 +4283,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
   const prefs = Object.assign({
     darkMode: true,
-    glassMode: false,
+    glassMode: true,
     accent: "onstage-blue",
     defInst: "guitar",
     notifs: true,
@@ -4661,7 +4654,8 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   /* ==================== THEME & PREFERENCES ==================== */
   function applyPrefs() {
     document.body.classList.toggle("light-mode", !prefs.darkMode);
-    document.body.classList.toggle("glass-mode", !!prefs.glassMode);
+    prefs.glassMode = true;
+    document.body.classList.add("glass-mode");
     document.body.dataset.accent = prefs.accent || "onstage-blue";
     document.body.classList.remove("ch-style-pill", "ch-style-solid", "ch-style-minimal");
     document.body.classList.add("ch-style-" + (prefs.chordStyle || "pill"));

@@ -54,7 +54,7 @@
 
   const prefs = Object.assign({
     darkMode: true,
-    glassMode: false,
+    glassMode: true,
     accent: "onstage-blue",
     defInst: "guitar",
     notifs: true,
@@ -425,7 +425,8 @@
   /* ==================== THEME & PREFERENCES ==================== */
   function applyPrefs() {
     document.body.classList.toggle("light-mode", !prefs.darkMode);
-    document.body.classList.toggle("glass-mode", !!prefs.glassMode);
+    prefs.glassMode = true;
+    document.body.classList.add("glass-mode");
     document.body.dataset.accent = prefs.accent || "onstage-blue";
     document.body.classList.remove("ch-style-pill", "ch-style-solid", "ch-style-minimal");
     document.body.classList.add("ch-style-" + (prefs.chordStyle || "pill"));
