@@ -4742,7 +4742,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
   <div class="os-toast hidden" id="osToast"></div>
 
-  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="8cd61eb2aca4";</script>
+  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="fda0e6c62a22";</script>
   <script src="songbook.js" onerror="void 0"></script>
   <script>if(!window.SongbookEngine)document.write('<scr'+'ipt src="songbook-engine.js"></scr'+'ipt>');</script>
   <script src="cloud-sync.js" onerror="void 0"></script>
@@ -10495,22 +10495,29 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     toast(prefs.gp200Enabled ? "Valeton GP-200 activada en Inicio" : "Valeton GP-200 oculta");
   });
 
-  /* ==================== OPTIONAL MODULE 2: WORSHIP AMBIENT PADS ENGINE (WEB AUDIO) ==================== */
+  /* ==================== OPTIONAL MODULE 2: STUDIO ORGANIC WORSHIP AMBIENT PADS ENGINE (WEB AUDIO) ==================== */
   const PAD_KEYS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
   const PAD_SEMI = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 };
   const PAD_VOICES = [
-    { id: "warm", name: "Warm Analog", type: "sawtooth", sub: "triangle", detune: 8, q: 1.2 },
-    { id: "shimmer", name: "Shimmer Cathedral", type: "sawtooth", sub: "sine", detune: 11, q: 2.0 },
-    { id: "choir", name: "Soft Choir", type: "triangle", sub: "sine", detune: 6, q: 3.2 },
-    { id: "drone", name: "Deep Sub Drone", type: "sine", sub: "triangle", detune: 4, q: 0.9 },
-    { id: "rhodes", name: "Crystalline Rhodes", type: "sine", sub: "triangle", detune: 7, q: 1.8 },
-    { id: "swell", name: "Atmospheric Swell", type: "sawtooth", sub: "sine", detune: 14, q: 2.6 },
+    { id: "warm",    name: "Warm Analog",       wave: "warmPad",          subWave: "velvetSub", detune: 5.5, toneMul: 1.0,  reverbWet: 0.56, chorusMix: 0.34, shimmerMul: 0.55, add9: 0.14, breath: 0.0,   formant: false, swellRate: 0.075 },
+    { id: "shimmer", name: "Shimmer Cathedral", wave: "cathedralStrings", subWave: "velvetSub", detune: 6.5, toneMul: 1.15, reverbWet: 0.78, chorusMix: 0.40, shimmerMul: 1.00, add9: 0.22, breath: 0.012, formant: false, swellRate: 0.065 },
+    { id: "choir",   name: "Soft Choir",        wave: "vocalChoir",       subWave: "sine",      detune: 5.0, toneMul: 1.05, reverbWet: 0.74, chorusMix: 0.36, shimmerMul: 0.65, add9: 0.16, breath: 0.022, formant: true,  swellRate: 0.085 },
+    { id: "drone",   name: "Deep Sub Drone",    wave: "velvetSub",        subWave: "sine",      detune: 3.2, toneMul: 0.68, reverbWet: 0.48, chorusMix: 0.22, shimmerMul: 0.30, add9: 0.08, breath: 0.0,   formant: false, swellRate: 0.055 },
+    { id: "rhodes",  name: "Crystalline Rhodes",wave: "rhodesBell",       subWave: "velvetSub", detune: 4.2, toneMul: 1.25, reverbWet: 0.68, chorusMix: 0.44, shimmerMul: 0.85, add9: 0.24, breath: 0.0,   formant: false, swellRate: 0.095 },
+    { id: "swell",   name: "Atmospheric Swell", wave: "cathedralStrings", subWave: "velvetSub", detune: 7.5, toneMul: 1.05, reverbWet: 0.82, chorusMix: 0.48, shimmerMul: 0.92, add9: 0.24, breath: 0.018, formant: false, swellRate: 0.135 },
   ];
   const PAD = {
     ctx: null,
+    inputBus: null,
+    reverbSend: null,
+    reverbWetGain: null,
+    chorusSend: null,
+    chorusWetGain: null,
+    filter1: null,
+    filter2: null,
     masterGain: null,
-    filter: null,
-    shimmerGain: null,
+    waves: null,
+    noiseBuf: null,
     playing: false,
     activeKey: "",
     voiceId: "shimmer",
@@ -10521,20 +10528,203 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     curLayer: null,
   };
 
+  function createOrganicPadWaves(ctx) {
+    // Band-limited harmonic PeriodicWaves: warm musical roll-offs with ZERO raw aliased sawtooth buzz
+    const build = (amps) => {
+      const real = new Float32Array(amps.length + 1);
+      const imag = new Float32Array(amps.length + 1);
+      for (let i = 0; i < amps.length; i++) imag[i + 1] = amps[i];
+      return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+    };
+    return {
+      // Juno/Prophet warm analog strings: lush fundamental + gentle decaying even/odd partials
+      warmPad: build([1.0, 0.56, 0.34, 0.20, 0.12, 0.075, 0.045, 0.025, 0.014, 0.008]),
+      // Silky bowed cathedral strings: rich octave & 5th overtones, smooth highs
+      cathedralStrings: build([1.0, 0.62, 0.40, 0.24, 0.15, 0.095, 0.055, 0.032, 0.018, 0.010, 0.005]),
+      // Ethereal vocal choir harmonic bed (fed through vowel formant filters)
+      vocalChoir: build([1.0, 0.72, 0.48, 0.28, 0.19, 0.11, 0.07, 0.04, 0.02]),
+      // Warm Fender Rhodes / celesta tine overtones (bell-like warmth without harshness)
+      rhodesBell: build([1.0, 0.32, 0.16, 0.09, 0.03, 0.015, 0.045, 0.018, 0.008]),
+      // Velvety warm sub foundation (mostly fundamental + soft 2nd & 3rd harmonics so it speaks on phone & PA)
+      velvetSub: build([1.0, 0.24, 0.08, 0.025]),
+    };
+  }
+
+  function createCathedralImpulse(ctx, seconds = 5.2) {
+    const sr = ctx.sampleRate;
+    const len = Math.floor(sr * seconds);
+    const buf = ctx.createBuffer(2, len, sr);
+    const preDelay = Math.floor(sr * 0.026);
+    for (let ch = 0; ch < 2; ch++) {
+      const out = buf.getChannelData(ch);
+      // 2-pole progressive air-absorption lowpass state so the tail grows warmer & silkier over time
+      let lp1 = 0;
+      let lp2 = 0;
+      let seed = ch === 0 ? 133791 : 982451;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return (seed / 4294967296) * 2 - 1;
+      };
+      for (let i = 0; i < len; i++) {
+        if (i < preDelay) { out[i] = 0; continue; }
+        const t = (i - preDelay) / (len - preDelay);
+        // Smooth velvet attack into long exponential cathedral tail
+        const env = Math.min(1, (i - preDelay) / (sr * 0.14)) * Math.pow(1 - t, 2.75);
+        // Progressive darkening of tail (high frequencies decay faster, eliminating metallic ring)
+        const alpha = 0.28 * (1 - t * 0.72) + 0.05;
+        const white = rand();
+        lp1 += alpha * (white - lp1);
+        lp2 += (alpha * 0.85) * (lp1 - lp2);
+        // Gentle early-reflection diffusion shimmer
+        const mod = 1 + 0.06 * Math.sin(i * 0.00023 + ch * 1.7);
+        out[i] = lp2 * env * mod * 1.45;
+      }
+    }
+    return buf;
+  }
+
+  function createPinkAirBuffer(ctx, seconds = 3.0) {
+    const sr = ctx.sampleRate;
+    const len = Math.floor(sr * seconds);
+    const buf = ctx.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + w * 0.0555179;
+        b1 = 0.99332 * b1 + w * 0.0750759;
+        b2 = 0.96900 * b2 + w * 0.1538520;
+        b3 = 0.86650 * b3 + w * 0.3104856;
+        b4 = 0.55000 * b4 + w * 0.5329522;
+        b5 = -0.7616 * b5 - w * 0.0168980;
+        d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.05;
+        b6 = w * 0.115926;
+      }
+    }
+    return buf;
+  }
+
+  function applyPadTone(now) {
+    if (!PAD.ctx || !PAD.filter1 || !PAD.filter2) return;
+    const vDef = PAD_VOICES.find((v) => v.id === PAD.voiceId) || PAD_VOICES[1];
+    const cutoff = Math.max(260, Math.min(7200, PAD.toneHz * (vDef.toneMul || 1.0)));
+    PAD.filter1.frequency.setTargetAtTime(cutoff, now, 0.12);
+    PAD.filter2.frequency.setTargetAtTime(Math.min(8200, cutoff * 1.38), now, 0.12);
+  }
+
   function ensurePadAudio() {
     if (!PAD.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      PAD.ctx = new AC();
-      PAD.filter = PAD.ctx.createBiquadFilter();
-      PAD.filter.type = "lowpass";
-      PAD.filter.frequency.value = PAD.toneHz;
-      PAD.filter.Q.value = 1.6;
+      const ctx = new AC();
+      PAD.ctx = ctx;
+      PAD.waves = createOrganicPadWaves(ctx);
+      PAD.noiseBuf = createPinkAirBuffer(ctx, 3.0);
 
-      PAD.masterGain = PAD.ctx.createGain();
-      PAD.masterGain.gain.value = PAD.vol * 0.32;
+      // Stereo input bus -> HPF (clean sub mud) -> Warm Body Shelf -> Cascaded 24dB/oct Smooth Lowpass
+      PAD.inputBus = ctx.createGain();
+      PAD.inputBus.gain.value = 1.0;
 
-      PAD.filter.connect(PAD.masterGain);
-      PAD.masterGain.connect(PAD.ctx.destination);
+      const hpf = ctx.createBiquadFilter();
+      hpf.type = "highpass";
+      hpf.frequency.value = 38;
+      hpf.Q.value = 0.7;
+
+      const warmShelf = ctx.createBiquadFilter();
+      warmShelf.type = "lowshelf";
+      warmShelf.frequency.value = 210;
+      warmShelf.gain.value = 2.4;
+
+      // Dual-stage smooth 24 dB/oct lowpass (musical Q=0.68 — never honky or nasal!)
+      PAD.filter1 = ctx.createBiquadFilter();
+      PAD.filter1.type = "lowpass";
+      PAD.filter1.frequency.value = PAD.toneHz;
+      PAD.filter1.Q.value = 0.68;
+
+      PAD.filter2 = ctx.createBiquadFilter();
+      PAD.filter2.type = "lowpass";
+      PAD.filter2.frequency.value = PAD.toneHz * 1.38;
+      PAD.filter2.Q.value = 0.65;
+
+      // Gentle Juno-style Stereo Ensemble Chorus (2 out-of-phase LFO modulated L/R short delays)
+      PAD.chorusSend = ctx.createGain();
+      PAD.chorusSend.gain.value = 0.36;
+      const chDelayL = ctx.createDelay(0.06);
+      const chDelayR = ctx.createDelay(0.06);
+      chDelayL.delayTime.value = 0.015;
+      chDelayR.delayTime.value = 0.022;
+      const chLfoL = ctx.createOscillator();
+      const chLfoR = ctx.createOscillator();
+      const chDepthL = ctx.createGain();
+      const chDepthR = ctx.createGain();
+      chLfoL.type = "sine"; chLfoL.frequency.value = 0.31;
+      chLfoR.type = "sine"; chLfoR.frequency.value = 0.43;
+      chDepthL.gain.value = 0.0032;
+      chDepthR.gain.value = 0.0036;
+      chLfoL.connect(chDepthL); chDepthL.connect(chDelayL.delayTime);
+      chLfoR.connect(chDepthR); chDepthR.connect(chDelayR.delayTime);
+      chLfoL.start(); chLfoR.start();
+
+      const chPanL = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      const chPanR = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      if (chPanL) chPanL.pan.value = -0.82;
+      if (chPanR) chPanR.pan.value = 0.82;
+      PAD.chorusWetGain = ctx.createGain();
+      PAD.chorusWetGain.gain.value = 0.42;
+
+      PAD.chorusSend.connect(chDelayL);
+      PAD.chorusSend.connect(chDelayR);
+      if (chPanL && chPanR) {
+        chDelayL.connect(chPanL); chPanL.connect(PAD.chorusWetGain);
+        chDelayR.connect(chPanR); chPanR.connect(PAD.chorusWetGain);
+      } else {
+        chDelayL.connect(PAD.chorusWetGain);
+        chDelayR.connect(PAD.chorusWetGain);
+      }
+
+      // True-Stereo 5.2s Algorithmic Cathedral Convolution Reverb
+      PAD.reverbSend = ctx.createGain();
+      PAD.reverbSend.gain.value = 0.92;
+      const revPreHp = ctx.createBiquadFilter();
+      revPreHp.type = "highpass";
+      revPreHp.frequency.value = 115; // Keep reverb airy, never muddy
+      const convolver = ctx.createConvolver();
+      convolver.buffer = createCathedralImpulse(ctx, 5.2);
+      PAD.reverbWetGain = ctx.createGain();
+      PAD.reverbWetGain.gain.value = 0.68;
+
+      PAD.reverbSend.connect(revPreHp);
+      revPreHp.connect(convolver);
+      convolver.connect(PAD.reverbWetGain);
+
+      // Gentle Studio Glue Compressor + Master Volume
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.knee.value = 18;
+      comp.ratio.value = 3.0;
+      comp.attack.value = 0.03;
+      comp.release.value = 0.35;
+
+      PAD.masterGain = ctx.createGain();
+      PAD.masterGain.gain.value = PAD.vol * 0.44;
+
+      const dryGain = ctx.createGain();
+      dryGain.gain.value = 0.62;
+
+      PAD.inputBus.connect(hpf);
+      hpf.connect(warmShelf);
+      warmShelf.connect(PAD.filter1);
+      PAD.filter1.connect(PAD.filter2);
+
+      PAD.filter2.connect(dryGain);
+      PAD.filter2.connect(PAD.chorusSend);
+      PAD.filter2.connect(PAD.reverbSend);
+
+      dryGain.connect(comp);
+      PAD.chorusWetGain.connect(comp);
+      PAD.reverbWetGain.connect(comp);
+      comp.connect(PAD.masterGain);
+      PAD.masterGain.connect(ctx.destination);
     }
     if (PAD.ctx.state === "suspended") PAD.ctx.resume().catch(() => {});
   }
@@ -10542,75 +10732,216 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   function stopPadLayer(layer, fadeSec) {
     if (!layer || !PAD.ctx) return;
     const now = PAD.ctx.currentTime;
+    const f = Math.max(0.25, fadeSec);
     try {
-      layer.gain.gain.cancelScheduledValues(now);
-      layer.gain.gain.setValueAtTime(layer.gain.gain.value, now);
-      layer.gain.gain.linearRampToValueAtTime(0.0001, now + Math.max(0.2, fadeSec));
+      [layer.gain, layer.shimGain, layer.airGain].forEach((gn) => {
+        if (!gn) return;
+        gn.gain.cancelScheduledValues(now);
+        gn.gain.setValueAtTime(Math.max(0.0001, gn.gain.value), now);
+        gn.gain.setTargetAtTime(0.0001, now, f * 0.32);
+      });
       setTimeout(() => {
-        layer.oscs.forEach((o) => { try { o.stop(); o.disconnect(); } catch (_) {} });
-        try { layer.lfo?.stop(); layer.gain.disconnect(); layer.shimGain.disconnect(); } catch (_) {}
-      }, Math.round((fadeSec + 0.35) * 1000));
+        layer.sources.forEach((s) => { try { s.stop(); s.disconnect(); } catch (_) {} });
+        layer.nodes.forEach((n) => { try { n.disconnect(); } catch (_) {} });
+      }, Math.round((f * 1.45 + 0.5) * 1000));
     } catch (_) {}
   }
 
   function startWorshipPad(keyName) {
     ensurePadAudio();
+    const ctx = PAD.ctx;
     const k = PAD_SEMI[keyName] !== undefined ? keyName : "G";
     const semi = PAD_SEMI[k];
-    const baseMidi = 48 + semi; // C3..B3 warm worship range
+    // Sweet spot worship register: keep bass between F2 (41) and E3 (52) so neither C nor B sounds too muddy or too thin!
+    const rootMidi = semi >= 7 ? (48 + semi - 12) : (48 + semi); // G2..F#3 centered right in warm baritone sweet spot
     const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
     const vDef = PAD_VOICES.find((v) => v.id === PAD.voiceId) || PAD_VOICES[1];
-    const now = PAD.ctx.currentTime;
-    const fade = PAD.fadeSec;
+    const now = ctx.currentTime;
+    const fade = Math.max(0.4, PAD.fadeSec);
 
     if (PAD.curLayer) stopPadLayer(PAD.curLayer, fade);
 
-    const layerGain = PAD.ctx.createGain();
+    // Update global reverb/chorus character smoothly for the selected voice
+    PAD.reverbWetGain.gain.setTargetAtTime(vDef.reverbWet, now, 0.25);
+    PAD.chorusWetGain.gain.setTargetAtTime(vDef.chorusMix, now, 0.25);
+    applyPadTone(now);
+
+    const sources = [];
+    const nodes = [];
+
+    // Layer master envelope (silky swell-in)
+    const layerGain = ctx.createGain();
     layerGain.gain.setValueAtTime(0.0001, now);
-    layerGain.gain.linearRampToValueAtTime(1.0, now + fade);
-    layerGain.connect(PAD.filter);
+    layerGain.gain.setTargetAtTime(1.0, now, fade * 0.36);
+    nodes.push(layerGain);
 
-    const shimGain = PAD.ctx.createGain();
-    shimGain.gain.setValueAtTime(PAD.shimmer * 0.28, now);
-    shimGain.connect(layerGain);
+    // Optional per-layer breathing filter (never stacks LFOs onto shared filter!)
+    const layerFilter = ctx.createBiquadFilter();
+    layerFilter.type = "lowpass";
+    layerFilter.frequency.setValueAtTime(vDef.id === "swell" ? 1650 : 2800, now);
+    layerFilter.Q.value = 0.65;
+    nodes.push(layerFilter);
 
-    PAD.filter.Q.setTargetAtTime(vDef.q, now, 0.15);
+    const breathLfo = ctx.createOscillator();
+    const breathDepth = ctx.createGain();
+    breathLfo.type = "sine";
+    breathLfo.frequency.value = vDef.swellRate;
+    breathDepth.gain.value = vDef.id === "swell" ? 680 : 260;
+    breathLfo.connect(breathDepth);
+    breathDepth.connect(layerFilter.frequency);
+    breathLfo.start(now);
+    sources.push(breathLfo);
+    nodes.push(breathDepth);
 
-    // Build lush worship harmonic stack: Sub (-12), Root (0), Fifth (+7), Octave (+12), Shimmer (+19, +24)
+    // Optional real parallel vocal formant filter bank for "Soft Choir" ("Ooh / Aah" cathedral choir)
+    let bedDest = layerFilter;
+    if (vDef.formant) {
+      const choirIn = ctx.createGain();
+      choirIn.gain.value = 1.0;
+      const choirDry = ctx.createGain();
+      choirDry.gain.value = 0.22; // Keep gentle fundamental anchor
+      choirIn.connect(choirDry);
+      choirDry.connect(layerFilter);
+      nodes.push(choirIn, choirDry);
+
+      // Vowel formants ("Ooh/Aah" warm angelic choir)
+      const formants = [
+        { freq: 365, Q: 4.5, g: 0.72, pan: -0.35 },
+        { freq: 810, Q: 5.2, g: 0.56, pan: 0.35 },
+        { freq: 2380, Q: 6.0, g: 0.22, pan: 0.0 },
+      ];
+      formants.forEach((fm) => {
+        const bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = fm.freq;
+        bp.Q.value = fm.Q;
+        const fg = ctx.createGain();
+        fg.gain.value = fm.g;
+        choirIn.connect(bp);
+        bp.connect(fg);
+        if (ctx.createStereoPanner) {
+          const p = ctx.createStereoPanner();
+          p.pan.value = fm.pan;
+          fg.connect(p);
+          p.connect(layerFilter);
+          nodes.push(p);
+        } else {
+          fg.connect(layerFilter);
+        }
+        nodes.push(bp, fg);
+      });
+      bedDest = choirIn;
+    }
+
+    layerFilter.connect(layerGain);
+    layerGain.connect(PAD.inputBus);
+
+    // Dedicated Shimmer / Air Halo bus (routes heavily into Cathedral Reverb for angelic glass tail!)
+    const shimGain = ctx.createGain();
+    shimGain.gain.setValueAtTime(0.0001, now);
+    shimGain.gain.setTargetAtTime(Math.max(0.0001, PAD.shimmer * 0.42 * vDef.shimmerMul), now, fade * 0.42);
+    const shimToMain = ctx.createGain();
+    shimToMain.gain.value = 0.32;
+    const shimToRev = ctx.createGain();
+    shimToRev.gain.value = 1.15; // Send ethereal shimmer straight into cathedral reverb!
+    shimGain.connect(shimToMain);
+    shimToMain.connect(layerGain);
+    shimGain.connect(shimToRev);
+    shimToRev.connect(PAD.reverbSend);
+    nodes.push(shimGain, shimToMain, shimToRev);
+
+    // Open, ultra-consonant worship voicing (works cleanly over I, ii, iii, IV, V, vi!):
+    // Pure Sub (-12), Stereo Warm Root (0), Stereo Perfect Fifth (+7, +2 cents just-intonation sweetening!),
+    // Warm Octave (+12), Subtle Emotional Add9 (+14), and Angelic Shimmer (+19, +24)
+    const d = vDef.detune;
+    const mainWave = vDef.wave;
+    const subWave = vDef.subWave;
     const tones = [
-      { m: baseMidi - 12, g: 0.42, det: 0, t: vDef.sub, dest: layerGain },
-      { m: baseMidi, g: 0.36, det: -vDef.detune, t: vDef.type, dest: layerGain },
-      { m: baseMidi, g: 0.36, det: vDef.detune, t: vDef.type, dest: layerGain },
-      { m: baseMidi + 7, g: 0.28, det: -vDef.detune * 0.7, t: vDef.type, dest: layerGain },
-      { m: baseMidi + 7, g: 0.28, det: vDef.detune * 0.7, t: vDef.sub, dest: layerGain },
-      { m: baseMidi + 12, g: 0.24, det: vDef.detune * 0.5, t: "sine", dest: layerGain },
-      { m: baseMidi + 19, g: 0.45, det: -6, t: "sine", dest: shimGain },
-      { m: baseMidi + 24, g: 0.55, det: 6, t: "triangle", dest: shimGain },
+      // Deep clean sub anchor (centered)
+      { m: rootMidi - 12, g: vDef.id === "drone" ? 0.44 : 0.30, det: 0,           pan:  0.00, w: subWave,  dest: layerFilter, lfoHz: 0.05 },
+      // Stereo warm root pair
+      { m: rootMidi,      g: 0.25, det: -d,          pan: -0.45, w: mainWave, dest: bedDest,     lfoHz: 0.07 },
+      { m: rootMidi,      g: 0.25, det:  d,          pan:  0.45, w: mainWave, dest: bedDest,     lfoHz: 0.083 },
+      // Stereo sweet perfect fifth (+1.95 cents toward pure 3:2 just-intonation ratio = zero harsh beating!)
+      { m: rootMidi + 7,  g: 0.19, det: 1.95 - d*0.7, pan: -0.58, w: mainWave, dest: bedDest,    lfoHz: 0.091 },
+      { m: rootMidi + 7,  g: 0.19, det: 1.95 + d*0.7, pan:  0.58, w: subWave,  dest: bedDest,    lfoHz: 0.064 },
+      // Warm octave singing voice
+      { m: rootMidi + 12, g: 0.17, det: -d*0.5,      pan: -0.28, w: mainWave, dest: bedDest,     lfoHz: 0.105 },
+      { m: rootMidi + 12, g: 0.15, det:  d*0.5,      pan:  0.28, w: "sine",   dest: bedDest,     lfoHz: 0.077 },
+      // Soft worship Add9 (+14 semitones = 2nd an octave up) — silky emotional depth, consonant on all diatonic chords
+      ...(vDef.add9 > 0 ? [
+        { m: rootMidi + 14, g: vDef.add9 * 0.62, det: 3.9 - d*0.4, pan: -0.68, w: "sine", dest: bedDest, lfoHz: 0.115 },
+        { m: rootMidi + 14, g: vDef.add9 * 0.55, det: 3.9 + d*0.4, pan:  0.68, w: "sine", dest: bedDest, lfoHz: 0.068 },
+      ] : []),
+      // Shimmer / Cathedral angelic high halo (pure sine & glassy bell overtones soaked in stereo reverb)
+      { m: rootMidi + 19, g: 0.34, det: 1.95 - 4.5,  pan: -0.72, w: "sine",       dest: shimGain, lfoHz: 0.12 },
+      { m: rootMidi + 19, g: 0.30, det: 1.95 + 4.5,  pan:  0.72, w: "rhodesBell", dest: shimGain, lfoHz: 0.09 },
+      { m: rootMidi + 24, g: 0.36, det: -5.0,        pan: -0.52, w: "sine",       dest: shimGain, lfoHz: 0.14 },
+      { m: rootMidi + 24, g: 0.32, det:  5.0,        pan:  0.52, w: "sine",       dest: shimGain, lfoHz: 0.08 },
     ];
-    const oscs = [];
+
     tones.forEach((tn) => {
-      const o = PAD.ctx.createOscillator();
-      const g = PAD.ctx.createGain();
-      o.type = tn.t;
+      const o = ctx.createOscillator();
+      if (tn.w === "sine") {
+        o.type = "sine";
+      } else if (PAD.waves && PAD.waves[tn.w]) {
+        o.setPeriodicWave(PAD.waves[tn.w]);
+      } else {
+        o.type = "triangle";
+      }
       o.frequency.setValueAtTime(midiToHz(tn.m), now);
       o.detune.setValueAtTime(tn.det, now);
-      g.gain.setValueAtTime(tn.g, now);
-      o.connect(g);
-      g.connect(tn.dest);
+
+      // Gentle independent amplitude breathing per harmonic voice (creates living acoustic motion)
+      const voiceGain = ctx.createGain();
+      voiceGain.gain.setValueAtTime(tn.g, now);
+
+      const ampLfo = ctx.createOscillator();
+      const ampDepth = ctx.createGain();
+      ampLfo.type = "sine";
+      ampLfo.frequency.value = tn.lfoHz;
+      ampDepth.gain.value = tn.g * (vDef.id === "swell" ? 0.34 : 0.18);
+      ampLfo.connect(ampDepth);
+      ampDepth.connect(voiceGain.gain);
+      ampLfo.start(now);
+
+      o.connect(voiceGain);
+      if (ctx.createStereoPanner) {
+        const pan = ctx.createStereoPanner();
+        pan.pan.setValueAtTime(tn.pan, now);
+        voiceGain.connect(pan);
+        pan.connect(tn.dest);
+        nodes.push(pan);
+      } else {
+        voiceGain.connect(tn.dest);
+      }
       o.start(now);
-      oscs.push(o);
+      sources.push(o, ampLfo);
+      nodes.push(voiceGain, ampDepth);
     });
 
-    // Subtle breathing filter LFO
-    const lfo = PAD.ctx.createOscillator();
-    const lfoGain = PAD.ctx.createGain();
-    lfo.frequency.value = vDef.id === "swell" ? 0.16 : 0.09;
-    lfoGain.gain.value = vDef.id === "swell" ? 340 : 120;
-    lfo.connect(lfoGain);
-    lfoGain.connect(PAD.filter.frequency);
-    lfo.start(now);
+    // Subtle acoustic air / breath texture (choir, shimmer & swell)
+    let airGain = null;
+    if (vDef.breath > 0 && PAD.noiseBuf) {
+      const air = ctx.createBufferSource();
+      air.buffer = PAD.noiseBuf;
+      air.loop = true;
+      const airBp = ctx.createBiquadFilter();
+      airBp.type = "bandpass";
+      airBp.frequency.value = vDef.formant ? 1950 : 2800;
+      airBp.Q.value = 0.9;
+      airGain = ctx.createGain();
+      airGain.gain.setValueAtTime(0.0001, now);
+      airGain.gain.setTargetAtTime(vDef.breath, now, fade * 0.36);
+      air.connect(airBp);
+      airBp.connect(airGain);
+      airGain.connect(PAD.reverbSend);
+      air.start(now);
+      sources.push(air);
+      nodes.push(airBp, airGain);
+    }
 
-    PAD.curLayer = { gain: layerGain, shimGain, oscs, lfo };
+    PAD.curLayer = { gain: layerGain, shimGain, airGain, shimmerMul: vDef.shimmerMul, sources, nodes };
     PAD.playing = true;
     PAD.activeKey = k;
     renderPadsUi();
@@ -10619,7 +10950,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
   function stopWorshipPad() {
     if (PAD.curLayer) {
-      stopPadLayer(PAD.curLayer, Math.min(2.0, PAD.fadeSec));
+      stopPadLayer(PAD.curLayer, Math.min(2.2, PAD.fadeSec));
       PAD.curLayer = null;
     }
     PAD.playing = false;
@@ -10630,10 +10961,10 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   function renderPadsUi() {
     const vDef = PAD_VOICES.find((v) => v.id === PAD.voiceId) || PAD_VOICES[1];
     $("padStatusTitle").textContent = PAD.playing ? `Pad en ${formatChordDisplay(PAD.activeKey)}` : "En silencio";
-    $("padStatusSub").textContent = PAD.playing ? `${vDef.name} · Sonando en segundo plano` : "Tocá una tonalidad para iniciar el pad con fade suave";
+    $("padStatusSub").textContent = PAD.playing ? `${vDef.name} · Estéreo orgánico en segundo plano` : "Tocá una tonalidad para iniciar el pad con fade suave";
     $("padBtnStopTop").classList.toggle("hidden", !PAD.playing);
     $("padPlayStopBtn").innerHTML = PAD.playing ? ico("stop") : `<svg class="os-ico" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
-    if ($("homePadsSub")) $("homePadsSub").textContent = PAD.playing ? `Sonando: ${formatChordDisplay(PAD.activeKey)} · ${vDef.name}` : "12 tonalidades · 6 atmósferas worship";
+    if ($("homePadsSub")) $("homePadsSub").textContent = PAD.playing ? `Sonando: ${formatChordDisplay(PAD.activeKey)} · ${vDef.name}` : "12 tonalidades · 6 atmósferas estéreo";
     if ($("homePadsBadge")) $("homePadsBadge").textContent = PAD.playing ? `ON · ${formatChordDisplay(PAD.activeKey)}` : "Abrir ›";
 
     const vRow = $("padVoiceRow");
@@ -10668,17 +10999,19 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   $("padVolSlider").addEventListener("input", (e) => {
     PAD.vol = Number(e.target.value) / 100;
     $("padVolVal").textContent = `${e.target.value}%`;
-    if (PAD.masterGain && PAD.ctx) PAD.masterGain.gain.setTargetAtTime(PAD.vol * 0.32, PAD.ctx.currentTime, 0.08);
+    if (PAD.masterGain && PAD.ctx) PAD.masterGain.gain.setTargetAtTime(PAD.vol * 0.44, PAD.ctx.currentTime, 0.08);
   });
   $("padToneSlider").addEventListener("input", (e) => {
     PAD.toneHz = Number(e.target.value);
     $("padToneVal").textContent = `${PAD.toneHz} Hz`;
-    if (PAD.filter && PAD.ctx) PAD.filter.frequency.setTargetAtTime(PAD.toneHz, PAD.ctx.currentTime, 0.08);
+    if (PAD.ctx) applyPadTone(PAD.ctx.currentTime);
   });
   $("padShimSlider").addEventListener("input", (e) => {
     PAD.shimmer = Number(e.target.value) / 100;
     $("padShimVal").textContent = `${e.target.value}%`;
-    if (PAD.curLayer?.shimGain && PAD.ctx) PAD.curLayer.shimGain.gain.setTargetAtTime(PAD.shimmer * 0.28, PAD.ctx.currentTime, 0.08);
+    if (PAD.curLayer?.shimGain && PAD.ctx) {
+      PAD.curLayer.shimGain.gain.setTargetAtTime(PAD.shimmer * 0.42 * (PAD.curLayer.shimmerMul || 1), PAD.ctx.currentTime, 0.08);
+    }
   });
   $("padFadeSlider").addEventListener("input", (e) => {
     PAD.fadeSec = Number(e.target.value) / 10;

@@ -1368,34 +1368,147 @@ window.SongbookEngine = (() => {
     return svg;
   }
 
-  /* ==================== WEBAUDIO ACOUSTIC STRUM / ARPEGGIO & METRONOME CLICK ==================== */
+  /* ==================== WEBAUDIO STUDIO ACOUSTIC ENGINE (GUITAR, PIANO, BASS, SCALES & METRONOME) ==================== */
   let _audioCtx = null;
+  let _studioBus = null;
+
   function getAudioCtx() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    if (!_audioCtx || _audioCtx.state === "closed") _audioCtx = new AC();
+    if (!_audioCtx || _audioCtx.state === "closed") {
+      _audioCtx = new AC();
+      _studioBus = null;
+    }
     if (_audioCtx.state !== "running") {
       try { _audioCtx.resume().catch(() => {}); } catch (_) {}
     }
     return _audioCtx;
   }
 
+  function ensureStudioBus() {
+    const ctx = getAudioCtx();
+    if (!ctx) return null;
+    if (_studioBus && _studioBus.ctx === ctx) return _studioBus;
+
+    const buildWave = (amps) => {
+      const real = new Float32Array(amps.length + 1);
+      const imag = new Float32Array(amps.length + 1);
+      for (let i = 0; i < amps.length; i++) imag[i + 1] = amps[i];
+      return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+    };
+
+    const waves = {
+      guitarSteel: buildWave([1.0, 0.72, 0.48, 0.30, 0.19, 0.12, 0.075, 0.045, 0.025, 0.012]),
+      pianoGrand:  buildWave([1.0, 0.58, 0.32, 0.22, 0.13, 0.08, 0.045, 0.022, 0.010]),
+      nylonPluck:  buildWave([1.0, 0.52, 0.26, 0.12, 0.05, 0.02]),
+      warmBass:    buildWave([1.0, 0.54, 0.24, 0.10, 0.04]),
+    };
+
+    // Short reusable noise burst buffer for acoustic pick/finger pluck & piano felt hammer thump
+    const sr = ctx.sampleRate;
+    const pluckBuf = ctx.createBuffer(1, Math.floor(sr * 0.045), sr);
+    const pd = pluckBuf.getChannelData(0);
+    for (let i = 0; i < pd.length; i++) {
+      pd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / pd.length, 2.2);
+    }
+
+    // Warm 1.7s stereo wooden studio room impulse response
+    const irLen = Math.floor(sr * 1.7);
+    const irBuf = ctx.createBuffer(2, irLen, sr);
+    const preDel = Math.floor(sr * 0.012);
+    for (let ch = 0; ch < 2; ch++) {
+      const out = irBuf.getChannelData(ch);
+      let lp = 0;
+      let seed = ch === 0 ? 48271 : 69621;
+      const rnd = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return (seed / 4294967296) * 2 - 1;
+      };
+      for (let i = 0; i < irLen; i++) {
+        if (i < preDel) { out[i] = 0; continue; }
+        const t = (i - preDel) / (irLen - preDel);
+        const env = Math.min(1, (i - preDel) / (sr * 0.025)) * Math.pow(1 - t, 3.1);
+        const alpha = 0.34 * (1 - t * 0.65) + 0.06;
+        lp += alpha * (rnd() - lp);
+        out[i] = lp * env * 1.25;
+      }
+    }
+
+    const dryBus = ctx.createGain();
+    dryBus.gain.value = 0.86;
+
+    const revSend = ctx.createGain();
+    revSend.gain.value = 0.34;
+    const revHp = ctx.createBiquadFilter();
+    revHp.type = "highpass";
+    revHp.frequency.value = 165;
+    const conv = ctx.createConvolver();
+    conv.buffer = irBuf;
+    const revWet = ctx.createGain();
+    revWet.gain.value = 0.58;
+
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14;
+    comp.knee.value = 16;
+    comp.ratio.value = 3.2;
+    comp.attack.value = 0.008;
+    comp.release.value = 0.22;
+
+    const master = ctx.createGain();
+    master.gain.value = 0.92;
+
+    dryBus.connect(comp);
+    revSend.connect(revHp);
+    revHp.connect(conv);
+    conv.connect(revWet);
+    revWet.connect(comp);
+    comp.connect(master);
+    master.connect(ctx.destination);
+
+    _studioBus = { ctx, dryBus, revSend, waves, pluckBuf };
+    return _studioBus;
+  }
+
   function playMetronomeClick(accent = false) {
     try {
-      const ctx = getAudioCtx();
-      if (!ctx) return;
+      const bus = ensureStudioBus();
+      if (!bus) return;
+      const ctx = bus.ctx;
       const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(accent ? 1320 : 880, now);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(accent ? 0.16 : 0.09, now + 0.004);
-      gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.055);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.06);
+
+      // Warm studio woodblock / rimshot click (organic wooden body + subtle stick tap)
+      const body = ctx.createOscillator();
+      const bodyGain = ctx.createGain();
+      body.type = "sine";
+      body.frequency.setValueAtTime(accent ? 1180 : 820, now);
+      body.frequency.exponentialRampToValueAtTime(accent ? 760 : 540, now + 0.024);
+
+      bodyGain.gain.setValueAtTime(0.0001, now);
+      bodyGain.gain.linearRampToValueAtTime(accent ? 0.22 : 0.14, now + 0.002);
+      bodyGain.gain.exponentialRampToValueAtTime(0.0006, now + 0.048);
+
+      body.connect(bodyGain);
+      bodyGain.connect(bus.dryBus);
+
+      // Subtle crisp wood transient
+      const tap = ctx.createBufferSource();
+      tap.buffer = bus.pluckBuf;
+      const tapBp = ctx.createBiquadFilter();
+      tapBp.type = "bandpass";
+      tapBp.frequency.value = accent ? 2600 : 1850;
+      tapBp.Q.value = 3.5;
+      const tapGain = ctx.createGain();
+      tapGain.gain.setValueAtTime(accent ? 0.16 : 0.10, now);
+      tapGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.018);
+
+      tap.connect(tapBp);
+      tapBp.connect(tapGain);
+      tapGain.connect(bus.dryBus);
+
+      body.start(now);
+      body.stop(now + 0.055);
+      tap.start(now);
+      tap.stop(now + 0.025);
     } catch (_) {}
   }
 
@@ -1404,50 +1517,22 @@ window.SongbookEngine = (() => {
     const v = opts.voicing || (voicingIdx && typeof voicingIdx === "object" && Array.isArray(voicingIdx.f) ? voicingIdx : (voicings[voicingIdx] || voicings[0]));
     if (!v) return;
     try {
-      const ctx = getAudioCtx();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      const stepDelay = opts.arpeggio ? 0.16 : 0.032;
+      const bus = ensureStudioBus();
+      if (!bus) return;
+      const stepDelay = opts.arpeggio ? 0.155 : 0.028;
       const midiBase = getTuning(opts.tuningId).midi;
       let delay = 0;
+      const activeCount = v.f.filter((fr) => fr >= 0).length || 1;
+      let idx = 0;
       v.f.forEach((fr, s) => {
         if (fr < 0) return;
         const midi = midiBase[s] + fr;
-        const freq = 440 * Math.pow(2, (midi - 69) / 12);
-        const t0 = now + delay;
+        const humanJitter = opts.arpeggio ? 0 : (Math.random() - 0.5) * 0.004;
+        const pan = activeCount > 1 ? (-0.28 + (idx / (activeCount - 1)) * 0.56) : 0;
+        const vel = opts.arpeggio ? 0.92 : (0.82 + (idx / Math.max(1, activeCount)) * 0.18);
+        playNoteMidi(midi, "guitar", Math.max(0, delay + humanJitter), opts.arpeggio ? 1.85 : 2.15, { pan, vel });
         delay += stepDelay;
-
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        const filt = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
-
-        osc1.type = "triangle";
-        osc2.type = "sawtooth";
-        osc1.frequency.setValueAtTime(freq, t0);
-        osc2.frequency.setValueAtTime(freq * 2.002, t0);
-
-        filt.type = "lowpass";
-        filt.frequency.setValueAtTime(Math.min(3600, freq * 6.5), t0);
-        filt.frequency.exponentialRampToValueAtTime(Math.max(380, freq * 1.4), t0 + 1.35);
-
-        gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.linearRampToValueAtTime(0.11, t0 + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0008, t0 + 1.55);
-
-        const g2 = ctx.createGain();
-        g2.gain.value = 0.22;
-
-        osc1.connect(filt);
-        osc2.connect(g2);
-        g2.connect(filt);
-        filt.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc1.start(t0);
-        osc2.start(t0);
-        osc1.stop(t0 + 1.6);
-        osc2.stop(t0 + 1.6);
+        idx++;
       });
     } catch (_) {}
   }
@@ -1813,30 +1898,17 @@ window.SongbookEngine = (() => {
     }
     const def = getScaleDef(scaleId);
     try {
-      const ctx = getAudioCtx();
-      if (!ctx) return;
-      const now = ctx.currentTime;
+      const bus = ensureStudioBus();
+      if (!bus) return;
       const baseMidi = 48 + rootPc; // C3..B3 comfortable guitar range
       const steps = [...def.ints, 12];
       steps.forEach((iv, i) => {
         const midi = baseMidi + iv;
-        const freq = 440 * Math.pow(2, (midi - 69) / 12);
-        const t0 = now + i * 0.21;
-        const osc = ctx.createOscillator();
-        const filt = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, t0);
-        filt.type = "lowpass";
-        filt.frequency.setValueAtTime(Math.min(3400, freq * 5), t0);
-        gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.linearRampToValueAtTime(i === 0 || i === steps.length - 1 ? 0.14 : 0.1, t0 + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.42);
-        osc.connect(filt);
-        filt.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t0);
-        osc.stop(t0 + 0.45);
+        const isRoot = i === 0 || i === steps.length - 1;
+        playNoteMidi(midi, "guitar", i * 0.21, isRoot ? 0.95 : 0.62, {
+          vel: isRoot ? 1.0 : 0.82,
+          pan: -0.2 + (i / Math.max(1, steps.length - 1)) * 0.4,
+        });
       });
     } catch (_) {}
   }
@@ -2288,33 +2360,8 @@ window.SongbookEngine = (() => {
   function playReferenceTone(freq) {
     if (!Number.isFinite(freq) || freq < 24) return;
     try {
-      const ctx = getAudioCtx();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      const osc1 = ctx.createOscillator();
-      const osc2 = ctx.createOscillator();
-      const filt = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-      osc1.type = "triangle";
-      osc2.type = "sine";
-      osc1.frequency.setValueAtTime(freq, now);
-      osc2.frequency.setValueAtTime(freq * 2, now);
-      filt.type = "lowpass";
-      filt.frequency.setValueAtTime(Math.min(3400, Math.max(480, freq * 5.5)), now);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + 2.1);
-      const g2 = ctx.createGain();
-      g2.gain.value = freq < 55 ? 0.55 : 0.24;
-      osc1.connect(filt);
-      osc2.connect(g2);
-      g2.connect(filt);
-      filt.connect(gain);
-      gain.connect(ctx.destination);
-      osc1.start(now);
-      osc2.start(now);
-      osc1.stop(now + 2.15);
-      osc2.stop(now + 2.15);
+      const midi = 69 + 12 * Math.log2(freq / 440);
+      playNoteMidi(midi, freq < 75 ? "bass" : "guitar", 0, 2.35, { vel: 0.95, pan: 0 });
     } catch (_) {}
   }
 
@@ -2433,47 +2480,152 @@ window.SongbookEngine = (() => {
     return { rootPc: p.rootPc, bassPc, pcs, intervals, useFlats: shouldUseFlats(p.root) };
   }
 
-  function playNoteMidi(midi, timbre = "piano", startDelay = 0, dur = 1.25) {
+  function playNoteMidi(midi, timbre = "piano", startDelay = 0, dur = 1.45, opts = {}) {
     try {
-      const ctx = getAudioCtx();
-      if (!ctx) return;
-      const now = ctx.currentTime + startDelay;
+      const bus = ensureStudioBus();
+      if (!bus) return;
+      const ctx = bus.ctx;
+      const now = ctx.currentTime + Math.max(0, startDelay);
       const freq = 440 * Math.pow(2, (midi - 69) / 12);
+      const vel = Math.max(0.25, Math.min(1.2, opts.vel != null ? opts.vel : 0.9));
+
       const osc1 = ctx.createOscillator();
       const osc2 = ctx.createOscillator();
       const filt = ctx.createBiquadFilter();
+      const bodyEq = ctx.createBiquadFilter();
       const gain = ctx.createGain();
-      if (timbre === "piano") {
-        osc1.type = "triangle"; osc1.frequency.setValueAtTime(freq, now);
-        osc2.type = "sine"; osc2.frequency.setValueAtTime(freq * 2, now);
-        filt.type = "lowpass"; filt.frequency.setValueAtTime(Math.min(5200, freq * 6), now);
-        filt.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 1.6), now + dur);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.18, now + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
-      } else if (timbre === "bass") {
-        osc1.type = "triangle"; osc1.frequency.setValueAtTime(freq, now);
-        osc2.type = "sine"; osc2.frequency.setValueAtTime(freq * 0.5, now);
-        filt.type = "lowpass"; filt.frequency.setValueAtTime(680, now);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.28, now + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      } else {
-        osc1.type = "triangle"; osc1.frequency.setValueAtTime(freq, now);
-        osc2.type = "sawtooth"; osc2.frequency.setValueAtTime(freq, now);
-        filt.type = "lowpass"; filt.frequency.setValueAtTime(timbre === "ukulele" ? 3600 : 2400, now);
-        filt.frequency.exponentialRampToValueAtTime(520, now + dur);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.14, now + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
-      }
       const g2 = ctx.createGain();
-      g2.gain.value = timbre === "piano" ? 0.28 : (timbre === "bass" ? 0.35 : 0.16);
+
+      let revSendAmt = 0.34;
+      let autoPan = Math.max(-0.55, Math.min(0.55, (midi - 60) * 0.022));
+
+      if (timbre === "piano") {
+        // Concert grand piano: unison slightly-detuned harmonic strings + warm felt hammer transient
+        osc1.setPeriodicWave(bus.waves.pianoGrand);
+        osc2.setPeriodicWave(bus.waves.pianoGrand);
+        osc1.frequency.setValueAtTime(freq, now);
+        osc2.frequency.setValueAtTime(freq, now);
+        osc1.detune.setValueAtTime(-1.1, now);
+        osc2.detune.setValueAtTime(1.2, now);
+        g2.gain.value = 0.72;
+
+        filt.type = "lowpass";
+        filt.Q.value = 0.72;
+        filt.frequency.setValueAtTime(Math.min(6400, freq * 8.5), now);
+        filt.frequency.exponentialRampToValueAtTime(Math.max(460, freq * 1.9), now + dur * 0.85);
+
+        bodyEq.type = "peaking";
+        bodyEq.frequency.value = 260;
+        bodyEq.Q.value = 1.1;
+        bodyEq.gain.value = 2.0;
+
+        // Dual-stage acoustic piano decay (initial hammer bloom -> warm ringing sustain)
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.19 * vel, now + 0.007);
+        gain.gain.exponentialRampToValueAtTime(0.095 * vel, now + Math.min(0.22, dur * 0.25));
+        gain.gain.exponentialRampToValueAtTime(0.0007, now + dur);
+
+        // Soft felt hammer thump
+        const ham = ctx.createBufferSource();
+        ham.buffer = bus.pluckBuf;
+        const hamLp = ctx.createBiquadFilter();
+        hamLp.type = "lowpass";
+        hamLp.frequency.value = Math.min(1400, Math.max(420, freq * 2.4));
+        const hamG = ctx.createGain();
+        hamG.gain.setValueAtTime(0.075 * vel, now);
+        hamG.gain.exponentialRampToValueAtTime(0.0005, now + 0.028);
+        ham.connect(hamLp); hamLp.connect(hamG); hamG.connect(bodyEq);
+        ham.start(now); ham.stop(now + 0.04);
+        revSendAmt = 0.42;
+      } else if (timbre === "bass") {
+        // Warm electric/acoustic bass with clear phone-friendly harmonic warmth & finger attack
+        osc1.setPeriodicWave(bus.waves.warmBass);
+        osc2.type = "sine";
+        osc1.frequency.setValueAtTime(freq, now);
+        osc2.frequency.setValueAtTime(freq, now);
+        g2.gain.value = 0.55;
+
+        filt.type = "lowpass";
+        filt.Q.value = 0.8;
+        filt.frequency.setValueAtTime(Math.min(1150, freq * 7.5), now);
+        filt.frequency.exponentialRampToValueAtTime(Math.max(210, freq * 2.2), now + Math.min(0.32, dur * 0.4));
+
+        bodyEq.type = "peaking";
+        bodyEq.frequency.value = 135;
+        bodyEq.Q.value = 1.2;
+        bodyEq.gain.value = 3.2;
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.28 * vel, now + 0.011);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        revSendAmt = 0.16;
+        autoPan = 0;
+      } else {
+        // Acoustic Guitar, Ukulele & Charango: plucked string wave + wood body resonance + finger/pick transient
+        const isBright = timbre === "ukulele" || timbre === "charango";
+        osc1.setPeriodicWave(isBright ? bus.waves.nylonPluck : bus.waves.guitarSteel);
+        osc2.setPeriodicWave(bus.waves.nylonPluck);
+        osc1.frequency.setValueAtTime(freq, now);
+        osc2.frequency.setValueAtTime(freq * 2.0, now);
+        osc1.detune.setValueAtTime(-0.8, now);
+        osc2.detune.setValueAtTime(1.4, now);
+        g2.gain.value = isBright ? 0.24 : 0.18;
+
+        filt.type = "lowpass";
+        filt.Q.value = 0.72;
+        filt.frequency.setValueAtTime(Math.min(isBright ? 5200 : 4400, freq * (isBright ? 8.0 : 7.0)), now);
+        filt.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 1.55), now + Math.min(1.4, dur * 0.78));
+
+        // Acoustic wood body resonance (210 Hz guitar dreadnought / 420 Hz ukulele/charango)
+        bodyEq.type = "peaking";
+        bodyEq.frequency.value = isBright ? 420 : 215;
+        bodyEq.Q.value = 1.4;
+        bodyEq.gain.value = isBright ? 2.4 : 2.8;
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime((isBright ? 0.16 : 0.15) * vel, now + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.072 * vel, now + Math.min(0.24, dur * 0.22));
+        gain.gain.exponentialRampToValueAtTime(0.0006, now + dur);
+
+        // Authentic pick/finger pluck attack transient
+        const pluck = ctx.createBufferSource();
+        pluck.buffer = bus.pluckBuf;
+        const plBp = ctx.createBiquadFilter();
+        plBp.type = "bandpass";
+        plBp.frequency.value = Math.min(3400, Math.max(950, freq * 4.5));
+        plBp.Q.value = 1.6;
+        const plG = ctx.createGain();
+        plG.gain.setValueAtTime(0.11 * vel, now);
+        plG.gain.exponentialRampToValueAtTime(0.0005, now + 0.022);
+        pluck.connect(plBp); plBp.connect(plG); plG.connect(bodyEq);
+        pluck.start(now); pluck.stop(now + 0.035);
+        revSendAmt = 0.38;
+      }
+
       osc1.connect(filt);
-      osc2.connect(g2); g2.connect(filt);
-      filt.connect(gain); gain.connect(ctx.destination);
-      osc1.start(now); osc2.start(now);
-      osc1.stop(now + dur + 0.05); osc2.stop(now + dur + 0.05);
+      osc2.connect(g2);
+      g2.connect(filt);
+      filt.connect(bodyEq);
+      bodyEq.connect(gain);
+
+      const panVal = opts.pan != null ? opts.pan : autoPan;
+      let outNode = gain;
+      if (ctx.createStereoPanner) {
+        const pan = ctx.createStereoPanner();
+        pan.pan.setValueAtTime(Math.max(-0.85, Math.min(0.85, panVal)), now);
+        gain.connect(pan);
+        outNode = pan;
+      }
+      outNode.connect(bus.dryBus);
+      const rs = ctx.createGain();
+      rs.gain.value = revSendAmt;
+      outNode.connect(rs);
+      rs.connect(bus.revSend);
+
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + dur + 0.06);
+      osc2.stop(now + dur + 0.06);
     } catch (_) {}
   }
 
