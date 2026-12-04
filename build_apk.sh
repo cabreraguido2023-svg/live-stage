@@ -79,11 +79,11 @@ open(os.path.join(root, "web/index.html"), "w", encoding="utf-8").write(web_idx)
 print(f"Live Stage Unified v2.1 assembled (uiHash={ui_hash}, mobile.html={len(bundled)}B, gp200-editor.html={len(gp_html)}B)")
 PY
 
-echo "[2/3] Building Live-Stage.apk..."
+echo "[2/3] Building signed Release Live-Stage.apk..."
 cd "${DIR}/android-app"
-gradle assembleDebug --no-daemon
+gradle assembleRelease --no-daemon
 
-APK_SRC="${DIR}/android-app/app/build/outputs/apk/debug/app-debug.apk"
+APK_SRC="${DIR}/android-app/app/build/outputs/apk/release/app-release.apk"
 APK_OUT="${DIR}/Live-Stage.apk"
 cp -f "$APK_SRC" "$APK_OUT"
 
