@@ -1990,41 +1990,52 @@ body.light-mode .mv-sc-chip.active { background: #111418; color: #ffffff; border
   color: var(--accent); font-size: 18px; font-weight: 900; cursor: pointer;
 }
 
-/* PINNED ALWAYS-ACCESSIBLE SIGNAL CHAIN DOCK */
+/* PINNED ALWAYS-ACCESSIBLE LIVE STUDIO CHAIN DOCK (BRAIDED PATCH CABLE + FLOATING PEDALS) */
+#ovMvaveRig[data-mvradius="soft"] { --mv-r-card: 15px; --mv-r-inner: 11px; }
+#ovMvaveRig[data-mvradius="sharp"] { --mv-r-card: 8px; --mv-r-inner: 6px; }
+#ovMvaveRig[data-mvradius="round"], #ovMvaveRig:not([data-mvradius]) { --mv-r-card: 22px; --mv-r-inner: 15px; }
+#ovMvaveRig[data-mvfont="mono"] { font-family: var(--mono); }
+#ovMvaveRig[data-mvfont="tight"] { letter-spacing: -0.02em; }
+#ovMvaveRig[data-mvglow="0"] { background: var(--bg, #0d1016) !important; }
+body.light-mode #ovMvaveRig[data-mvglow="0"] { background: var(--bg, #f2f4f7) !important; }
+#ovMvaveRig[data-mvdensity="compact"] .mv-body { padding: 10px 10px calc(92px + env(safe-area-inset-bottom)); gap: 8px; }
+#ovMvaveRig[data-mvdensity="compact"] .mv-card, #ovMvaveRig[data-mvdensity="compact"] .mv-insp-card { padding: 11px; gap: 9px; }
+#ovMvaveRig[data-mvdensity="compact"] .mv-tfader { height: 44px; }
+#ovMvaveRig[data-mvdensity="comfy"] .mv-tfader { height: 58px; }
+#ovMvaveRig[data-mvdensity="comfy"] .mv-card, #ovMvaveRig[data-mvdensity="comfy"] .mv-insp-card { padding: 17px; gap: 14px; }
+#ovMvaveRig .mv-card, #ovMvaveRig .mv-gp-card, #ovMvaveRig .mv-preset-hero { border-radius: var(--mv-r-card, 22px) !important; }
+#ovMvaveRig .mv-tfader, #ovMvaveRig .mv-kcell, #ovMvaveRig .mv-deck-sel, #ovMvaveRig .mv-power-pill, #ovMvaveRig .mv-insp-badge, #ovMvaveRig .mv-hero-nav, #ovMvaveRig .mv-hero-save { border-radius: var(--mv-r-inner, 15px); }
+
 .mv-pinned-chain {
   flex-shrink: 0;
-  padding: 7px 12px 6px;
-  background: color-mix(in srgb, var(--gp-s1) 82%, transparent);
+  padding: 6px 10px 7px;
+  background: color-mix(in srgb, var(--gp-s1) 78%, transparent);
   backdrop-filter: blur(22px) saturate(170%);
   -webkit-backdrop-filter: blur(22px) saturate(170%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
   z-index: 12;
 }
 body.light-mode .mv-pinned-chain {
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.86);
   border-bottom-color: rgba(15, 23, 42, 0.08);
   box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
 }
 
-/* SIGNATURE HORIZONTAL BOUTIQUE STOMP CAROUSEL (ALWAYS ACCESSIBLE!) */
-.mv-chain-wrap {
-  display: flex; flex-direction: column; gap: 5px;
-}
+.mv-chain-wrap { display: flex; flex-direction: column; gap: 4px; }
 .mv-chain-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 0 2px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px;
 }
 .mv-chain-eyebrow {
-  font-family: var(--mono); font-size: 10px; font-weight: 800; letter-spacing: 0.07em;
+  font-family: var(--mono); font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em;
   color: var(--gp-grey); text-transform: uppercase;
 }
 .mv-scenes-toggle-chip {
-  height: 26px; padding: 0 10px; border-radius: 999px;
+  height: 25px; padding: 0 10px; border-radius: 999px;
   border: 1px solid var(--gp-s3);
   background: color-mix(in srgb, var(--gp-s2) 82%, transparent);
-  color: var(--gp-fg); font-size: 11px; font-weight: 800; cursor: pointer;
-  display: inline-flex; align-items: center; gap: 5px;
+  color: var(--gp-fg); font-size: 10.5px; font-weight: 800; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px;
   transition: background 0.14s, border-color 0.14s, color 0.14s;
 }
 .mv-scenes-toggle-chip.active {
@@ -2032,93 +2043,152 @@ body.light-mode .mv-pinned-chain {
   border-color: var(--accent); color: var(--accent);
 }
 
-.mv-stomp-rail-wrap {
-  position: relative;
-}
-.mv-stomp-strip {
-  position: relative; display: flex; align-items: stretch; gap: 8px;
+/* LIVE STUDIO BRAIDED PATCH-CABLE HORIZONTAL PINNED STRIP */
+.mv-ls-hstrip {
+  position: relative; display: flex; align-items: center; gap: 6px;
   overflow-x: auto; overflow-y: visible;
-  padding: 4px 2px 6px;
+  padding: 4px 2px 4px;
   scroll-snap-type: x proximity;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
-.mv-stomp-strip::-webkit-scrollbar { display: none; }
-.mv-stomp-rail-line {
-  position: absolute; left: 14px; right: 14px; top: 52%; height: 3px;
-  border-radius: 999px; pointer-events: none; z-index: 0;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gp-grey) 32%, transparent) 12%, color-mix(in srgb, var(--gp-grey) 32%, transparent) 88%, transparent);
+.mv-ls-hstrip::-webkit-scrollbar { display: none; }
+.mv-ls-hstrip-inner {
+  position: relative; display: inline-flex; align-items: center; gap: 8px;
+  min-width: 100%; padding: 2px 2px;
+}
+.mv-ls-cable-track {
+  position: absolute; left: 26px; right: 28px; top: 50%; height: 9px;
+  transform: translateY(-4px); pointer-events: none; z-index: 0;
+  border-radius: 999px;
+  background:
+    repeating-linear-gradient(90deg, #4b5563 0 4px, #1b1f27 4px 8px);
+  border-top: 2px solid #1b1f27; border-bottom: 2px solid #1b1f27;
+  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.48);
+}
+body.light-mode .mv-ls-cable-track {
+  background: repeating-linear-gradient(90deg, #cbd5e1 0 4px, #94a3b8 4px 8px);
+  border-color: #94a3b8; box-shadow: 0 2px 4px rgba(15, 23, 42, 0.14);
 }
 
-.mv-stomp {
+.mv-cable-jack {
+  position: relative; z-index: 2; flex-shrink: 0;
+  font-family: var(--mono); font-size: 8.5px; font-weight: 900; letter-spacing: 0.05em;
+  padding: 8px 5px; min-width: 28px; text-align: center; border-radius: 5px;
+  background: linear-gradient(180deg, #525866 0%, #242933 48%, #13161c 54%, #363c48 100%);
+  color: #f3f4f6; border: 1px solid #6b7280;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+.mv-cable-jack.jack-in  { border-radius: 6px 2px 2px 6px; border-right: 3px solid #d4af37; }
+.mv-cable-jack.jack-out-r { border-radius: 2px 6px 6px 2px; border-left: 3px solid #d4af37; }
+.mv-cable-jack.jack-out-l { border-radius: 6px 2px 2px 6px; border-right: 3px solid #d4af37; }
+
+/* EXACT LIVE STUDIO FLOATING PEDAL NODE (NO BOXY OUTER CARD!) */
+.mv-mblock {
   --mc: var(--accent, #1a8cff);
-  position: relative; z-index: 1; flex: 0 0 80px; min-height: 92px;
+  position: relative; z-index: 2; flex: 0 0 74px; min-width: 0;
   scroll-snap-align: center;
-  border-radius: 17px; padding: 7px 6px 6px;
-  background: color-mix(in srgb, var(--gp-s1) 88%, transparent);
-  border: 1.5px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
-  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 3px;
+  border: none; background: transparent; padding: 1px 2px 2px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
   cursor: pointer; user-select: none; -webkit-user-select: none;
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s, box-shadow 0.18s, opacity 0.16s;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s;
 }
-body.light-mode .mv-stomp {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(15, 23, 42, 0.09);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
+.mv-chain-s-slots .mv-mblock { flex: initial; width: 100%; }
+.mv-mblock:active { transform: scale(0.94); }
+.mv-mblock.off { opacity: 0.44; }
+.mv-mblock.off .mv-mblock-art svg { filter: grayscale(1) brightness(0.66); }
+.mv-mblock.selected { transform: translateY(-2px) scale(1.06); opacity: 1; z-index: 4; }
+.mv-mblock-top {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 2px;
 }
-.mv-stomp:active { transform: scale(0.95); }
-.mv-stomp.off { opacity: 0.54; }
-.mv-stomp.off .mv-stomp-art svg { filter: grayscale(0.85) brightness(0.72); }
-.mv-stomp.on {
-  border-color: color-mix(in srgb, var(--mc) 42%, rgba(255, 255, 255, 0.12));
+.mv-mblock-led {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  background: color-mix(in srgb, var(--gp-grey) 36%, transparent);
+  border: 1px solid rgba(0, 0, 0, 0.4);
 }
-.mv-stomp.selected {
-  opacity: 1;
-  transform: translateY(-2px);
-  border-color: var(--mc);
-  background: color-mix(in srgb, var(--mc) 15%, var(--gp-s1));
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--mc) 32%, rgba(0, 0, 0, 0.32)), 0 0 0 1.5px var(--mc);
+.mv-mblock.on .mv-mblock-led {
+  background: #ff2d3c; border-color: #ff6b76;
+  box-shadow: 0 0 8px rgba(255, 45, 60, 0.95), 0 0 2px #ff2d3c;
 }
-body.light-mode .mv-stomp.selected {
-  background: color-mix(in srgb, var(--mc) 10%, #ffffff);
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--mc) 24%, rgba(15, 23, 42, 0.12)), 0 0 0 1.5px var(--mc);
+.mv-mblock-fam {
+  font-family: var(--mono); font-size: 8.5px; font-weight: 850; letter-spacing: 0.05em;
+  padding: 1.5px 6px; border-radius: 999px;
+  background: color-mix(in srgb, var(--gp-s1) 90%, transparent);
+  color: var(--gp-grey); border: 1px solid var(--gp-s3);
 }
-.mv-stomp-top {
-  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 2px;
+.mv-mblock.selected .mv-mblock-fam {
+  background: var(--gp-fg); color: var(--gp-ink); border-color: var(--gp-fg);
 }
-.mv-stomp-led {
-  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
-  background: color-mix(in srgb, var(--gp-grey) 35%, transparent);
-  border: 1px solid rgba(0, 0, 0, 0.35);
-  transition: background 0.16s, box-shadow 0.16s;
+body.light-mode .mv-mblock.selected .mv-mblock-fam { background: #111418; color: #ffffff; border-color: #111418; }
+.mv-mblock-art {
+  position: relative; width: 100%; height: 58px;
+  display: flex; align-items: center; justify-content: center;
 }
-.mv-stomp.on .mv-stomp-led {
-  background: #ff2d3c;
-  border-color: #ff6b76;
-  box-shadow: 0 0 9px rgba(255, 45, 60, 0.95), 0 0 3px #ff2d3c;
+.mv-mblock-art::before,
+.mv-mblock-art::after {
+  content: ""; position: absolute; top: 50%; transform: translateY(-50%);
+  width: 5px; height: 11px; border-radius: 2px;
+  background: linear-gradient(180deg, #9ca3af 0%, #374151 48%, #111827 55%, #6b7280 100%);
+  border: 1px solid rgba(0, 0, 0, 0.65); z-index: -1;
 }
-.mv-stomp-fam {
-  font-family: var(--mono); font-size: 9.5px; font-weight: 900; letter-spacing: 0.05em;
-  color: var(--gp-grey);
+.mv-mblock-art::before { left: 2px; }
+.mv-mblock-art::after { right: 2px; }
+.mv-mblock-art svg {
+  width: 52px; height: 56px; display: block;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+  transition: filter 0.18s;
 }
-.mv-stomp.selected .mv-stomp-fam { color: var(--gp-fg); }
-.mv-stomp-art {
-  width: 44px; height: 42px; display: flex; align-items: center; justify-content: center;
+.mv-mblock.selected .mv-mblock-art svg {
+  filter: drop-shadow(0 0 11px var(--mc)) drop-shadow(0 0 4px var(--mc)) drop-shadow(0 8px 11px rgba(0, 0, 0, 0.6));
 }
-.mv-stomp-art svg {
-  width: 42px; height: 42px; display: block;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.38));
-  transition: filter 0.16s;
+.mv-mblock-name {
+  width: 100%; text-align: center; font-size: 9px; font-weight: 750; color: var(--gp-fg);
+  background: color-mix(in srgb, var(--gp-s1) 90%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mc) 48%, var(--gp-s3));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--mc) 24%, transparent);
+  border-radius: 999px; padding: 2px 5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.mv-stomp.selected .mv-stomp-art svg {
-  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--mc) 75%, transparent)) drop-shadow(0 5px 7px rgba(0, 0, 0, 0.42));
+body.light-mode .mv-mblock-name { background: rgba(255, 255, 255, 0.92); }
+.mv-mblock.selected .mv-mblock-name {
+  border-color: color-mix(in srgb, var(--mc) 80%, var(--gp-fg));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--mc) 48%, transparent);
 }
-.mv-stomp-name {
-  width: 100%; text-align: center; font-size: 10px; font-weight: 750;
-  color: var(--gp-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  line-height: 1.15;
+
+/* OPTIONAL LIVE STUDIO S-CURVE MULTI-ROW MODE */
+.mv-chain-s-board { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 2px; }
+.mv-chain-s-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
+.mv-chain-s-cable-shadow { fill: none; stroke: rgba(0, 0, 0, 0.45); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+.mv-chain-s-cable-outer { fill: none; stroke: #1b1f27; stroke-width: 7.5; stroke-linecap: round; stroke-linejoin: round; }
+.mv-chain-s-cable-braid { fill: none; stroke: #4b5563; stroke-width: 3.8; stroke-dasharray: 4 4; stroke-linecap: round; stroke-linejoin: round; }
+body.light-mode .mv-chain-s-cable-outer { stroke: #94a3b8; }
+body.light-mode .mv-chain-s-cable-braid { stroke: #cbd5e1; }
+body.light-mode .mv-chain-s-cable-shadow { stroke: rgba(15, 23, 42, 0.14); }
+.mv-chain-s-arrow { fill: #7c8596; }
+.mv-chain-s-row { position: relative; z-index: 1; display: grid; align-items: center; gap: 4px; }
+.mv-chain-s-row.row-in    { grid-template-columns: 28px 1fr 12px; }
+.mv-chain-s-row.row-mid   { grid-template-columns: 12px 1fr 12px; }
+.mv-chain-s-row.row-out-r { grid-template-columns: 12px 1fr 32px; }
+.mv-chain-s-row.row-out-l { grid-template-columns: 32px 1fr 12px; }
+.mv-chain-s-row.row-both  { grid-template-columns: 28px 1fr 32px; }
+.mv-chain-s-slots { display: grid; align-items: center; gap: 6px; min-width: 0; }
+.mv-chain-s-slots.slots-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mv-chain-s-slots.slots-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mv-chain-s-slots.slots-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* PERSONALIZATION STUDIO 20-SWATCH GRID */
+.mv-swatch-grid {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;
 }
+.mv-swatch-btn {
+  height: 36px; border-radius: 12px; border: 2px solid transparent; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 13px; font-weight: 900;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 10px rgba(0, 0, 0, 0.22);
+  transition: transform 0.12s, border-color 0.14s;
+}
+.mv-swatch-btn:active { transform: scale(0.92); }
+.mv-swatch-btn.active { border-color: var(--fg); transform: scale(1.06); }
 
 /* THUMB-FIRST INSPECTOR CARD */
 .mv-insp-card {
@@ -3978,9 +4048,14 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       <span id="mvConnStatus" class="hidden"></span>
       <span id="mvHeaderVer" class="hidden"></span>
 
-      <button type="button" class="mv-circle-btn" id="mvBtnMoreMenu" aria-label="Herramientas y opciones">
-        <svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/><circle cx="5" cy="12" r="1.4"/></svg>
-      </button>
+      <div class="os-row" style="gap:6px;flex-shrink:0;">
+        <button type="button" class="mv-circle-btn" id="mvBtnStyle" aria-label="Personalizar apariencia M-VAVE" title="Personalizar M-VAVE">
+          <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".8" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".8" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".8" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H17c2.8 0 5-2.2 5-5 0-4.4-4.5-8.4-10-8.4z"/></svg>
+        </button>
+        <button type="button" class="mv-circle-btn" id="mvBtnMoreMenu" aria-label="Herramientas y opciones">
+          <svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/><circle cx="5" cy="12" r="1.4"/></svg>
+        </button>
+      </div>
     </div>
 
     <!-- PINNED ALWAYS-ACCESSIBLE SIGNAL CHAIN (STAYS FIXED WHILE INSPECTOR SCROLLS) -->
@@ -4667,7 +4742,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
   <div class="os-toast hidden" id="osToast"></div>
 
-  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="36a8586da420";</script>
+  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="8cd61eb2aca4";</script>
   <script src="songbook.js" onerror="void 0"></script>
   <script>if(!window.SongbookEngine)document.write('<scr'+'ipt src="songbook-engine.js"></scr'+'ipt>');</script>
   <script src="cloud-sync.js" onerror="void 0"></script>
@@ -10792,6 +10867,12 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         pedalStyle: MVAVE.pedalStyle,
         knobStyle: MVAVE.knobStyle,
         controlMode: MVAVE.controlMode,
+        chainLayout: MVAVE.chainLayout,
+        uiFont: MVAVE.uiFont,
+        uiRadius: MVAVE.uiRadius,
+        uiDensity: MVAVE.uiDensity,
+        ambientGlow: !!MVAVE.ambientGlow,
+        twoTapLock: MVAVE.twoTapLock !== false,
         tgLiveSync: !!MVAVE.tgLiveSync,
       }));
     } catch {}
@@ -10826,6 +10907,12 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     pedalStyle: _mvUiInit.pedalStyle === "mvave-hw" || _mvUiInit.pedalStyle === "gp200-hw" ? "mvave-hw" : "realistic",
     knobStyle: ["glyph", "hw", "classic"].includes(_mvUiInit.knobStyle) ? _mvUiInit.knobStyle : "glyph",
     controlMode: ["faders", "knobs"].includes(_mvUiInit.controlMode) ? _mvUiInit.controlMode : "faders",
+    chainLayout: ["pinned", "scurve"].includes(_mvUiInit.chainLayout) ? _mvUiInit.chainLayout : "pinned",
+    uiFont: ["sans", "mono", "tight"].includes(_mvUiInit.uiFont) ? _mvUiInit.uiFont : "sans",
+    uiRadius: ["round", "soft", "sharp"].includes(_mvUiInit.uiRadius) ? _mvUiInit.uiRadius : "round",
+    uiDensity: ["comfy", "normal", "compact"].includes(_mvUiInit.uiDensity) ? _mvUiInit.uiDensity : "normal",
+    ambientGlow: _mvUiInit.ambientGlow !== false,
+    twoTapLock: _mvUiInit.twoTapLock !== false,
     armedCtrlKey: null,
     tgLiveSync: !!_mvUiInit.tgLiveSync,
     knobPage: 0,
@@ -11224,7 +11311,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         if (e.target.closest(".mv-ctrl-reset")) return;
         activeId = e.pointerId;
         startY = e.clientY; startX = e.clientX; startVal = val;
-        if (MVAVE.armedCtrlKey === armKey) {
+        if (!MVAVE.twoTapLock || MVAVE.armedCtrlKey === armKey) {
           mode = "drag";
           mvPushUndo();
           cell.classList.add("dragging");
@@ -11318,7 +11405,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         if (e.target.closest(".mv-ctrl-reset")) return;
         activeId = e.pointerId;
         startX = e.clientX; startY = e.clientY;
-        if (MVAVE.armedCtrlKey === armKey) {
+        if (!MVAVE.twoTapLock || MVAVE.armedCtrlKey === armKey) {
           mode = "drag";
           mvPushUndo();
           bar.classList.add("dragging");
@@ -11383,7 +11470,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       };
       bar.querySelectorAll("[data-bstep]").forEach((btn) => btn.onclick = () => {
         haptic();
-        if (MVAVE.armedCtrlKey !== armKey) { setMvArmedCtrl(armKey); return; }
+        if (MVAVE.twoTapLock && MVAVE.armedCtrlKey !== armKey) { setMvArmedCtrl(armKey); return; }
         setVal(Number(bar.dataset.bval) + Number(btn.dataset.bstep));
       });
       if (track) {
@@ -11395,7 +11482,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         let mode = null, activeId = null, sx = 0, sy = 0;
         track.addEventListener("pointerdown", (e) => {
           activeId = e.pointerId; sx = e.clientX; sy = e.clientY;
-          if (MVAVE.armedCtrlKey === armKey) {
+          if (!MVAVE.twoTapLock || MVAVE.armedCtrlKey === armKey) {
             mode = "drag";
             try { track.setPointerCapture(e.pointerId); } catch (_) {}
             fromEv(e);
@@ -12024,37 +12111,159 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     });
   }
 
+  const MV_ACCENT_PALETTE = [
+    ["onstage-blue", "#1a8cff", "Azul Stage"],
+    ["fuego-altar", "#f59e0b", "Ámbar"],
+    ["obsidiana-carmesi", "#e11d48", "Carmesí"],
+    ["cobalto-nocturno", "#3b82f6", "Cobalto"],
+    ["escenario-polar", "#38bdf8", "Polar"],
+    ["brasas-vivo", "#f97316", "Brasas"],
+    ["consola-esmeralda", "#10b981", "Esmeralda"],
+    ["horizonte-neon", "#06b6d4", "Cian Neón"],
+    ["acustica-indigo", "#6366f1", "Índigo"],
+    ["atmosfera-violeta", "#a855f7", "Violeta"],
+    ["bruma-nordica", "#67b7d1", "Nórdico"],
+    ["pergamino-vintage", "#d97706", "Vintage"],
+    ["rosa-neon", "#ec4899", "Rosa"],
+    ["menta-electrica", "#2dd4bf", "Menta"],
+    ["oro-estudio", "#eab308", "Oro"],
+    ["lavanda-estelar", "#c084fc", "Lavanda"],
+    ["lima-stage", "#84cc16", "Lima"],
+    ["coral-sunset", "#fb7185", "Coral"],
+    ["turquesa-abismo", "#14b8a6", "Turquesa"],
+    ["titanio-puro", "#94a3b8", "Titanio"],
+  ];
+
+  function applyMvAppearanceAttrs() {
+    const ov = $("ovMvaveRig");
+    if (!ov) return;
+    ov.dataset.mvfont = MVAVE.uiFont || "sans";
+    ov.dataset.mvradius = MVAVE.uiRadius || "round";
+    ov.dataset.mvdensity = MVAVE.uiDensity || "normal";
+    ov.dataset.mvglow = MVAVE.ambientGlow ? "1" : "0";
+  }
+
   function openMvStyleModal() {
     openModal(`
-      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="mvStCl">✕</button><strong>Estilo M-VAVE Studio</strong><span></span></div>
-      <div class="os-card" style="gap:10px;">
-        <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;">ESTILO DE BLOQUES EN LA CADENA</div>
-        <div class="os-seg" id="mvStPedalSeg">
-          <button type="button" class="${MVAVE.pedalStyle === "realistic" ? "active" : ""}" data-mvps="realistic">Stompbox 3D</button>
-          <button type="button" class="${MVAVE.pedalStyle === "mvave-hw" ? "active" : ""}" data-mvps="mvave-hw">M-VAVE Stock</button>
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="mvStCl">✕</button><strong>Personalización M-VAVE Studio</strong><span></span></div>
+      <div style="display:flex;flex-direction:column;gap:12px;max-height:74dvh;overflow-y:auto;padding-right:2px;">
+        <div class="os-card" style="gap:10px;">
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;">SUPERFICIE</div>
+          <div class="os-seg" id="mvStThemeMode">
+            <button type="button" class="${prefs.darkMode !== false ? "active" : ""}" data-mvdm="1">Oscuro</button>
+            <button type="button" class="${prefs.darkMode === false ? "active" : ""}" data-mvdm="0">Claro</button>
+          </div>
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;margin-top:4px;">COLOR DE ACENTO (20 ESTILOS)</div>
+          <div class="mv-swatch-grid" id="mvStAccents">
+            ${MV_ACCENT_PALETTE.map(([id, hex, nm]) => `
+              <button type="button" class="mv-swatch-btn ${(prefs.accent || "onstage-blue") === id ? "active" : ""}" data-mvacc="${id}" title="${nm}" style="background:${hex};">${(prefs.accent || "onstage-blue") === id ? "✓" : ""}</button>
+            `).join("")}
+          </div>
         </div>
-        <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;margin-top:4px;">ESTILO DE PERILLAS (KNOBS)</div>
-        <div class="os-seg" id="mvStKnobSeg">
-          <button type="button" class="${MVAVE.knobStyle === "glyph" ? "active" : ""}" data-mvks="glyph">Anillo LED</button>
-          <button type="button" class="${MVAVE.knobStyle === "hw" ? "active" : ""}" data-mvks="hw">Hardware</button>
-          <button type="button" class="${MVAVE.knobStyle === "classic" ? "active" : ""}" data-mvks="classic">Clásico</button>
+
+        <div class="os-card" style="gap:10px;">
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;">CADENA DE EFECTOS</div>
+          <div class="os-seg" id="mvStChainLayout">
+            <button type="button" class="${MVAVE.chainLayout !== "scurve" ? "active" : ""}" data-mvcl="pinned">Fija arriba (1 fila)</button>
+            <button type="button" class="${MVAVE.chainLayout === "scurve" ? "active" : ""}" data-mvcl="scurve">S-Curve completa</button>
+          </div>
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;margin-top:4px;">BLOQUES EN LA CADENA</div>
+          <div class="os-seg" id="mvStPedalSeg">
+            <button type="button" class="${MVAVE.pedalStyle === "realistic" ? "active" : ""}" data-mvps="realistic">Stompbox 3D</button>
+            <button type="button" class="${MVAVE.pedalStyle === "mvave-hw" ? "active" : ""}" data-mvps="mvave-hw">M-VAVE Stock</button>
+          </div>
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;margin-top:4px;">CONTROLES TÁCTILES</div>
+          <div class="os-seg" id="mvStCtrlSeg">
+            <button type="button" class="${MVAVE.controlMode !== "knobs" ? "active" : ""}" data-mvcm2="faders">Barras táctiles</button>
+            <button type="button" class="${MVAVE.controlMode === "knobs" ? "active" : ""}" data-mvcm2="knobs">Perillas (Knobs)</button>
+          </div>
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;margin-top:4px;">ESTILO DE PERILLAS</div>
+          <div class="os-seg" id="mvStKnobSeg">
+            <button type="button" class="${MVAVE.knobStyle === "glyph" ? "active" : ""}" data-mvks="glyph">Anillo LED</button>
+            <button type="button" class="${MVAVE.knobStyle === "hw" ? "active" : ""}" data-mvks="hw">Hardware</button>
+            <button type="button" class="${MVAVE.knobStyle === "classic" ? "active" : ""}" data-mvks="classic">Clásico</button>
+          </div>
         </div>
-        <div class="os-muted" style="font-size:11.5px;line-height:1.45;margin-top:2px;">El color, modo oscuro/claro y Glass atmosférico se sincronizan automáticamente con tu apariencia de Live Stage.</div>
+
+        <div class="os-card" style="gap:10px;">
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;">TIPOGRAFÍA</div>
+          <div class="os-seg" id="mvStFontSeg">
+            <button type="button" class="${MVAVE.uiFont === "sans" ? "active" : ""}" data-mvfn="sans">Moderna</button>
+            <button type="button" class="${MVAVE.uiFont === "mono" ? "active" : ""}" data-mvfn="mono">Técnica</button>
+            <button type="button" class="${MVAVE.uiFont === "tight" ? "active" : ""}" data-mvfn="tight">Compacta</button>
+          </div>
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;margin-top:4px;">BORDES Y ESQUINAS</div>
+          <div class="os-seg" id="mvStRadSeg">
+            <button type="button" class="${MVAVE.uiRadius === "round" ? "active" : ""}" data-mvrd="round">Redondo</button>
+            <button type="button" class="${MVAVE.uiRadius === "soft" ? "active" : ""}" data-mvrd="soft">Suave</button>
+            <button type="button" class="${MVAVE.uiRadius === "sharp" ? "active" : ""}" data-mvrd="sharp">Recto</button>
+          </div>
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;margin-top:4px;">DENSIDAD</div>
+          <div class="os-seg" id="mvStDensSeg">
+            <button type="button" class="${MVAVE.uiDensity === "comfy" ? "active" : ""}" data-mvds="comfy">Cómodo</button>
+            <button type="button" class="${MVAVE.uiDensity === "normal" ? "active" : ""}" data-mvds="normal">Normal</button>
+            <button type="button" class="${MVAVE.uiDensity === "compact" ? "active" : ""}" data-mvds="compact">Compacto</button>
+          </div>
+          <div class="os-between" style="margin-top:4px;">
+            <span style="font-size:13px;font-weight:700;">Resplandor ambiental (Glow)</span>
+            <button type="button" class="os-switch ${MVAVE.ambientGlow ? "on" : ""}" id="mvSwGlow"></button>
+          </div>
+          <div class="os-between">
+            <span style="font-size:13px;font-weight:700;">Bloqueo anti-accidentes (2 toques)</span>
+            <button type="button" class="os-switch ${MVAVE.twoTapLock !== false ? "on" : ""}" id="mvSwTwoTap"></button>
+          </div>
+        </div>
       </div>
     `, (box) => {
       box.querySelector("#mvStCl").onclick = closeModal;
-      box.querySelectorAll("[data-mvps]").forEach((b) => b.onclick = () => {
-        MVAVE.pedalStyle = b.dataset.mvps;
-        mvSaveUiPrefs();
+      const syncSeg = (attr, val) => box.querySelectorAll(`[${attr}]`).forEach((x) => x.classList.toggle("active", x.getAttribute(attr) === val));
+      box.querySelectorAll("[data-mvdm]").forEach((b) => b.onclick = () => {
+        prefs.darkMode = b.dataset.mvdm === "1";
+        applyPrefs();
         haptic();
-        box.querySelectorAll("[data-mvps]").forEach((x) => x.classList.toggle("active", x.dataset.mvps === MVAVE.pedalStyle));
+        syncSeg("data-mvdm", b.dataset.mvdm);
         renderMvaveUi();
       });
-      box.querySelectorAll("[data-mvks]").forEach((b) => b.onclick = () => {
-        MVAVE.knobStyle = b.dataset.mvks;
-        mvSaveUiPrefs();
+      box.querySelectorAll("[data-mvacc]").forEach((b) => b.onclick = () => {
+        prefs.accent = b.dataset.mvacc;
+        applyPrefs();
         haptic();
-        box.querySelectorAll("[data-mvks]").forEach((x) => x.classList.toggle("active", x.dataset.mvks === MVAVE.knobStyle));
+        box.querySelectorAll("[data-mvacc]").forEach((x) => {
+          const on = x.dataset.mvacc === prefs.accent;
+          x.classList.toggle("active", on);
+          x.textContent = on ? "✓" : "";
+        });
+        renderMvaveUi();
+      });
+      box.querySelectorAll("[data-mvcl]").forEach((b) => b.onclick = () => {
+        MVAVE.chainLayout = b.dataset.mvcl; mvSaveUiPrefs(); haptic(); syncSeg("data-mvcl", MVAVE.chainLayout); renderMvaveUi();
+      });
+      box.querySelectorAll("[data-mvps]").forEach((b) => b.onclick = () => {
+        MVAVE.pedalStyle = b.dataset.mvps; mvSaveUiPrefs(); haptic(); syncSeg("data-mvps", MVAVE.pedalStyle); renderMvaveUi();
+      });
+      box.querySelectorAll("[data-mvcm2]").forEach((b) => b.onclick = () => {
+        MVAVE.controlMode = b.dataset.mvcm2; MVAVE.armedCtrlKey = null; mvSaveUiPrefs(); haptic(); syncSeg("data-mvcm2", MVAVE.controlMode); renderMvaveUi();
+      });
+      box.querySelectorAll("[data-mvks]").forEach((b) => b.onclick = () => {
+        MVAVE.knobStyle = b.dataset.mvks; mvSaveUiPrefs(); haptic(); syncSeg("data-mvks", MVAVE.knobStyle); renderMvaveUi();
+      });
+      box.querySelectorAll("[data-mvfn]").forEach((b) => b.onclick = () => {
+        MVAVE.uiFont = b.dataset.mvfn; mvSaveUiPrefs(); haptic(); syncSeg("data-mvfn", MVAVE.uiFont); applyMvAppearanceAttrs();
+      });
+      box.querySelectorAll("[data-mvrd]").forEach((b) => b.onclick = () => {
+        MVAVE.uiRadius = b.dataset.mvrd; mvSaveUiPrefs(); haptic(); syncSeg("data-mvrd", MVAVE.uiRadius); applyMvAppearanceAttrs();
+      });
+      box.querySelectorAll("[data-mvds]").forEach((b) => b.onclick = () => {
+        MVAVE.uiDensity = b.dataset.mvds; mvSaveUiPrefs(); haptic(); syncSeg("data-mvds", MVAVE.uiDensity); applyMvAppearanceAttrs();
+      });
+      box.querySelector("#mvSwGlow")?.addEventListener("click", (e) => {
+        MVAVE.ambientGlow = !MVAVE.ambientGlow; mvSaveUiPrefs(); haptic();
+        e.currentTarget.classList.toggle("on", MVAVE.ambientGlow);
+        applyMvAppearanceAttrs();
+      });
+      box.querySelector("#mvSwTwoTap")?.addEventListener("click", (e) => {
+        MVAVE.twoTapLock = !MVAVE.twoTapLock; MVAVE.armedCtrlKey = null; mvSaveUiPrefs(); haptic();
+        e.currentTarget.classList.toggle("on", MVAVE.twoTapLock);
         renderMvaveUi();
       });
     });
@@ -12167,39 +12376,81 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     }
   }
 
-  /* M-VAVE SIGNATURE BOUTIQUE HORIZONTAL STOMP CAROUSEL (BIG THUMB-FRIENDLY CARDS) */
+  /* LIVE STUDIO IDENTICAL SIGNAL CHAIN (BRAIDED CABLE + GOLD JACKS + FLOATING PEDALS; PINNED 1-ROW OR S-CURVE) */
   function mvBuildSCurveBoardHtml(items, dataAttr, pedalMetaText) {
     const n = items.length;
     const activeCnt = items.filter((x) => x.on).length;
     const scActive = MVAVE.scenesOpen;
     const scLbl = MVAVE.activeScene && MVAVE.activeScene !== "base" ? `Escena ${MVAVE.activeScene}` : "Escenas";
-    const cardsHtml = items.map((it) => {
+    const renderNode = (it) => {
       const skinC = mvSkinColor(it.key, it.modelName);
       return `
-        <button type="button" class="mv-stomp ${it.on ? "on" : "off"}${it.selected ? " selected" : ""}" ${dataAttr}="${esc(it.attrVal)}" style="--mc:${skinC};">
-          <div class="mv-stomp-top">
-            <span class="mv-stomp-led"></span>
-            <span class="mv-stomp-fam">${esc(it.label)}</span>
+        <button type="button" class="mv-mblock ${it.on ? "on" : "off"}${it.selected ? " selected" : ""}" ${dataAttr}="${esc(it.attrVal)}" style="--mc:${skinC};">
+          <div class="mv-mblock-top">
+            <span class="mv-mblock-led"></span>
+            <span class="mv-mblock-fam">${esc(it.label)}</span>
           </div>
-          <div class="mv-stomp-art">${mvPedalArtSvg(it.key, it.modelName)}</div>
-          <span class="mv-stomp-name">${esc(it.modelName)}</span>
+          <div class="mv-mblock-art">${mvPedalArtSvg(it.key, it.modelName)}</div>
+          <div class="mv-mblock-name">${esc(it.modelName)}</div>
         </button>`;
-    }).join("");
+    };
 
-    return `
-      <div class="mv-chain-wrap">
-        <div class="mv-chain-head">
-          <span class="mv-chain-eyebrow">${esc(pedalMetaText)} · ${activeCnt}/${n} ON</span>
-          <button type="button" class="mv-scenes-toggle-chip ${scActive ? "active" : ""}" id="mvBtnToggleScenes">
-            <span>${esc(scLbl)}</span>
-            <span>${scActive ? "▴" : "▾"}</span>
-          </button>
-        </div>
-        <div class="mv-stomp-rail-wrap">
-          <div class="mv-stomp-rail-line"></div>
-          <div class="mv-stomp-strip" id="mvStompStrip">${cardsHtml}</div>
-        </div>
+    const headHtml = `
+      <div class="mv-chain-head">
+        <span class="mv-chain-eyebrow">${esc(pedalMetaText)} · ${activeCnt}/${n} ON</span>
+        <button type="button" class="mv-scenes-toggle-chip ${scActive ? "active" : ""}" id="mvBtnToggleScenes">
+          <span>${esc(scLbl)}</span>
+          <span>${scActive ? "▴" : "▾"}</span>
+        </button>
       </div>`;
+
+    // MODE 1 (DEFAULT): PINNED ALWAYS-ACCESSIBLE 1-ROW LIVE STUDIO BRAIDED-CABLE CHAIN
+    if (MVAVE.chainLayout !== "scurve") {
+      return `
+        <div class="mv-chain-wrap">
+          ${headHtml}
+          <div class="mv-ls-hstrip" id="mvStompStrip">
+            <div class="mv-ls-hstrip-inner">
+              <div class="mv-ls-cable-track"></div>
+              <span class="mv-cable-jack jack-in">IN</span>
+              ${items.map(renderNode).join("")}
+              <span class="mv-cable-jack jack-out-r">OUT</span>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // MODE 2: FULL MULTI-ROW LIVE STUDIO S-CURVE PEDALBOARD
+    let svgHtml = "";
+    let rowsHtml = "";
+    if (n <= 4) {
+      const pathD = "M 24 47 L 372 47";
+      svgHtml = `<svg class="mv-chain-s-svg" viewBox="0 0 400 94" preserveAspectRatio="none" aria-hidden="true">
+        <path class="mv-chain-s-cable-shadow" d="${pathD}" transform="translate(0,3)"/>
+        <path class="mv-chain-s-cable-outer" d="${pathD}"/><path class="mv-chain-s-cable-braid" d="${pathD}"/></svg>`;
+      rowsHtml = `<div class="mv-chain-s-row row-both"><span class="mv-cable-jack jack-in">IN</span><div class="mv-chain-s-slots slots-${Math.max(2, n)}">${items.map(renderNode).join("")}</div><span class="mv-cable-jack jack-out-r">OUT</span></div>`;
+    } else if (n <= 6) {
+      const r1 = items.slice(0, 3), r2 = items.slice(3).reverse();
+      const pathD = "M 24 47 L 385 47 C 397 47 397 141 385 141 L 24 141";
+      svgHtml = `<svg class="mv-chain-s-svg" viewBox="0 0 400 188" preserveAspectRatio="none" aria-hidden="true">
+        <path class="mv-chain-s-cable-shadow" d="${pathD}" transform="translate(0,3)"/>
+        <path class="mv-chain-s-cable-outer" d="${pathD}"/><path class="mv-chain-s-cable-braid" d="${pathD}"/>
+        <polygon class="mv-chain-s-arrow" points="393,91 397,99 389,99"/></svg>`;
+      rowsHtml = `<div class="mv-chain-s-row row-in"><span class="mv-cable-jack jack-in">IN</span><div class="mv-chain-s-slots slots-3">${r1.map(renderNode).join("")}</div><div></div></div>
+        <div class="mv-chain-s-row row-out-l"><span class="mv-cable-jack jack-out-l">OUT</span><div class="mv-chain-s-slots slots-${r2.length}">${r2.map(renderNode).join("")}</div><div></div></div>`;
+    } else {
+      const c1 = n >= 10 ? 4 : 3, c2 = n >= 10 ? 4 : 3;
+      const r1 = items.slice(0, c1), r2 = items.slice(c1, c1 + c2).reverse(), r3 = items.slice(c1 + c2);
+      const pathD = "M 24 47 L 385 47 C 397 47 397 141 385 141 L 15 141 C 3 141 3 235 15 235 L 372 235";
+      svgHtml = `<svg class="mv-chain-s-svg" viewBox="0 0 400 282" preserveAspectRatio="none" aria-hidden="true">
+        <path class="mv-chain-s-cable-shadow" d="${pathD}" transform="translate(0,3)"/>
+        <path class="mv-chain-s-cable-outer" d="${pathD}"/><path class="mv-chain-s-cable-braid" d="${pathD}"/>
+        <polygon class="mv-chain-s-arrow" points="393,91 397,99 389,99"/><polygon class="mv-chain-s-arrow" points="7,185 11,193 3,193"/></svg>`;
+      rowsHtml = `<div class="mv-chain-s-row row-in"><span class="mv-cable-jack jack-in">IN</span><div class="mv-chain-s-slots slots-${c1}">${r1.map(renderNode).join("")}</div><div></div></div>
+        <div class="mv-chain-s-row row-mid"><div></div><div class="mv-chain-s-slots slots-${c2}">${r2.map(renderNode).join("")}</div><div></div></div>
+        <div class="mv-chain-s-row row-out-r"><div></div><div class="mv-chain-s-slots slots-${Math.max(2, r3.length)}">${r3.map(renderNode).join("")}</div><span class="mv-cable-jack jack-out-r">OUT</span></div>`;
+    }
+    return `<div class="mv-card" style="padding:10px 6px;gap:6px;">${headHtml}<div class="mv-chain-s-board">${svgHtml}${rowsHtml}</div></div>`;
   }
 
   function mvBindScenesToggle(container) {
@@ -12209,7 +12460,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
       MVAVE.editorMode = MVAVE.scenesOpen ? "scenes" : "preset";
       renderMvaveUi();
     });
-    const sel = container.querySelector(".mv-stomp.selected");
+    const sel = container.querySelector(".mv-mblock.selected");
     if (sel && typeof sel.scrollIntoView === "function") {
       try { sel.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (_) {}
     }
@@ -12276,15 +12527,21 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
       const canPaste = MVAVE.copiedBlock && MVAVE.copiedBlock.key === selBlk.key;
 
-      // Render chain in PINNED ALWAYS-ACCESSIBLE dock below header!
-      const chainTarget = pinnedChain || wrap;
+      // Render chain in PINNED ALWAYS-ACCESSIBLE dock (1-row) or inside body (S-Curve)
+      const usePinned = pinnedChain && MVAVE.chainLayout !== "scurve";
+      const chainTarget = usePinned ? pinnedChain : wrap;
       if (pinnedChain) {
-        pinnedChain.innerHTML = mvBuildSCurveBoardHtml(chainItems, "data-bbblk", `${prof.name}`);
-        pinnedChain.classList.toggle("hidden", MVAVE.nav !== "param");
+        if (usePinned) {
+          pinnedChain.innerHTML = mvBuildSCurveBoardHtml(chainItems, "data-bbblk", `${prof.name}`);
+          pinnedChain.classList.toggle("hidden", MVAVE.nav !== "param");
+        } else {
+          pinnedChain.innerHTML = "";
+          pinnedChain.classList.add("hidden");
+        }
       }
 
       wrap.innerHTML = `
-        ${pinnedChain ? "" : mvBuildSCurveBoardHtml(chainItems, "data-bbblk", `${prof.name}`)}
+        ${usePinned ? "" : mvBuildSCurveBoardHtml(chainItems, "data-bbblk", `${prof.name}`)}
 
         <div class="mv-card mv-insp-card" style="--deck-c:${deckC};">
           <div class="mv-insp-top">
@@ -12480,14 +12737,20 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
         attrVal: blk.id,
       }));
 
-      const chainTarget = pinnedChain || wrap;
+      const usePinned = pinnedChain && MVAVE.chainLayout !== "scurve";
+      const chainTarget = usePinned ? pinnedChain : wrap;
       if (pinnedChain) {
-        pinnedChain.innerHTML = mvBuildSCurveBoardHtml(tgItems, "data-tgblk", `${prof.name}${MVAVE.tgLiveSync ? " · SYNC VIVO" : ""}`);
-        pinnedChain.classList.toggle("hidden", MVAVE.nav !== "param");
+        if (usePinned) {
+          pinnedChain.innerHTML = mvBuildSCurveBoardHtml(tgItems, "data-tgblk", `${prof.name}${MVAVE.tgLiveSync ? " · SYNC VIVO" : ""}`);
+          pinnedChain.classList.toggle("hidden", MVAVE.nav !== "param");
+        } else {
+          pinnedChain.innerHTML = "";
+          pinnedChain.classList.add("hidden");
+        }
       }
 
       wrap.innerHTML = `
-        ${pinnedChain ? "" : mvBuildSCurveBoardHtml(tgItems, "data-tgblk", `${prof.name}${MVAVE.tgLiveSync ? " · SYNC VIVO" : ""}`)}
+        ${usePinned ? "" : mvBuildSCurveBoardHtml(tgItems, "data-tgblk", `${prof.name}${MVAVE.tgLiveSync ? " · SYNC VIVO" : ""}`)}
 
         <div class="mv-card mv-insp-card" style="--deck-c:${deckC};">
           <div class="mv-insp-top">
@@ -12582,6 +12845,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
   }
 
   function renderMvaveUi() {
+    applyMvAppearanceAttrs();
     const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
     const curModelKey = prefs.mvaveModel || "kptpro";
     if ($("mvModelSel")) $("mvModelSel").value = curModelKey;

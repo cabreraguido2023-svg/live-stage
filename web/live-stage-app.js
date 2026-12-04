@@ -6117,6 +6117,12 @@
         pedalStyle: MVAVE.pedalStyle,
         knobStyle: MVAVE.knobStyle,
         controlMode: MVAVE.controlMode,
+        chainLayout: MVAVE.chainLayout,
+        uiFont: MVAVE.uiFont,
+        uiRadius: MVAVE.uiRadius,
+        uiDensity: MVAVE.uiDensity,
+        ambientGlow: !!MVAVE.ambientGlow,
+        twoTapLock: MVAVE.twoTapLock !== false,
         tgLiveSync: !!MVAVE.tgLiveSync,
       }));
     } catch {}
@@ -6151,6 +6157,12 @@
     pedalStyle: _mvUiInit.pedalStyle === "mvave-hw" || _mvUiInit.pedalStyle === "gp200-hw" ? "mvave-hw" : "realistic",
     knobStyle: ["glyph", "hw", "classic"].includes(_mvUiInit.knobStyle) ? _mvUiInit.knobStyle : "glyph",
     controlMode: ["faders", "knobs"].includes(_mvUiInit.controlMode) ? _mvUiInit.controlMode : "faders",
+    chainLayout: ["pinned", "scurve"].includes(_mvUiInit.chainLayout) ? _mvUiInit.chainLayout : "pinned",
+    uiFont: ["sans", "mono", "tight"].includes(_mvUiInit.uiFont) ? _mvUiInit.uiFont : "sans",
+    uiRadius: ["round", "soft", "sharp"].includes(_mvUiInit.uiRadius) ? _mvUiInit.uiRadius : "round",
+    uiDensity: ["comfy", "normal", "compact"].includes(_mvUiInit.uiDensity) ? _mvUiInit.uiDensity : "normal",
+    ambientGlow: _mvUiInit.ambientGlow !== false,
+    twoTapLock: _mvUiInit.twoTapLock !== false,
     armedCtrlKey: null,
     tgLiveSync: !!_mvUiInit.tgLiveSync,
     knobPage: 0,
@@ -6549,7 +6561,7 @@
         if (e.target.closest(".mv-ctrl-reset")) return;
         activeId = e.pointerId;
         startY = e.clientY; startX = e.clientX; startVal = val;
-        if (MVAVE.armedCtrlKey === armKey) {
+        if (!MVAVE.twoTapLock || MVAVE.armedCtrlKey === armKey) {
           mode = "drag";
           mvPushUndo();
           cell.classList.add("dragging");
@@ -6643,7 +6655,7 @@
         if (e.target.closest(".mv-ctrl-reset")) return;
         activeId = e.pointerId;
         startX = e.clientX; startY = e.clientY;
-        if (MVAVE.armedCtrlKey === armKey) {
+        if (!MVAVE.twoTapLock || MVAVE.armedCtrlKey === armKey) {
           mode = "drag";
           mvPushUndo();
           bar.classList.add("dragging");
@@ -6708,7 +6720,7 @@
       };
       bar.querySelectorAll("[data-bstep]").forEach((btn) => btn.onclick = () => {
         haptic();
-        if (MVAVE.armedCtrlKey !== armKey) { setMvArmedCtrl(armKey); return; }
+        if (MVAVE.twoTapLock && MVAVE.armedCtrlKey !== armKey) { setMvArmedCtrl(armKey); return; }
         setVal(Number(bar.dataset.bval) + Number(btn.dataset.bstep));
       });
       if (track) {
@@ -6720,7 +6732,7 @@
         let mode = null, activeId = null, sx = 0, sy = 0;
         track.addEventListener("pointerdown", (e) => {
           activeId = e.pointerId; sx = e.clientX; sy = e.clientY;
-          if (MVAVE.armedCtrlKey === armKey) {
+          if (!MVAVE.twoTapLock || MVAVE.armedCtrlKey === armKey) {
             mode = "drag";
             try { track.setPointerCapture(e.pointerId); } catch (_) {}
             fromEv(e);
@@ -7349,37 +7361,159 @@
     });
   }
 
+  const MV_ACCENT_PALETTE = [
+    ["onstage-blue", "#1a8cff", "Azul Stage"],
+    ["fuego-altar", "#f59e0b", "Ámbar"],
+    ["obsidiana-carmesi", "#e11d48", "Carmesí"],
+    ["cobalto-nocturno", "#3b82f6", "Cobalto"],
+    ["escenario-polar", "#38bdf8", "Polar"],
+    ["brasas-vivo", "#f97316", "Brasas"],
+    ["consola-esmeralda", "#10b981", "Esmeralda"],
+    ["horizonte-neon", "#06b6d4", "Cian Neón"],
+    ["acustica-indigo", "#6366f1", "Índigo"],
+    ["atmosfera-violeta", "#a855f7", "Violeta"],
+    ["bruma-nordica", "#67b7d1", "Nórdico"],
+    ["pergamino-vintage", "#d97706", "Vintage"],
+    ["rosa-neon", "#ec4899", "Rosa"],
+    ["menta-electrica", "#2dd4bf", "Menta"],
+    ["oro-estudio", "#eab308", "Oro"],
+    ["lavanda-estelar", "#c084fc", "Lavanda"],
+    ["lima-stage", "#84cc16", "Lima"],
+    ["coral-sunset", "#fb7185", "Coral"],
+    ["turquesa-abismo", "#14b8a6", "Turquesa"],
+    ["titanio-puro", "#94a3b8", "Titanio"],
+  ];
+
+  function applyMvAppearanceAttrs() {
+    const ov = $("ovMvaveRig");
+    if (!ov) return;
+    ov.dataset.mvfont = MVAVE.uiFont || "sans";
+    ov.dataset.mvradius = MVAVE.uiRadius || "round";
+    ov.dataset.mvdensity = MVAVE.uiDensity || "normal";
+    ov.dataset.mvglow = MVAVE.ambientGlow ? "1" : "0";
+  }
+
   function openMvStyleModal() {
     openModal(`
-      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="mvStCl">✕</button><strong>Estilo M-VAVE Studio</strong><span></span></div>
-      <div class="os-card" style="gap:10px;">
-        <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;">ESTILO DE BLOQUES EN LA CADENA</div>
-        <div class="os-seg" id="mvStPedalSeg">
-          <button type="button" class="${MVAVE.pedalStyle === "realistic" ? "active" : ""}" data-mvps="realistic">Stompbox 3D</button>
-          <button type="button" class="${MVAVE.pedalStyle === "mvave-hw" ? "active" : ""}" data-mvps="mvave-hw">M-VAVE Stock</button>
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="mvStCl">✕</button><strong>Personalización M-VAVE Studio</strong><span></span></div>
+      <div style="display:flex;flex-direction:column;gap:12px;max-height:74dvh;overflow-y:auto;padding-right:2px;">
+        <div class="os-card" style="gap:10px;">
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;">SUPERFICIE</div>
+          <div class="os-seg" id="mvStThemeMode">
+            <button type="button" class="${prefs.darkMode !== false ? "active" : ""}" data-mvdm="1">Oscuro</button>
+            <button type="button" class="${prefs.darkMode === false ? "active" : ""}" data-mvdm="0">Claro</button>
+          </div>
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;margin-top:4px;">COLOR DE ACENTO (20 ESTILOS)</div>
+          <div class="mv-swatch-grid" id="mvStAccents">
+            ${MV_ACCENT_PALETTE.map(([id, hex, nm]) => `
+              <button type="button" class="mv-swatch-btn ${(prefs.accent || "onstage-blue") === id ? "active" : ""}" data-mvacc="${id}" title="${nm}" style="background:${hex};">${(prefs.accent || "onstage-blue") === id ? "✓" : ""}</button>
+            `).join("")}
+          </div>
         </div>
-        <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;margin-top:4px;">ESTILO DE PERILLAS (KNOBS)</div>
-        <div class="os-seg" id="mvStKnobSeg">
-          <button type="button" class="${MVAVE.knobStyle === "glyph" ? "active" : ""}" data-mvks="glyph">Anillo LED</button>
-          <button type="button" class="${MVAVE.knobStyle === "hw" ? "active" : ""}" data-mvks="hw">Hardware</button>
-          <button type="button" class="${MVAVE.knobStyle === "classic" ? "active" : ""}" data-mvks="classic">Clásico</button>
+
+        <div class="os-card" style="gap:10px;">
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;">CADENA DE EFECTOS</div>
+          <div class="os-seg" id="mvStChainLayout">
+            <button type="button" class="${MVAVE.chainLayout !== "scurve" ? "active" : ""}" data-mvcl="pinned">Fija arriba (1 fila)</button>
+            <button type="button" class="${MVAVE.chainLayout === "scurve" ? "active" : ""}" data-mvcl="scurve">S-Curve completa</button>
+          </div>
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;margin-top:4px;">BLOQUES EN LA CADENA</div>
+          <div class="os-seg" id="mvStPedalSeg">
+            <button type="button" class="${MVAVE.pedalStyle === "realistic" ? "active" : ""}" data-mvps="realistic">Stompbox 3D</button>
+            <button type="button" class="${MVAVE.pedalStyle === "mvave-hw" ? "active" : ""}" data-mvps="mvave-hw">M-VAVE Stock</button>
+          </div>
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;margin-top:4px;">CONTROLES TÁCTILES</div>
+          <div class="os-seg" id="mvStCtrlSeg">
+            <button type="button" class="${MVAVE.controlMode !== "knobs" ? "active" : ""}" data-mvcm2="faders">Barras táctiles</button>
+            <button type="button" class="${MVAVE.controlMode === "knobs" ? "active" : ""}" data-mvcm2="knobs">Perillas (Knobs)</button>
+          </div>
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;margin-top:4px;">ESTILO DE PERILLAS</div>
+          <div class="os-seg" id="mvStKnobSeg">
+            <button type="button" class="${MVAVE.knobStyle === "glyph" ? "active" : ""}" data-mvks="glyph">Anillo LED</button>
+            <button type="button" class="${MVAVE.knobStyle === "hw" ? "active" : ""}" data-mvks="hw">Hardware</button>
+            <button type="button" class="${MVAVE.knobStyle === "classic" ? "active" : ""}" data-mvks="classic">Clásico</button>
+          </div>
         </div>
-        <div class="os-muted" style="font-size:11.5px;line-height:1.45;margin-top:2px;">El color, modo oscuro/claro y Glass atmosférico se sincronizan automáticamente con tu apariencia de Live Stage.</div>
+
+        <div class="os-card" style="gap:10px;">
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;">TIPOGRAFÍA</div>
+          <div class="os-seg" id="mvStFontSeg">
+            <button type="button" class="${MVAVE.uiFont === "sans" ? "active" : ""}" data-mvfn="sans">Moderna</button>
+            <button type="button" class="${MVAVE.uiFont === "mono" ? "active" : ""}" data-mvfn="mono">Técnica</button>
+            <button type="button" class="${MVAVE.uiFont === "tight" ? "active" : ""}" data-mvfn="tight">Compacta</button>
+          </div>
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;margin-top:4px;">BORDES Y ESQUINAS</div>
+          <div class="os-seg" id="mvStRadSeg">
+            <button type="button" class="${MVAVE.uiRadius === "round" ? "active" : ""}" data-mvrd="round">Redondo</button>
+            <button type="button" class="${MVAVE.uiRadius === "soft" ? "active" : ""}" data-mvrd="soft">Suave</button>
+            <button type="button" class="${MVAVE.uiRadius === "sharp" ? "active" : ""}" data-mvrd="sharp">Recto</button>
+          </div>
+          <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;margin-top:4px;">DENSIDAD</div>
+          <div class="os-seg" id="mvStDensSeg">
+            <button type="button" class="${MVAVE.uiDensity === "comfy" ? "active" : ""}" data-mvds="comfy">Cómodo</button>
+            <button type="button" class="${MVAVE.uiDensity === "normal" ? "active" : ""}" data-mvds="normal">Normal</button>
+            <button type="button" class="${MVAVE.uiDensity === "compact" ? "active" : ""}" data-mvds="compact">Compacto</button>
+          </div>
+          <div class="os-between" style="margin-top:4px;">
+            <span style="font-size:13px;font-weight:700;">Resplandor ambiental (Glow)</span>
+            <button type="button" class="os-switch ${MVAVE.ambientGlow ? "on" : ""}" id="mvSwGlow"></button>
+          </div>
+          <div class="os-between">
+            <span style="font-size:13px;font-weight:700;">Bloqueo anti-accidentes (2 toques)</span>
+            <button type="button" class="os-switch ${MVAVE.twoTapLock !== false ? "on" : ""}" id="mvSwTwoTap"></button>
+          </div>
+        </div>
       </div>
     `, (box) => {
       box.querySelector("#mvStCl").onclick = closeModal;
-      box.querySelectorAll("[data-mvps]").forEach((b) => b.onclick = () => {
-        MVAVE.pedalStyle = b.dataset.mvps;
-        mvSaveUiPrefs();
+      const syncSeg = (attr, val) => box.querySelectorAll(`[${attr}]`).forEach((x) => x.classList.toggle("active", x.getAttribute(attr) === val));
+      box.querySelectorAll("[data-mvdm]").forEach((b) => b.onclick = () => {
+        prefs.darkMode = b.dataset.mvdm === "1";
+        applyPrefs();
         haptic();
-        box.querySelectorAll("[data-mvps]").forEach((x) => x.classList.toggle("active", x.dataset.mvps === MVAVE.pedalStyle));
+        syncSeg("data-mvdm", b.dataset.mvdm);
         renderMvaveUi();
       });
-      box.querySelectorAll("[data-mvks]").forEach((b) => b.onclick = () => {
-        MVAVE.knobStyle = b.dataset.mvks;
-        mvSaveUiPrefs();
+      box.querySelectorAll("[data-mvacc]").forEach((b) => b.onclick = () => {
+        prefs.accent = b.dataset.mvacc;
+        applyPrefs();
         haptic();
-        box.querySelectorAll("[data-mvks]").forEach((x) => x.classList.toggle("active", x.dataset.mvks === MVAVE.knobStyle));
+        box.querySelectorAll("[data-mvacc]").forEach((x) => {
+          const on = x.dataset.mvacc === prefs.accent;
+          x.classList.toggle("active", on);
+          x.textContent = on ? "✓" : "";
+        });
+        renderMvaveUi();
+      });
+      box.querySelectorAll("[data-mvcl]").forEach((b) => b.onclick = () => {
+        MVAVE.chainLayout = b.dataset.mvcl; mvSaveUiPrefs(); haptic(); syncSeg("data-mvcl", MVAVE.chainLayout); renderMvaveUi();
+      });
+      box.querySelectorAll("[data-mvps]").forEach((b) => b.onclick = () => {
+        MVAVE.pedalStyle = b.dataset.mvps; mvSaveUiPrefs(); haptic(); syncSeg("data-mvps", MVAVE.pedalStyle); renderMvaveUi();
+      });
+      box.querySelectorAll("[data-mvcm2]").forEach((b) => b.onclick = () => {
+        MVAVE.controlMode = b.dataset.mvcm2; MVAVE.armedCtrlKey = null; mvSaveUiPrefs(); haptic(); syncSeg("data-mvcm2", MVAVE.controlMode); renderMvaveUi();
+      });
+      box.querySelectorAll("[data-mvks]").forEach((b) => b.onclick = () => {
+        MVAVE.knobStyle = b.dataset.mvks; mvSaveUiPrefs(); haptic(); syncSeg("data-mvks", MVAVE.knobStyle); renderMvaveUi();
+      });
+      box.querySelectorAll("[data-mvfn]").forEach((b) => b.onclick = () => {
+        MVAVE.uiFont = b.dataset.mvfn; mvSaveUiPrefs(); haptic(); syncSeg("data-mvfn", MVAVE.uiFont); applyMvAppearanceAttrs();
+      });
+      box.querySelectorAll("[data-mvrd]").forEach((b) => b.onclick = () => {
+        MVAVE.uiRadius = b.dataset.mvrd; mvSaveUiPrefs(); haptic(); syncSeg("data-mvrd", MVAVE.uiRadius); applyMvAppearanceAttrs();
+      });
+      box.querySelectorAll("[data-mvds]").forEach((b) => b.onclick = () => {
+        MVAVE.uiDensity = b.dataset.mvds; mvSaveUiPrefs(); haptic(); syncSeg("data-mvds", MVAVE.uiDensity); applyMvAppearanceAttrs();
+      });
+      box.querySelector("#mvSwGlow")?.addEventListener("click", (e) => {
+        MVAVE.ambientGlow = !MVAVE.ambientGlow; mvSaveUiPrefs(); haptic();
+        e.currentTarget.classList.toggle("on", MVAVE.ambientGlow);
+        applyMvAppearanceAttrs();
+      });
+      box.querySelector("#mvSwTwoTap")?.addEventListener("click", (e) => {
+        MVAVE.twoTapLock = !MVAVE.twoTapLock; MVAVE.armedCtrlKey = null; mvSaveUiPrefs(); haptic();
+        e.currentTarget.classList.toggle("on", MVAVE.twoTapLock);
         renderMvaveUi();
       });
     });
@@ -7492,39 +7626,81 @@
     }
   }
 
-  /* M-VAVE SIGNATURE BOUTIQUE HORIZONTAL STOMP CAROUSEL (BIG THUMB-FRIENDLY CARDS) */
+  /* LIVE STUDIO IDENTICAL SIGNAL CHAIN (BRAIDED CABLE + GOLD JACKS + FLOATING PEDALS; PINNED 1-ROW OR S-CURVE) */
   function mvBuildSCurveBoardHtml(items, dataAttr, pedalMetaText) {
     const n = items.length;
     const activeCnt = items.filter((x) => x.on).length;
     const scActive = MVAVE.scenesOpen;
     const scLbl = MVAVE.activeScene && MVAVE.activeScene !== "base" ? `Escena ${MVAVE.activeScene}` : "Escenas";
-    const cardsHtml = items.map((it) => {
+    const renderNode = (it) => {
       const skinC = mvSkinColor(it.key, it.modelName);
       return `
-        <button type="button" class="mv-stomp ${it.on ? "on" : "off"}${it.selected ? " selected" : ""}" ${dataAttr}="${esc(it.attrVal)}" style="--mc:${skinC};">
-          <div class="mv-stomp-top">
-            <span class="mv-stomp-led"></span>
-            <span class="mv-stomp-fam">${esc(it.label)}</span>
+        <button type="button" class="mv-mblock ${it.on ? "on" : "off"}${it.selected ? " selected" : ""}" ${dataAttr}="${esc(it.attrVal)}" style="--mc:${skinC};">
+          <div class="mv-mblock-top">
+            <span class="mv-mblock-led"></span>
+            <span class="mv-mblock-fam">${esc(it.label)}</span>
           </div>
-          <div class="mv-stomp-art">${mvPedalArtSvg(it.key, it.modelName)}</div>
-          <span class="mv-stomp-name">${esc(it.modelName)}</span>
+          <div class="mv-mblock-art">${mvPedalArtSvg(it.key, it.modelName)}</div>
+          <div class="mv-mblock-name">${esc(it.modelName)}</div>
         </button>`;
-    }).join("");
+    };
 
-    return `
-      <div class="mv-chain-wrap">
-        <div class="mv-chain-head">
-          <span class="mv-chain-eyebrow">${esc(pedalMetaText)} · ${activeCnt}/${n} ON</span>
-          <button type="button" class="mv-scenes-toggle-chip ${scActive ? "active" : ""}" id="mvBtnToggleScenes">
-            <span>${esc(scLbl)}</span>
-            <span>${scActive ? "▴" : "▾"}</span>
-          </button>
-        </div>
-        <div class="mv-stomp-rail-wrap">
-          <div class="mv-stomp-rail-line"></div>
-          <div class="mv-stomp-strip" id="mvStompStrip">${cardsHtml}</div>
-        </div>
+    const headHtml = `
+      <div class="mv-chain-head">
+        <span class="mv-chain-eyebrow">${esc(pedalMetaText)} · ${activeCnt}/${n} ON</span>
+        <button type="button" class="mv-scenes-toggle-chip ${scActive ? "active" : ""}" id="mvBtnToggleScenes">
+          <span>${esc(scLbl)}</span>
+          <span>${scActive ? "▴" : "▾"}</span>
+        </button>
       </div>`;
+
+    // MODE 1 (DEFAULT): PINNED ALWAYS-ACCESSIBLE 1-ROW LIVE STUDIO BRAIDED-CABLE CHAIN
+    if (MVAVE.chainLayout !== "scurve") {
+      return `
+        <div class="mv-chain-wrap">
+          ${headHtml}
+          <div class="mv-ls-hstrip" id="mvStompStrip">
+            <div class="mv-ls-hstrip-inner">
+              <div class="mv-ls-cable-track"></div>
+              <span class="mv-cable-jack jack-in">IN</span>
+              ${items.map(renderNode).join("")}
+              <span class="mv-cable-jack jack-out-r">OUT</span>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // MODE 2: FULL MULTI-ROW LIVE STUDIO S-CURVE PEDALBOARD
+    let svgHtml = "";
+    let rowsHtml = "";
+    if (n <= 4) {
+      const pathD = "M 24 47 L 372 47";
+      svgHtml = `<svg class="mv-chain-s-svg" viewBox="0 0 400 94" preserveAspectRatio="none" aria-hidden="true">
+        <path class="mv-chain-s-cable-shadow" d="${pathD}" transform="translate(0,3)"/>
+        <path class="mv-chain-s-cable-outer" d="${pathD}"/><path class="mv-chain-s-cable-braid" d="${pathD}"/></svg>`;
+      rowsHtml = `<div class="mv-chain-s-row row-both"><span class="mv-cable-jack jack-in">IN</span><div class="mv-chain-s-slots slots-${Math.max(2, n)}">${items.map(renderNode).join("")}</div><span class="mv-cable-jack jack-out-r">OUT</span></div>`;
+    } else if (n <= 6) {
+      const r1 = items.slice(0, 3), r2 = items.slice(3).reverse();
+      const pathD = "M 24 47 L 385 47 C 397 47 397 141 385 141 L 24 141";
+      svgHtml = `<svg class="mv-chain-s-svg" viewBox="0 0 400 188" preserveAspectRatio="none" aria-hidden="true">
+        <path class="mv-chain-s-cable-shadow" d="${pathD}" transform="translate(0,3)"/>
+        <path class="mv-chain-s-cable-outer" d="${pathD}"/><path class="mv-chain-s-cable-braid" d="${pathD}"/>
+        <polygon class="mv-chain-s-arrow" points="393,91 397,99 389,99"/></svg>`;
+      rowsHtml = `<div class="mv-chain-s-row row-in"><span class="mv-cable-jack jack-in">IN</span><div class="mv-chain-s-slots slots-3">${r1.map(renderNode).join("")}</div><div></div></div>
+        <div class="mv-chain-s-row row-out-l"><span class="mv-cable-jack jack-out-l">OUT</span><div class="mv-chain-s-slots slots-${r2.length}">${r2.map(renderNode).join("")}</div><div></div></div>`;
+    } else {
+      const c1 = n >= 10 ? 4 : 3, c2 = n >= 10 ? 4 : 3;
+      const r1 = items.slice(0, c1), r2 = items.slice(c1, c1 + c2).reverse(), r3 = items.slice(c1 + c2);
+      const pathD = "M 24 47 L 385 47 C 397 47 397 141 385 141 L 15 141 C 3 141 3 235 15 235 L 372 235";
+      svgHtml = `<svg class="mv-chain-s-svg" viewBox="0 0 400 282" preserveAspectRatio="none" aria-hidden="true">
+        <path class="mv-chain-s-cable-shadow" d="${pathD}" transform="translate(0,3)"/>
+        <path class="mv-chain-s-cable-outer" d="${pathD}"/><path class="mv-chain-s-cable-braid" d="${pathD}"/>
+        <polygon class="mv-chain-s-arrow" points="393,91 397,99 389,99"/><polygon class="mv-chain-s-arrow" points="7,185 11,193 3,193"/></svg>`;
+      rowsHtml = `<div class="mv-chain-s-row row-in"><span class="mv-cable-jack jack-in">IN</span><div class="mv-chain-s-slots slots-${c1}">${r1.map(renderNode).join("")}</div><div></div></div>
+        <div class="mv-chain-s-row row-mid"><div></div><div class="mv-chain-s-slots slots-${c2}">${r2.map(renderNode).join("")}</div><div></div></div>
+        <div class="mv-chain-s-row row-out-r"><div></div><div class="mv-chain-s-slots slots-${Math.max(2, r3.length)}">${r3.map(renderNode).join("")}</div><span class="mv-cable-jack jack-out-r">OUT</span></div>`;
+    }
+    return `<div class="mv-card" style="padding:10px 6px;gap:6px;">${headHtml}<div class="mv-chain-s-board">${svgHtml}${rowsHtml}</div></div>`;
   }
 
   function mvBindScenesToggle(container) {
@@ -7534,7 +7710,7 @@
       MVAVE.editorMode = MVAVE.scenesOpen ? "scenes" : "preset";
       renderMvaveUi();
     });
-    const sel = container.querySelector(".mv-stomp.selected");
+    const sel = container.querySelector(".mv-mblock.selected");
     if (sel && typeof sel.scrollIntoView === "function") {
       try { sel.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (_) {}
     }
@@ -7601,15 +7777,21 @@
 
       const canPaste = MVAVE.copiedBlock && MVAVE.copiedBlock.key === selBlk.key;
 
-      // Render chain in PINNED ALWAYS-ACCESSIBLE dock below header!
-      const chainTarget = pinnedChain || wrap;
+      // Render chain in PINNED ALWAYS-ACCESSIBLE dock (1-row) or inside body (S-Curve)
+      const usePinned = pinnedChain && MVAVE.chainLayout !== "scurve";
+      const chainTarget = usePinned ? pinnedChain : wrap;
       if (pinnedChain) {
-        pinnedChain.innerHTML = mvBuildSCurveBoardHtml(chainItems, "data-bbblk", `${prof.name}`);
-        pinnedChain.classList.toggle("hidden", MVAVE.nav !== "param");
+        if (usePinned) {
+          pinnedChain.innerHTML = mvBuildSCurveBoardHtml(chainItems, "data-bbblk", `${prof.name}`);
+          pinnedChain.classList.toggle("hidden", MVAVE.nav !== "param");
+        } else {
+          pinnedChain.innerHTML = "";
+          pinnedChain.classList.add("hidden");
+        }
       }
 
       wrap.innerHTML = `
-        ${pinnedChain ? "" : mvBuildSCurveBoardHtml(chainItems, "data-bbblk", `${prof.name}`)}
+        ${usePinned ? "" : mvBuildSCurveBoardHtml(chainItems, "data-bbblk", `${prof.name}`)}
 
         <div class="mv-card mv-insp-card" style="--deck-c:${deckC};">
           <div class="mv-insp-top">
@@ -7805,14 +7987,20 @@
         attrVal: blk.id,
       }));
 
-      const chainTarget = pinnedChain || wrap;
+      const usePinned = pinnedChain && MVAVE.chainLayout !== "scurve";
+      const chainTarget = usePinned ? pinnedChain : wrap;
       if (pinnedChain) {
-        pinnedChain.innerHTML = mvBuildSCurveBoardHtml(tgItems, "data-tgblk", `${prof.name}${MVAVE.tgLiveSync ? " · SYNC VIVO" : ""}`);
-        pinnedChain.classList.toggle("hidden", MVAVE.nav !== "param");
+        if (usePinned) {
+          pinnedChain.innerHTML = mvBuildSCurveBoardHtml(tgItems, "data-tgblk", `${prof.name}${MVAVE.tgLiveSync ? " · SYNC VIVO" : ""}`);
+          pinnedChain.classList.toggle("hidden", MVAVE.nav !== "param");
+        } else {
+          pinnedChain.innerHTML = "";
+          pinnedChain.classList.add("hidden");
+        }
       }
 
       wrap.innerHTML = `
-        ${pinnedChain ? "" : mvBuildSCurveBoardHtml(tgItems, "data-tgblk", `${prof.name}${MVAVE.tgLiveSync ? " · SYNC VIVO" : ""}`)}
+        ${usePinned ? "" : mvBuildSCurveBoardHtml(tgItems, "data-tgblk", `${prof.name}${MVAVE.tgLiveSync ? " · SYNC VIVO" : ""}`)}
 
         <div class="mv-card mv-insp-card" style="--deck-c:${deckC};">
           <div class="mv-insp-top">
@@ -7907,6 +8095,7 @@
   }
 
   function renderMvaveUi() {
+    applyMvAppearanceAttrs();
     const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
     const curModelKey = prefs.mvaveModel || "kptpro";
     if ($("mvModelSel")) $("mvModelSel").value = curModelKey;
