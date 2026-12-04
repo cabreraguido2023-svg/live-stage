@@ -60,12 +60,15 @@ class MvaveBleDriver(
             val n = (rawName ?: "").lowercase()
             return when {
                 n.contains("kpt") -> "kptpro"
+                n.contains("mk-300") || n.contains("mk300") || n.contains("urm1000") -> "mk300"
+                n.contains("mk-20") || n.contains("mk20") || n.contains("urm500") || n.contains("moyubox_plus") || n.contains("moyuboxplus") -> "mk20"
                 n.contains("tank-b") || n.contains("tankb") || n.contains("tank_b") -> "tankb"
                 n.contains("tank-g") || n.contains("tankg") || n.contains("tank_g") -> "tankg"
                 n.contains("tank-mini") || n.contains("tankmini") || n.contains("tank_mini") -> "blackbox"
                 n.contains("tank") -> "tankg"
-                n.contains("blackbox") || n.contains("black_box") || n.contains("pocket") || n.contains("moyubox") || n.contains("ampsim") || n.contains("baio") || n.contains("hush") || n.contains("ke1") -> "blackbox"
-                n.contains("mk-300") || n.contains("mk300") || n.contains("mk-20") || n.contains("mk20") || n.contains("cube") || n.contains("urm500") -> "cubebaby"
+                n.contains("hush") || n.contains("microbox") -> "hush"
+                n.contains("cube") -> "cubebaby"
+                n.contains("blackbox") || n.contains("black_box") || n.contains("pocket") || n.contains("moyubox") || n.contains("ampsim") || n.contains("baio") || n.contains("ke1") || n.contains("sk17") -> "blackbox"
                 n.contains("chocolate") || n.contains("footctrl") || n.contains("midi") || n.contains("sinco") || n.contains("sk-1") -> "chocolate"
                 else -> "unknown"
             }
@@ -132,7 +135,7 @@ class MvaveBleDriver(
                     put("bonded", true)
                     put("detectedModel", model)
                     put("isMvave", likely)
-                    put("hasAe40", model == "kptpro" || model == "tankg" || model == "tankb" || model == "blackbox" || model == "cubebaby")
+                    put("hasAe40", model in listOf("kptpro", "mk300", "mk20", "tankg", "tankb", "blackbox", "cubebaby", "hush"))
                     put("hasMidi", model == "chocolate")
                 })
             }
@@ -162,7 +165,7 @@ class MvaveBleDriver(
                         put("bonded", true)
                         put("detectedModel", model)
                         put("isMvave", true)
-                        put("hasAe40", model == "kptpro" || model == "tankg" || model == "tankb" || model == "blackbox" || model == "cubebaby")
+                        put("hasAe40", model in listOf("kptpro", "mk300", "mk20", "tankg", "tankb", "blackbox", "cubebaby", "hush"))
                         put("hasMidi", model == "chocolate")
                     }
                     onDeviceFound(obj.toString())

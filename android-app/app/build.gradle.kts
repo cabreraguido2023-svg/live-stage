@@ -11,8 +11,8 @@ android {
         applicationId = "com.livestage.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "2.9.6"
+        versionCode = 19
+        versionName = "2.10.0"
     }
 
     buildTypes {
