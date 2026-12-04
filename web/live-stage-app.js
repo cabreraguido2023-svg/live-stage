@@ -6148,9 +6148,10 @@
     scenesOpen: false,
     activeScene: "base",    // "base" | "A" | "B" | "C" | "D"
     scenes: {},             // per-model/slot snapshots
-    pedalStyle: ["realistic", "gp200-hw"].includes(_mvUiInit.pedalStyle) ? _mvUiInit.pedalStyle : "realistic",
+    pedalStyle: _mvUiInit.pedalStyle === "mvave-hw" || _mvUiInit.pedalStyle === "gp200-hw" ? "mvave-hw" : "realistic",
     knobStyle: ["glyph", "hw", "classic"].includes(_mvUiInit.knobStyle) ? _mvUiInit.knobStyle : "glyph",
     controlMode: ["faders", "knobs"].includes(_mvUiInit.controlMode) ? _mvUiInit.controlMode : "faders",
+    armedCtrlKey: null,
     tgLiveSync: !!_mvUiInit.tgLiveSync,
     knobPage: 0,
     undoStack: [],
@@ -6340,18 +6341,54 @@
       isNone: false,
     };
   }
+  function mvStockBlockSvg(blkKey, modelName = "") {
+    const col = MV_BLK_COLORS[blkKey] || "#1a8cff";
+    const glyphMap = {
+      nr:   '<path d="M18 31h6l3-8 4 14 3-9 2 3h10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+      fx:   '<polygon points="34,17 22,33 31,33 29,46 42,29 33,29" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>',
+      gate: '<path d="M18 31h6l3-8 4 14 3-9 2 3h10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+      wah:  '<path d="M19 39l26-10v10H19z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><line x1="21" y1="33" x2="43" y2="25" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+      ds:   '<polyline points="17,36 23,22 29,40 35,23 41,35 47,29" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+      amp:  '<rect x="18" y="21" width="28" height="20" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.4"/><line x1="18" y1="28" x2="46" y2="28" stroke="currentColor" stroke-width="2"/><circle cx="23" cy="24.5" r="1.4" fill="currentColor"/><circle cx="28" cy="24.5" r="1.4" fill="currentColor"/><circle cx="33" cy="24.5" r="1.4" fill="currentColor"/><circle cx="40" cy="24.5" r="1.6" fill="currentColor"/>',
+      cab:  '<rect x="21" y="18" width="22" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="32" cy="26" r="3.6" fill="none" stroke="currentColor" stroke-width="2.1"/><circle cx="32" cy="36.5" r="4.2" fill="none" stroke="currentColor" stroke-width="2.1"/>',
+      eq:   '<line x1="23" y1="20" x2="23" y2="42" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><line x1="32" y1="20" x2="32" y2="42" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><line x1="41" y1="20" x2="41" y2="42" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="23" cy="26" r="2.8" fill="currentColor"/><circle cx="32" cy="35" r="2.8" fill="currentColor"/><circle cx="41" cy="29" r="2.8" fill="currentColor"/>',
+      mod:  '<path d="M18 31c3-7 7-7 10 0s7 7 10 0 5-7 8 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+      dly:  '<circle cx="27" cy="31" r="7.5" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="39" cy="31" r="5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="3 2.5"/>',
+      rev:  '<circle cx="32" cy="31" r="11" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3.5 3"/><circle cx="32" cy="31" r="6.5" fill="none" stroke="currentColor" stroke-width="2.3"/><circle cx="32" cy="31" r="2.4" fill="currentColor"/>',
+      vol:  '<polygon points="18,38 45,23 45,38" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>',
+    };
+    const g = glyphMap[blkKey] || glyphMap.fx;
+    return `<svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">
+      <defs>
+        <linearGradient id="mvStBg_${blkKey}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2a3140"/>
+          <stop offset="100%" stop-color="#12161f"/>
+        </linearGradient>
+      </defs>
+      <rect x="4" y="4" width="56" height="56" rx="15" fill="url(#mvStBg_${blkKey})" stroke="${col}" stroke-width="2.4"/>
+      <rect x="8" y="8" width="48" height="4" rx="2" fill="${col}" opacity="0.88"/>
+      <g style="color:${col};">${g}</g>
+      <circle cx="32" cy="52" r="3.4" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.4"/>
+    </svg>`;
+  }
   function mvPedalArtSvg(blkKey, modelName = "") {
+    if (MVAVE.pedalStyle === "mvave-hw") {
+      return mvStockBlockSvg(blkKey, modelName);
+    }
     if (window.PedalArt && typeof window.PedalArt.render === "function") {
       try {
-        return window.PedalArt.render(mvPedalArtObj(blkKey, modelName), MVAVE.pedalStyle || "realistic");
+        return window.PedalArt.render(mvPedalArtObj(blkKey, modelName), "realistic");
       } catch (_) {}
     }
-    return MV_BLK_ICONS[blkKey] || "";
+    return mvStockBlockSvg(blkKey, modelName);
   }
   function mvSkinColor(blkKey, modelName = "") {
+    if (MVAVE.pedalStyle === "mvave-hw") {
+      return MV_BLK_COLORS[blkKey] || "#1a8cff";
+    }
     if (window.PedalArt && typeof window.PedalArt.skinColor === "function") {
       try {
-        const c = window.PedalArt.skinColor(mvPedalArtObj(blkKey, modelName), MVAVE.pedalStyle || "realistic");
+        const c = window.PedalArt.skinColor(mvPedalArtObj(blkKey, modelName), "realistic");
         if (c && c.startsWith("#")) return c;
       } catch (_) {}
     }
@@ -6437,15 +6474,26 @@
     return `<svg class="mv-kcell-svg" viewBox="0 0 66 66">${dots}<circle cx="${cx}" cy="${cy}" r="16" fill="${capBg}" stroke="${capStroke}" stroke-width="1.5"/><line class="mv-k-ptr" x1="${cx}" y1="${cy}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="${ptrCol}" stroke-width="2.5" stroke-linecap="round"/></svg>`;
   }
 
+  function setMvArmedCtrl(key) {
+    MVAVE.armedCtrlKey = key || null;
+    const root = $("ovMvaveRig");
+    if (!root) return;
+    root.querySelectorAll(".mv-tfader[data-armkey], .mv-kcell[data-armkey], .mv-bar-ctrl[data-armkey]").forEach((el) => {
+      el.classList.toggle("armed", !!key && el.dataset.armkey === key);
+    });
+  }
+
   function bindMvRotaryKnobs(container, onUpdate) {
     const isLight = !prefs.darkMode;
     const offTrack = isLight ? "rgba(15,23,42,0.14)" : "rgba(255,255,255,0.14)";
     container.querySelectorAll(".mv-kcell[data-kkey]").forEach((cell) => {
       const kkey = cell.dataset.kkey;
+      const armKey = cell.dataset.armkey || `knob:${kkey}`;
+      cell.dataset.armkey = armKey;
       const max = Number(cell.dataset.kmax) || 100;
       const accent = cell.dataset.kacc || "#1a8cff";
       let val = Number(cell.dataset.kval) || 0;
-      let startY = 0, startX = 0, startVal = val, moved = false, lastTap = 0;
+      let startY = 0, startX = 0, startVal = val, mode = null, activeId = null;
 
       function applyVisual(nextVal) {
         val = Math.max(0, Math.min(max, Math.round(nextVal)));
@@ -6486,30 +6534,51 @@
         if (num) num.textContent = String(outTxt ?? val);
       }
 
+      const resetBtn = cell.querySelector(".mv-ctrl-reset");
+      if (resetBtn) {
+        resetBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+        resetBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          haptic();
+          mvPushUndo();
+          applyVisual(Math.round(max * 0.5));
+        });
+      }
+
       cell.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        mvPushUndo();
-        cell.setPointerCapture(e.pointerId);
-        cell.classList.add("dragging");
-        startY = e.clientY; startX = e.clientX; startVal = val; moved = false;
+        if (e.target.closest(".mv-ctrl-reset")) return;
+        activeId = e.pointerId;
+        startY = e.clientY; startX = e.clientX; startVal = val;
+        if (MVAVE.armedCtrlKey === armKey) {
+          mode = "drag";
+          mvPushUndo();
+          cell.classList.add("dragging");
+          try { cell.setPointerCapture(e.pointerId); } catch (_) {}
+        } else {
+          mode = "tap-arm";
+        }
       });
       cell.addEventListener("pointermove", (e) => {
-        if (!cell.classList.contains("dragging")) return;
-        const dy = startY - e.clientY;
-        const dx = e.clientX - startX;
-        const delta = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
-        if (Math.abs(delta) > 3) moved = true;
-        if (!moved) return;
-        const nextVal = startVal + (delta / 135) * max;
-        if (Math.round(nextVal) !== val) applyVisual(nextVal);
+        if (e.pointerId !== activeId) return;
+        if (mode === "drag") {
+          const dy = startY - e.clientY;
+          const dx = e.clientX - startX;
+          const delta = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
+          const nextVal = startVal + (delta / 135) * max;
+          if (Math.round(nextVal) !== val) applyVisual(nextVal);
+        } else if (mode === "tap-arm") {
+          if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) mode = "cancelled";
+        }
       });
-      const endDrag = () => {
-        if (!cell.classList.contains("dragging")) return;
-        cell.classList.remove("dragging");
-        if (!moved) {
-          const now = Date.now();
-          if (now - lastTap < 300) { haptic(); applyVisual(Math.round(max * 0.5)); }
-          lastTap = now;
+      const endDrag = (e) => {
+        if (e.pointerId !== activeId) return;
+        const endedMode = mode;
+        activeId = null; mode = null;
+        if (endedMode === "drag") {
+          cell.classList.remove("dragging");
+        } else if (endedMode === "tap-arm") {
+          haptic();
+          setMvArmedCtrl(armKey);
         }
       };
       cell.addEventListener("pointerup", endDrag);
@@ -6517,25 +6586,31 @@
     });
   }
 
-  /* WIDE TACTILE STUDIO TOUCH FADER (52px THUMB-FRIENDLY DRAG BAR) */
+  /* WIDE TACTILE STUDIO TOUCH FADER (52px THUMB-FRIENDLY DRAG BAR + 2-TAP ARM LOCK) */
   function mvTouchFaderHtml(key, label, val, max = 100, accent = "#1a8cff") {
     const v = Math.max(0, Math.min(max, Math.round(Number(val) || 0)));
     const pct = Math.max(0, Math.min(100, (v / Math.max(1, max)) * 100));
+    const armKey = `fader:${key}`;
+    const isArmed = MVAVE.armedCtrlKey === armKey;
     return `
-      <div class="mv-tfader" data-tfkey="${esc(key)}" data-tfmax="${max}" data-tfval="${v}" style="--deck-c:${accent};">
+      <div class="mv-tfader ${isArmed ? "armed" : ""}" data-tfkey="${esc(key)}" data-armkey="${esc(armKey)}" data-tfmax="${max}" data-tfval="${v}" style="--deck-c:${accent};">
         <div class="mv-tfader-fill" style="width:${pct.toFixed(1)}%;"></div>
         <span class="mv-tfader-lbl">${esc(label)}</span>
-        <span class="mv-tfader-val">${v}</span>
+        <div class="mv-tfader-right">
+          <button type="button" class="mv-ctrl-reset" title="Centrar (50%)">↺</button>
+          <span class="mv-tfader-val">${v}</span>
+        </div>
       </div>`;
   }
   function bindMvTouchFaders(container, onValue) {
     container.querySelectorAll(".mv-tfader[data-tfkey]").forEach((bar) => {
       const key = bar.dataset.tfkey;
+      const armKey = bar.dataset.armkey || `fader:${key}`;
       const max = Number(bar.dataset.tfmax) || 100;
       const fill = bar.querySelector(".mv-tfader-fill");
       const valEl = bar.querySelector(".mv-tfader-val");
       let val = Number(bar.dataset.tfval) || 0;
-      let dragging = false, moved = false, startX = 0, lastTap = 0;
+      let mode = null, activeId = null, startX = 0, startY = 0;
 
       const applyVal = (nv) => {
         const clamped = Math.max(0, Math.min(max, Math.round(nv)));
@@ -6553,27 +6628,45 @@
         applyVal(p * max);
       };
 
+      const resetBtn = bar.querySelector(".mv-ctrl-reset");
+      if (resetBtn) {
+        resetBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+        resetBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          haptic();
+          mvPushUndo();
+          applyVal(Math.round(max * 0.5));
+        });
+      }
+
       bar.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        mvPushUndo();
-        dragging = true; moved = false; startX = e.clientX;
-        bar.classList.add("dragging");
-        try { bar.setPointerCapture(e.pointerId); } catch (_) {}
-        fromEvent(e);
+        if (e.target.closest(".mv-ctrl-reset")) return;
+        activeId = e.pointerId;
+        startX = e.clientX; startY = e.clientY;
+        if (MVAVE.armedCtrlKey === armKey) {
+          mode = "drag";
+          mvPushUndo();
+          bar.classList.add("dragging");
+          try { bar.setPointerCapture(e.pointerId); } catch (_) {}
+          fromEvent(e);
+        } else {
+          mode = "tap-arm";
+        }
       });
       bar.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        if (Math.abs(e.clientX - startX) > 4) moved = true;
-        fromEvent(e);
+        if (e.pointerId !== activeId) return;
+        if (mode === "drag") fromEvent(e);
+        else if (mode === "tap-arm" && Math.hypot(e.clientX - startX, e.clientY - startY) > 12) mode = "cancelled";
       });
-      const finish = () => {
-        if (!dragging) return;
-        dragging = false;
-        bar.classList.remove("dragging");
-        if (!moved) {
-          const now = Date.now();
-          if (now - lastTap < 300) { haptic(); applyVal(Math.round(max * 0.5)); }
-          lastTap = now;
+      const finish = (e) => {
+        if (e.pointerId !== activeId) return;
+        const endedMode = mode;
+        activeId = null; mode = null;
+        if (endedMode === "drag") {
+          bar.classList.remove("dragging");
+        } else if (endedMode === "tap-arm") {
+          haptic();
+          setMvArmedCtrl(armKey);
         }
       };
       bar.addEventListener("pointerup", finish);
@@ -6581,11 +6674,13 @@
     });
   }
 
-  /* M-EFCS Official Blue Bar Slider (- [==== 64] +) */
+  /* M-EFCS Official Blue Bar Slider (- [==== 64] + WITH 2-TAP ARM LOCK) */
   function mvBlueBarHtml(key, label, val, min, max, fmt = (v) => String(v)) {
     const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+    const armKey = `bar:${key}`;
+    const isArmed = MVAVE.armedCtrlKey === armKey;
     return `
-      <div class="mv-bar-ctrl" data-barkey="${esc(key)}" data-bmin="${min}" data-bmax="${max}" data-bval="${val}">
+      <div class="mv-bar-ctrl ${isArmed ? "armed" : ""}" data-barkey="${esc(key)}" data-armkey="${esc(armKey)}" data-bmin="${min}" data-bmax="${max}" data-bval="${val}">
         <button type="button" class="mv-bar-step" data-bstep="-1">−</button>
         <div class="mv-bar-track">
           <div class="mv-bar-fill" style="width:${pct.toFixed(1)}%;"></div>
@@ -6598,6 +6693,7 @@
   function bindMvBlueBars(container, onBarChange, fmtMap = {}) {
     container.querySelectorAll(".mv-bar-ctrl[data-barkey]").forEach((bar) => {
       const key = bar.dataset.barkey;
+      const armKey = bar.dataset.armkey || `bar:${key}`;
       const min = Number(bar.dataset.bmin), max = Number(bar.dataset.bmax);
       const track = bar.querySelector(".mv-bar-track");
       const fill = bar.querySelector(".mv-bar-fill");
@@ -6612,6 +6708,7 @@
       };
       bar.querySelectorAll("[data-bstep]").forEach((btn) => btn.onclick = () => {
         haptic();
+        if (MVAVE.armedCtrlKey !== armKey) { setMvArmedCtrl(armKey); return; }
         setVal(Number(bar.dataset.bval) + Number(btn.dataset.bstep));
       });
       if (track) {
@@ -6620,11 +6717,29 @@
           const p = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
           setVal(min + p * (max - min));
         };
-        let down = false;
-        track.addEventListener("pointerdown", (e) => { down = true; track.setPointerCapture(e.pointerId); fromEv(e); });
-        track.addEventListener("pointermove", (e) => { if (down) fromEv(e); });
-        track.addEventListener("pointerup", () => { down = false; });
-        track.addEventListener("pointercancel", () => { down = false; });
+        let mode = null, activeId = null, sx = 0, sy = 0;
+        track.addEventListener("pointerdown", (e) => {
+          activeId = e.pointerId; sx = e.clientX; sy = e.clientY;
+          if (MVAVE.armedCtrlKey === armKey) {
+            mode = "drag";
+            try { track.setPointerCapture(e.pointerId); } catch (_) {}
+            fromEv(e);
+          } else {
+            mode = "tap-arm";
+          }
+        });
+        track.addEventListener("pointermove", (e) => {
+          if (e.pointerId !== activeId) return;
+          if (mode === "drag") fromEv(e);
+          else if (mode === "tap-arm" && Math.hypot(e.clientX - sx, e.clientY - sy) > 12) mode = "cancelled";
+        });
+        const done = (e) => {
+          if (e.pointerId !== activeId) return;
+          const ended = mode; activeId = null; mode = null;
+          if (ended === "tap-arm") { haptic(); setMvArmedCtrl(armKey); }
+        };
+        track.addEventListener("pointerup", done);
+        track.addEventListener("pointercancel", done);
       }
     });
   }
@@ -7238,10 +7353,10 @@
     openModal(`
       <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="mvStCl">✕</button><strong>Estilo M-VAVE Studio</strong><span></span></div>
       <div class="os-card" style="gap:10px;">
-        <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;">ESTILO DE PEDALES EN LA CADENA</div>
+        <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;">ESTILO DE BLOQUES EN LA CADENA</div>
         <div class="os-seg" id="mvStPedalSeg">
           <button type="button" class="${MVAVE.pedalStyle === "realistic" ? "active" : ""}" data-mvps="realistic">Stompbox 3D</button>
-          <button type="button" class="${MVAVE.pedalStyle === "gp200-hw" ? "active" : ""}" data-mvps="gp200-hw">GP-200 Stock</button>
+          <button type="button" class="${MVAVE.pedalStyle === "mvave-hw" ? "active" : ""}" data-mvps="mvave-hw">M-VAVE Stock</button>
         </div>
         <div class="os-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;margin-top:4px;">ESTILO DE PERILLAS (KNOBS)</div>
         <div class="os-seg" id="mvStKnobSeg">
@@ -7428,6 +7543,7 @@
   function renderMvToneEditor() {
     const wrap = $("mvToneEditorWrap");
     const volWrap = $("mvVolBarsWrap");
+    const pinnedChain = $("mvPinnedChain");
     if (!wrap) return;
     const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
 
@@ -7473,8 +7589,10 @@
         ? `<div class="mv-faders-stack">${knobLabels.map((kl, idx) => mvTouchFaderHtml(idx, kl, bb.knobs[selBlk.id][idx] ?? 50, 100, deckC)).join("")}</div>`
         : `<div class="mv-gp-knobs-grid">${knobLabels.map((kl, idx) => {
             const val = bb.knobs[selBlk.id][idx] ?? 50;
+            const armKey = `knob:${idx}`;
             return `
-              <div class="mv-kcell" data-kkey="${idx}" data-kmax="100" data-kval="${val}" data-kacc="${deckC}" style="--deck-c:${deckC};">
+              <div class="mv-kcell ${MVAVE.armedCtrlKey === armKey ? "armed" : ""}" data-kkey="${idx}" data-armkey="${armKey}" data-kmax="100" data-kval="${val}" data-kacc="${deckC}" style="--deck-c:${deckC};">
+                <button type="button" class="mv-ctrl-reset" title="Centrar (50%)">↺</button>
                 ${mvRotaryKnobSvg(val, 100, deckC)}
                 <span class="mv-kcell-lbl">${esc(kl)}</span>
                 <span class="mv-kcell-val">${Math.round(val)}</span>
@@ -7483,8 +7601,15 @@
 
       const canPaste = MVAVE.copiedBlock && MVAVE.copiedBlock.key === selBlk.key;
 
+      // Render chain in PINNED ALWAYS-ACCESSIBLE dock below header!
+      const chainTarget = pinnedChain || wrap;
+      if (pinnedChain) {
+        pinnedChain.innerHTML = mvBuildSCurveBoardHtml(chainItems, "data-bbblk", `${prof.name}`);
+        pinnedChain.classList.toggle("hidden", MVAVE.nav !== "param");
+      }
+
       wrap.innerHTML = `
-        ${mvBuildSCurveBoardHtml(chainItems, "data-bbblk", `${prof.name}`)}
+        ${pinnedChain ? "" : mvBuildSCurveBoardHtml(chainItems, "data-bbblk", `${prof.name}`)}
 
         <div class="mv-card mv-insp-card" style="--deck-c:${deckC};">
           <div class="mv-insp-top">
@@ -7511,12 +7636,13 @@
               ${canPaste ? `<button type="button" class="mv-mini-btn" id="mvPasteBlk" title="Pegar bloque" style="border-color:var(--accent);color:var(--accent);">Pegar</button>` : ""}
             </div>
           </div>
+          <div class="os-muted" style="font-size:11px;margin-top:-4px;">Bloqueo táctil: 1 toque activa · arrastrá para editar</div>
 
           ${controlsHtml}
         </div>
       `;
 
-      mvBindScenesToggle(wrap);
+      mvBindScenesToggle(chainTarget);
       const toggleBlk = (id) => {
         haptic();
         mvPushUndo();
@@ -7528,16 +7654,17 @@
         renderMvToneEditor();
       };
 
-      wrap.querySelectorAll("[data-bbblk]").forEach((tile) => tile.onclick = () => {
+      chainTarget.querySelectorAll("[data-bbblk]").forEach((tile) => tile.onclick = () => {
         haptic();
         const id = Number(tile.dataset.bbblk);
         if (bb.selectedBlk === id) toggleBlk(id);
-        else { bb.selectedBlk = id; MVAVE.knobPage = 0; renderMvToneEditor(); }
+        else { bb.selectedBlk = id; MVAVE.knobPage = 0; MVAVE.armedCtrlKey = null; renderMvToneEditor(); }
       });
       wrap.querySelector("#bbBlkToggle")?.addEventListener("click", () => toggleBlk(selBlk.id));
       wrap.querySelectorAll("#mvCtrlModeSw [data-mvcm]").forEach((b) => b.onclick = () => {
         haptic();
         MVAVE.controlMode = b.dataset.mvcm;
+        MVAVE.armedCtrlKey = null;
         mvSaveUiPrefs();
         renderMvToneEditor();
       });
@@ -7546,6 +7673,7 @@
         const m = Number(e.target.value) || 0;
         bb.models[selBlk.id] = m;
         MVAVE.knobPage = 0;
+        MVAVE.armedCtrlKey = null;
         bbSendLiveParam(selBlk.modelAddr, [m & 0xFF]);
         renderMvToneEditor();
       });
@@ -7619,13 +7747,16 @@
       const sel = tgChain.find((b) => b.id === MVAVE.tgSelectedBlk) || tgChain[1];
       const deckC = mvSkinColor(sel.id, sel.name);
 
-      const paramItem = (idx, lbl) => isFaders
-        ? mvTouchFaderHtml(idx, lbl, rec[idx], 127, deckC)
-        : `<div class="mv-kcell" data-kkey="${idx}" data-kmax="127" data-kval="${rec[idx]}" data-kacc="${deckC}" style="--deck-c:${deckC};">
+      const paramItem = (idx, lbl) => {
+        if (isFaders) return mvTouchFaderHtml(idx, lbl, rec[idx], 127, deckC);
+        const armKey = `knob:${idx}`;
+        return `<div class="mv-kcell ${MVAVE.armedCtrlKey === armKey ? "armed" : ""}" data-kkey="${idx}" data-armkey="${armKey}" data-kmax="127" data-kval="${rec[idx]}" data-kacc="${deckC}" style="--deck-c:${deckC};">
+            <button type="button" class="mv-ctrl-reset" title="Centrar (50%)">↺</button>
             ${mvRotaryKnobSvg(rec[idx], 127, deckC)}
             <span class="mv-kcell-lbl">${esc(lbl)}</span>
             <span class="mv-kcell-val">${Math.round(rec[idx])}</span>
           </div>`;
+      };
 
       let headSelect = `<span style="flex:1;font-weight:800;font-size:15px;padding:0 4px;">${esc(sel.name)}</span>`;
       let paramsList = [];
@@ -7674,8 +7805,14 @@
         attrVal: blk.id,
       }));
 
+      const chainTarget = pinnedChain || wrap;
+      if (pinnedChain) {
+        pinnedChain.innerHTML = mvBuildSCurveBoardHtml(tgItems, "data-tgblk", `${prof.name}${MVAVE.tgLiveSync ? " · SYNC VIVO" : ""}`);
+        pinnedChain.classList.toggle("hidden", MVAVE.nav !== "param");
+      }
+
       wrap.innerHTML = `
-        ${mvBuildSCurveBoardHtml(tgItems, "data-tgblk", `${prof.name}${MVAVE.tgLiveSync ? " · SYNC VIVO" : ""}`)}
+        ${pinnedChain ? "" : mvBuildSCurveBoardHtml(tgItems, "data-tgblk", `${prof.name}${MVAVE.tgLiveSync ? " · SYNC VIVO" : ""}`)}
 
         <div class="mv-card mv-insp-card" style="--deck-c:${deckC};">
           <div class="mv-insp-top">
@@ -7689,27 +7826,28 @@
                 <button type="button" class="${isFaders ? "active" : ""}" data-mvcm="faders">Barras</button>
                 <button type="button" class="${!isFaders ? "active" : ""}" data-mvcm="knobs">Perillas</button>
               </div>
-              <span class="os-muted" style="font-size:11.5px;">Doble toque: centrar</span>
+              <span class="os-muted" style="font-size:11px;">1 toque activa · arrastrá</span>
             </div>` : ""}
           ${controlsHtml}
           ${extraHtml}
         </div>
       `;
 
-      mvBindScenesToggle(wrap);
-      wrap.querySelectorAll("[data-tgblk]").forEach((b) => b.onclick = () => {
+      mvBindScenesToggle(chainTarget);
+      chainTarget.querySelectorAll("[data-tgblk]").forEach((b) => b.onclick = () => {
         haptic();
         const id = b.dataset.tgblk;
         const blk = tgChain.find((x) => x.id === id);
         if (MVAVE.tgSelectedBlk === id && blk && blk.togIdx >= 0) {
           mvPushUndo();
           rec[blk.togIdx] = rec[blk.togIdx] ? 0 : 1; MVAVE.tgDirty = true; tgScheduleLiveSync();
-        } else MVAVE.tgSelectedBlk = id;
+        } else { MVAVE.tgSelectedBlk = id; MVAVE.armedCtrlKey = null; }
         renderMvaveUi();
       });
       wrap.querySelectorAll("#mvCtrlModeSw [data-mvcm]").forEach((b) => b.onclick = () => {
         haptic();
         MVAVE.controlMode = b.dataset.mvcm;
+        MVAVE.armedCtrlKey = null;
         mvSaveUiPrefs();
         renderMvToneEditor();
       });
@@ -7738,7 +7876,8 @@
       return;
     }
 
-    // MODE C: CHOCOLATE / BLE-MIDI (BIG TACTILE 2x2 FOOTSWITCH DECK)
+    // MODE C: CHOCOLATE / BLE-MIDI (NO CHAIN NEEDED)
+    if (pinnedChain) { pinnedChain.innerHTML = ""; pinnedChain.classList.add("hidden"); }
     if (volWrap) volWrap.innerHTML = "";
     const baseBank = Math.floor(MVAVE.slot / 4) * 4;
     wrap.innerHTML = `
@@ -7825,6 +7964,7 @@
     // Clean 4-tab bottom nav panes (param | offline | tools | import)
     $("mvBottomNav")?.querySelectorAll("[data-mvnav]").forEach((b) => b.classList.toggle("active", b.dataset.mvnav === MVAVE.nav));
     ["param", "offline", "tools", "import"].forEach((p) => $(`mvNavPane-${p}`)?.classList.toggle("hidden", MVAVE.nav !== p));
+    if (MVAVE.nav !== "param") $("mvPinnedChain")?.classList.add("hidden");
 
     // Sub-tabs inside Extras (looper | drum | settings)
     const activeTool = ["looper", "drum", "settings"].includes(MVAVE.subTab) ? MVAVE.subTab : "looper";
@@ -7914,9 +8054,15 @@
   $("cnBtnOpenMvave").addEventListener("click", () => { $("ovConnections").classList.add("hidden"); openMvaveOverlay(); });
   $("mvBtnBack").addEventListener("click", () => {
     MVAVE.autoConnectArmed = false;
+    MVAVE.armedCtrlKey = null;
     if (HAS_ANDROID && typeof ANDROID.closeMvaveWebTab === "function") ANDROID.closeMvaveWebTab();
     if (MVAVE.bleScanning && HAS_ANDROID && typeof ANDROID.bleStopScan === "function") ANDROID.bleStopScan();
     closeElAnim($("ovMvaveRig"));
+  });
+  $("ovMvaveRig")?.addEventListener("pointerdown", (e) => {
+    if (MVAVE.armedCtrlKey && !e.target.closest(".mv-tfader, .mv-kcell, .mv-bar-ctrl")) {
+      setMvArmedCtrl(null);
+    }
   });
   $("mvBtnBleScan").addEventListener("click", () => {
     haptic();
@@ -8429,8 +8575,31 @@
     toast(msg || "Error con Google Sign-In", true);
   };
 
+  let _otaResolvedRawBase = "";
+  async function resolveLatestCommitRawBase(repo, branch = "main") {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${repo}/commits/${branch}?t=${Date.now()}`, {
+        cache: "no-store",
+        headers: { Accept: "application/vnd.github.v3+json" },
+      });
+      if (r.ok) {
+        const meta = await r.json();
+        if (meta && typeof meta.sha === "string" && /^[0-9a-f]{40}$/i.test(meta.sha)) {
+          return `https://raw.githubusercontent.com/${repo}/${meta.sha}`;
+        }
+      }
+    } catch (_) {}
+    return `https://raw.githubusercontent.com/${repo}/${branch}`;
+  }
+
   async function fetchOtaManifestFresh() {
-    // 1) GitHub Contents API has 0-second CDN cache (immediate updates right after push!)
+    // 1) Resolve exact latest commit SHA on main -> ZERO Fastly CDN stale cache for manifest, APK & UI!
+    _otaResolvedRawBase = await resolveLatestCommitRawBase(OTA_REPO, "main");
+    try {
+      const resp = await fetch(`${_otaResolvedRawBase}/ota-manifest.json?t=${Date.now()}`, { cache: "no-store" });
+      if (resp.ok) return await resp.json();
+    } catch (_) {}
+    // 2) Fallback: GitHub Contents API (0-second cache)
     try {
       const apiResp = await fetch(`https://api.github.com/repos/${OTA_REPO}/contents/ota-manifest.json?ref=main&t=${Date.now()}`, {
         cache: "no-store",
@@ -8444,17 +8613,20 @@
         }
       }
     } catch (_) {}
-    // 2) Fallback to raw.githubusercontent.com
+    // 3) Final fallback: raw main
     const resp = await fetch(`${RAW_BASE}/ota-manifest.json?t=${Date.now()}`, { cache: "no-store" });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     return await resp.json();
   }
 
-  function triggerOtaApkInstall(rv) {
+  async function triggerOtaApkInstall(rv) {
     if (!rv || !HAS_ANDROID || typeof ANDROID.otaInstallApkFromUrl !== "function") return;
-    const rawUrl = /^https?:\/\//i.test(rv.apkUrl) ? rv.apkUrl : `${RAW_BASE}/${rv.apkUrl}`;
+    // Always re-resolve latest commit SHA right before downloading so we NEVER get an older cached APK!
+    const freshBase = await resolveLatestCommitRawBase(OTA_REPO, "main");
+    _otaResolvedRawBase = freshBase;
+    const rawUrl = /^https?:\/\//i.test(rv.apkUrl) ? rv.apkUrl : `${freshBase}/${rv.apkUrl}`;
     const url = `${rawUrl}${rawUrl.includes("?") ? "&" : "?"}t=${Date.now()}`;
-    toast(`Descargando Live Stage v${rv.apkVersionName}...`);
+    toast(`Descargando última versión Live Stage v${rv.apkVersionName}...`);
     ANDROID.otaInstallApkFromUrl(url, rv.apkHash || String(rv.apkVersionCode || ""));
   }
 
@@ -8530,9 +8702,9 @@
           triggerOtaApkInstall(rv);
           return;
         }
-        // Still update web UI immediately in background if uiHash changed
+        // Still update web UI immediately in background if uiHash changed (using immutable commit SHA!)
         if (rv.uiHash && rv.uiHash !== curUi && typeof ANDROID.otaUpdateUiFromCloud === "function") {
-          ANDROID.otaUpdateUiFromCloud(RAW_BASE, rv.uiHash);
+          ANDROID.otaUpdateUiFromCloud(_otaResolvedRawBase || RAW_BASE, rv.uiHash);
         }
         return;
       }
@@ -8542,7 +8714,7 @@
       if (rv.uiHash && rv.uiHash !== curUi && typeof ANDROID.otaUpdateUiFromCloud === "function") {
         $("cnOtaHint").textContent = `Actualizando interfaz (${rv.uiHash})...`;
         if (manual) toast("Descargando interfaz actualizada...");
-        ANDROID.otaUpdateUiFromCloud(RAW_BASE, rv.uiHash);
+        ANDROID.otaUpdateUiFromCloud(_otaResolvedRawBase || RAW_BASE, rv.uiHash);
         return;
       }
       $("cnOtaHint").textContent = `Al día · v${lv.versionName || rv.apkVersionName || "2.7.0"} (${curUi || rv.uiHash})`;
