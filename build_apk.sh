@@ -18,7 +18,7 @@ fi
 
 ASSETS="${DIR}/android-app/app/src/main/assets/www"
 mkdir -p "$ASSETS"
-cp -f "${DIR}/web/songbook.js" "${DIR}/web/songbook-engine.js" "${DIR}/web/cloud-sync.js" "${DIR}/web/pedal-art.js" "${DIR}/web/icon.svg" "${DIR}/web/worship-pack.json" "${DIR}/web/worship-catalog.json" "$ASSETS/"
+cp -f "${DIR}/web/songbook.js" "${DIR}/web/songbook-engine.js" "${DIR}/web/cloud-sync.js" "${DIR}/web/pedal-art.js" "${DIR}/web/i18n.js" "${DIR}/web/icon.svg" "${DIR}/web/worship-pack.json" "${DIR}/web/worship-catalog.json" "$ASSETS/"
 if [ -f "${DIR}/web/gp200-catalog.js" ]; then
   cp -f "${DIR}/web/gp200-catalog.js" "$ASSETS/gp200-catalog.js"
 fi
