@@ -1362,6 +1362,7 @@ class MainActivity : Activity() {
                     val wpBytes = try { downloadBytes("$base/web/worship-pack.json") } catch (_: Exception) { ByteArray(0) }
                     val gpEditorBytes = try { downloadBytes("$base/web/gp200-editor.html") } catch (_: Exception) { ByteArray(0) }
                     val pedalArtBytes = try { downloadBytes("$base/web/pedal-art.js") } catch (_: Exception) { ByteArray(0) }
+                    val i18nBytes = try { downloadBytes("$base/web/i18n.js") } catch (_: Exception) { ByteArray(0) }
                     val gpCatBytes = try { downloadBytes("$base/web/gp200-catalog.js") } catch (_: Exception) { ByteArray(0) }
 
                     val htmlFixed = String(htmlBytes, Charsets.UTF_8)
@@ -1399,6 +1400,7 @@ class MainActivity : Activity() {
                     }
                     if (gpEditorBytes.isNotEmpty()) writeAtomic("gp200-editor.html", gpEditorBytes) else ensureFromAssetIfMissing("gp200-editor.html")
                     if (pedalArtBytes.isNotEmpty()) writeAtomic("pedal-art.js", pedalArtBytes) else ensureFromAssetIfMissing("pedal-art.js")
+                    if (i18nBytes.isNotEmpty()) writeAtomic("i18n.js", i18nBytes) else ensureFromAssetIfMissing("i18n.js")
                     if (gpCatBytes.isNotEmpty()) writeAtomic("gp200-catalog.js", gpCatBytes) else ensureFromAssetIfMissing("gp200-catalog.js")
                     writeAtomic("catalog.js", catJs)
                     writeAtomic("mobile.html", htmlFixed)
