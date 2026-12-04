@@ -1214,194 +1214,243 @@
     </div>
   </div>
 
-  <!-- ==================== FULLSCREEN OVERLAY: M-VAVE STUDIO (EXACT LIVE STUDIO v1.7.1 GLASS UI) ==================== -->
+  <!-- ==================== FULLSCREEN OVERLAY: M-VAVE TACTILE STUDIO ==================== -->
   <div class="os-overlay hidden" id="ovMvaveRig">
-    <div class="os-ov-head mv-gp-hdr">
-      <div class="os-row" style="gap:6px;min-width:0;flex:1;">
-        <button type="button" class="mv-back-pill" id="mvBtnBack" aria-label="Volver">‹ Volver</button>
-        <div style="min-width:0;">
-          <strong id="mvHeaderTitle" style="font-size:12.5px;font-weight:900;letter-spacing:0.05em;text-transform:uppercase;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">M-VAVE</strong>
-          <span id="mvConnStatus" class="os-muted" style="font-size:9.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Modo Offline · BLE / USB</span>
+    <!-- CLEAN 3-ITEM HEADER -->
+    <div class="os-ov-head mv-hdr">
+      <button type="button" class="mv-circle-btn" id="mvBtnBack" aria-label="Volver">
+        <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+
+      <button type="button" class="mv-rig-pill offline" id="mvBtnBleScan" title="Cambiar pedal o conectar por Bluetooth / USB">
+        <span class="dot"></span>
+        <span class="mv-rig-pill-name" id="mvHeaderTitle">KPT Pro</span>
+        <span class="mv-rig-pill-sep">·</span>
+        <span class="mv-rig-pill-state" id="mvBtnBleLbl">Offline</span>
+        <svg class="os-ico" style="width:14px;height:14px;opacity:0.65;" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <span id="mvConnStatus" class="hidden"></span>
+      <span id="mvHeaderVer" class="hidden"></span>
+
+      <button type="button" class="mv-circle-btn" id="mvBtnMoreMenu" aria-label="Herramientas y opciones">
+        <svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/><circle cx="5" cy="12" r="1.4"/></svg>
+      </button>
+    </div>
+
+    <div class="os-ov-body mv-body">
+      <!-- UNIFIED PEDAL & CONNECTION SHEET DRAWER -->
+      <div class="mv-card mv-conn-drawer hidden" id="mvBlePanel">
+        <div class="os-between" style="gap:10px;">
+          <div style="min-width:0;">
+            <strong style="font-size:15px;display:block;">Tu pedal M-VAVE</strong>
+            <span id="mvBleHint" class="os-muted" style="font-size:12px;">Elegí modelo o conectá por Bluetooth / USB</span>
+          </div>
+          <button type="button" class="mv-circle-btn mv-circle-sm" id="mvBlePanelClose" aria-label="Cerrar">✕</button>
         </div>
-        <span id="mvHeaderVer" class="hidden"></span>
-      </div>
-      <div class="os-row" style="gap:5px;flex-shrink:0;">
-        <select class="mv-gp-model-sel" id="mvModelSel" aria-label="Modelo de pedal">
+
+        <!-- TAPPABLE PEDAL MODEL CHIPS (BIG THUMB TARGETS) -->
+        <div class="mv-model-chips" id="mvModelChips">
+          <button type="button" data-mvmodel="kptpro">KPT Pro</button>
+          <button type="button" data-mvmodel="mk300">MK-300</button>
+          <button type="button" data-mvmodel="mk20">MK-20</button>
+          <button type="button" data-mvmodel="blackbox">Blackbox</button>
+          <button type="button" data-mvmodel="tankg">Tank-G</button>
+          <button type="button" data-mvmodel="tankb">Tank-B</button>
+          <button type="button" data-mvmodel="cubebaby">Cube Baby</button>
+          <button type="button" data-mvmodel="hush">Microbox</button>
+          <button type="button" data-mvmodel="chocolate">Chocolate</button>
+        </div>
+        <select class="hidden" id="mvModelSel" aria-label="Modelo de pedal">
           <option value="kptpro">KPT Pro</option>
-          <option value="mk300">MK-300 (11)</option>
-          <option value="mk20">MK-20 (9)</option>
+          <option value="mk300">MK-300</option>
+          <option value="mk20">MK-20</option>
           <option value="blackbox">Blackbox</option>
           <option value="tankg">Tank-G</option>
           <option value="tankb">Tank-B</option>
-          <option value="cubebaby">Cube Baby (5)</option>
-          <option value="hush">Microbox (4)</option>
+          <option value="cubebaby">Cube Baby</option>
+          <option value="hush">Microbox</option>
           <option value="chocolate">Chocolate</option>
         </select>
-        <button type="button" class="mv-gp-conn-pill offline" id="mvBtnBleScan" title="Conexión Bluetooth / USB / Offline">
-          <span class="dot"></span>
-          <span id="mvBtnBleLbl">OFFLINE</span>
-        </button>
-        <button type="button" class="mv-gp-icon-btn" id="mvBtnStyle" title="Estilo de pedales y perillas">
-          <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7H17c2.8 0 5-2.2 5-5 0-4.4-4.5-8.4-10-8.4z"/></svg>
-        </button>
-      </div>
-    </div>
 
-    <div class="os-ov-body">
-      <!-- UNIFIED CONNECTION DRAWER (BLUETOOTH BLE | USB-C OTG | OFFLINE) -->
-      <div class="mv-gp-card hidden" id="mvBlePanel" style="gap:10px;">
-        <div class="os-between" style="gap:8px;">
-          <div style="min-width:0;">
-            <strong style="font-size:13.5px;display:block;">Conexión M-VAVE Studio</strong>
-            <span id="mvBleHint" class="os-muted" style="font-size:11px;">KPT Pro · MK-300 · MK-20 · Blackbox · Tank-G/B · Chocolate</span>
-          </div>
-          <button type="button" class="mv-gp-icon-btn" id="mvBlePanelClose" aria-label="Cerrar">✕</button>
-        </div>
-        <div class="mv-conn-tabs" id="mvConnTabs">
-          <button type="button" class="active" data-mvctab="ble">Bluetooth BLE</button>
-          <button type="button" data-mvctab="usb">USB-C OTG</button>
+        <div class="mv-seg-pill" id="mvConnTabs">
+          <button type="button" class="active" data-mvctab="ble">Bluetooth</button>
+          <button type="button" data-mvctab="usb">USB-C</button>
           <button type="button" data-mvctab="offline">Offline</button>
         </div>
-        <div id="mvConnPane-ble" style="display:flex;flex-direction:column;gap:8px;">
-          <div class="os-between" style="gap:8px;">
-            <span class="os-muted" style="font-size:11.5px;">Escaneo automático BLE AE40 &amp; BLE-MIDI</span>
-            <button type="button" class="mv-gp-btn mv-gp-btn-red" id="mvBleScanToggle">Buscar BLE</button>
+
+        <div id="mvConnPane-ble" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="os-between" style="gap:10px;">
+            <span class="os-muted" style="font-size:12px;">Escaneo BLE AE40 y BLE-MIDI</span>
+            <button type="button" class="mv-pill-cta" id="mvBleScanToggle">Buscar BLE</button>
           </div>
-          <div id="mvBleDevList" style="display:flex;flex-direction:column;gap:7px;"></div>
+          <div id="mvBleDevList" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
-        <div id="mvConnPane-usb" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
-          <div class="os-between" style="gap:8px;">
-            <span class="os-muted" style="font-size:11.5px;">Cable USB-C OTG directo al pedal M-VAVE</span>
-            <button type="button" class="mv-gp-btn mv-gp-btn-red" id="mvBtnConnect">Buscar USB</button>
+
+        <div id="mvConnPane-usb" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="os-between" style="gap:10px;">
+            <span class="os-muted" style="font-size:12px;">Cable USB-C OTG directo al pedal</span>
+            <button type="button" class="mv-pill-cta" id="mvBtnConnect">Buscar USB</button>
           </div>
-          <div id="mvUsbDevList" style="display:flex;flex-direction:column;gap:7px;"></div>
+          <div id="mvUsbDevList" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
-        <div id="mvConnPane-offline" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
-          <div class="os-muted" style="font-size:12px;line-height:1.45;">Editá todos los bloques, perillas, modelos y presets de tu pedal M-VAVE sin tenerlo conectado. Cuando conectes por Bluetooth, flasheás tus presets directo al hardware con un toque.</div>
-          <button type="button" class="mv-gp-btn mv-gp-btn-red" id="mvBtnEnterOffline" style="width:100%;">Usar en Modo Offline</button>
+
+        <div id="mvConnPane-offline" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="os-muted" style="font-size:12.5px;line-height:1.45;">Editá tus tonos sin pedal conectado y guardalos para flashearlos apenas reconectes.</div>
+          <button type="button" class="mv-pill-cta" id="mvBtnEnterOffline" style="width:100%;height:44px;">Usar en Modo Offline</button>
         </div>
       </div>
 
-      <!-- PARAM MAIN SECTION (EXACT LIVE STUDIO ARCHITECTURE) -->
-      <div id="mvNavPane-param" style="display:flex;flex-direction:column;gap:9px;">
-        <!-- EXACT LIVE STUDIO PRESET, MODE SEGMENTED & SCENES STRIP -->
-        <div class="mv-gp-card mv-gp-preset-strip">
-          <div class="mv-gp-preset-row">
-            <button type="button" class="mv-p-nav" id="mvPresetPrev" aria-label="Preset anterior">◀</button>
-            <button type="button" class="mv-p-mid" id="mvPresetOpenPicker">
-              <span class="mv-p-pos" id="mvOledCode">1A</span>
-              <span class="mv-p-name" id="mvActivePresetLbl">Preset 1A</span>
-            </button>
-            <button type="button" class="mv-p-nav" id="mvPresetNext" aria-label="Preset siguiente">▶</button>
-            <button type="button" class="mv-p-save-mini" id="mvBtnSaveFlash" title="Guardar preset (Pedal o Offline)">
-              <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-            </button>
-          </div>
-          <!-- SEGMENTED MODO PRESET | MODO ESCENAS -->
-          <div class="mv-mode-seg" id="mvModeSeg">
-            <button type="button" class="active" data-mvmode="preset"><span class="mdot"></span>MODO PRESET</button>
-            <button type="button" data-mvmode="scenes"><span class="mdot"></span>MODO ESCENAS</button>
-          </div>
-          <!-- SCENES ROW (BASE / A / B / C / D + TAP BPM) -->
-          <div class="mv-gp-scenes-row hidden" id="mvScenesRow">
-            <button type="button" class="mv-sc-btn active" data-mvsc="base">BASE</button>
-            <button type="button" class="mv-sc-btn" data-mvsc="A">A</button>
-            <button type="button" class="mv-sc-btn" data-mvsc="B">B</button>
-            <button type="button" class="mv-sc-btn" data-mvsc="C">C</button>
-            <button type="button" class="mv-sc-btn" data-mvsc="D">D</button>
-            <button type="button" class="mv-sc-ico" id="mvBtnCapScene" title="Capturar tono actual en esta escena">＋</button>
-          </div>
-          <!-- SUB-TABS & QUICK ACTIONS -->
-          <div class="mv-gp-scenes-row" id="mvSubTabs">
-            <button type="button" class="mv-sc-btn active" data-mvsub="preset">STUDIO</button>
-            <button type="button" class="mv-sc-btn" data-mvsub="looper">LOOPER</button>
-            <button type="button" class="mv-sc-btn" data-mvsub="drum">DRUM</button>
-            <button type="button" class="mv-sc-btn" data-mvsub="settings">GLOBAL</button>
-            <button type="button" class="mv-sc-ico" id="mvBtnUndo" title="Deshacer" disabled>↶</button>
-            <button type="button" class="mv-sc-ico" id="mvBtnRedo" title="Rehacer" disabled>↷</button>
-            <button type="button" class="mv-sc-ico" id="mvBtnReadPedal" title="Leer estado del pedal por Bluetooth">
-              <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-            </button>
-            <button type="button" class="mv-sc-ico" id="mvBtnMoreMenu" title="Más acciones">⋯</button>
+      <!-- TAB 1: PEDALES (CLEAN PRESET HERO + HORIZONTAL STOMP CAROUSEL + THUMB INSPECTOR) -->
+      <div id="mvNavPane-param" style="display:flex;flex-direction:column;gap:12px;">
+        <!-- AIRY PRESET HERO BAR -->
+        <div class="mv-preset-hero">
+          <button type="button" class="mv-hero-nav" id="mvPresetPrev" aria-label="Preset anterior">
+            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button type="button" class="mv-hero-mid" id="mvPresetOpenPicker">
+            <span class="mv-hero-code" id="mvOledCode">1A</span>
+            <div style="min-width:0;flex:1;">
+              <strong class="mv-hero-name" id="mvActivePresetLbl">Preset 1A</strong>
+              <span class="mv-hero-sub">Tocá para ver bancos</span>
+            </div>
+          </button>
+          <button type="button" class="mv-hero-nav" id="mvPresetNext" aria-label="Preset siguiente">
+            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <button type="button" class="mv-hero-save" id="mvBtnSaveFlash" title="Guardar preset">
+            <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          </button>
+        </div>
+
+        <!-- COLLAPSIBLE SCENES BAR (ONLY SHOWN WHEN USER TOGGLES ESCENAS) -->
+        <div class="mv-scenes-drawer hidden" id="mvScenesRow">
+          <button type="button" class="mv-sc-chip active" data-mvsc="base">BASE</button>
+          <button type="button" class="mv-sc-chip" data-mvsc="A">A</button>
+          <button type="button" class="mv-sc-chip" data-mvsc="B">B</button>
+          <button type="button" class="mv-sc-chip" data-mvsc="C">C</button>
+          <button type="button" class="mv-sc-chip" data-mvsc="D">D</button>
+          <button type="button" class="mv-sc-cap" id="mvBtnCapScene" title="Guardar estado actual en esta escena">＋</button>
+        </div>
+
+        <!-- TACTILE HORIZONTAL CHAIN + THUMB-FRIENDLY INSPECTOR -->
+        <div id="mvToneEditorWrap" style="display:flex;flex-direction:column;gap:12px;"></div>
+        <div id="mvVolBarsWrap" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+
+      <!-- TAB 2: PRESETS (BANCOS + BIBLIOTECA OFFLINE) -->
+      <div id="mvNavPane-offline" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="mv-card" style="gap:10px;">
+          <div class="os-between" style="gap:10px;">
+            <div>
+              <strong style="font-size:15.5px;display:block;">Bancos del pedal</strong>
+              <span class="os-muted" style="font-size:12px;">Elegí o guardá en cualquier slot del hardware</span>
+            </div>
+            <button type="button" class="mv-pill-cta" id="mvOpenBankGridBtn">Ver bancos</button>
           </div>
         </div>
 
-        <!-- SUB 1: STUDIO (S-CURVE 3D PEDALBOARD + 3-STYLE SKIN-MATCHED KNOB DECK) -->
-        <div id="mvSubPane-preset" style="display:flex;flex-direction:column;gap:9px;">
-          <div id="mvToneEditorWrap" style="display:flex;flex-direction:column;gap:9px;"></div>
-          <div id="mvVolBarsWrap" style="display:flex;flex-direction:column;gap:7px;"></div>
+        <div class="mv-card" style="gap:12px;">
+          <div class="os-between" style="gap:8px;">
+            <div>
+              <strong style="font-size:15.5px;display:block;">Mis Presets Offline</strong>
+              <span id="mvOffCountLbl" class="os-muted" style="font-size:12px;">0 guardados</span>
+            </div>
+            <button type="button" class="mv-pill-cta" id="mvOffSaveCurBtn">＋ Guardar tono</button>
+          </div>
+          <div class="os-row" style="gap:8px;">
+            <input type="text" id="mvOffSearchInput" class="mv-search-inp" placeholder="Buscar preset guardado...">
+            <button type="button" class="mv-circle-btn mv-circle-sm" id="mvOffExportBtn" title="Exportar .json">⬇</button>
+            <button type="button" class="mv-circle-btn mv-circle-sm" id="mvOffImportBtn" title="Importar .json">⬆</button>
+            <input type="file" id="mvOffImportFile" class="hidden" accept=".json">
+          </div>
+          <div id="mvOffListWrap" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: EXTRAS (LOOPER · DRUM/TAP · GLOBAL EQ · MIDI) -->
+      <div id="mvNavPane-tools" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="mv-seg-pill" id="mvSubTabs">
+          <button type="button" class="active" data-mvsub="looper">Looper</button>
+          <button type="button" data-mvsub="drum">Drum &amp; Tap</button>
+          <button type="button" data-mvsub="settings">Global &amp; MIDI</button>
         </div>
 
-        <!-- SUB 2: LOOPER -->
-        <div id="mvSubPane-looper" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
-          <div class="mv-gp-card" style="gap:12px;">
-            <strong class="mv-chain-eyebrow" style="color:var(--accent);">LOOPER</strong>
+        <!-- SUB: LOOPER -->
+        <div id="mvSubPane-looper" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="mv-card" style="gap:14px;">
+            <strong style="font-size:15px;">Looper</strong>
             <div id="mvLooperVolWrap"></div>
-            <div class="os-row" style="gap:8px;flex-wrap:wrap;">
-              <span class="os-muted" style="min-width:68px;font-size:12px;">Auto Rec</span>
-              <div class="os-row" id="mvLoopAutoRec" style="gap:6px;flex-wrap:wrap;">
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <span class="os-muted" style="font-size:12.5px;font-weight:700;">Auto Rec</span>
+              <div class="mv-chip-row" id="mvLoopAutoRec">
                 <button type="button" class="mv-act-btn" data-lar="0">OFF</button>
                 <button type="button" class="mv-act-btn active" data-lar="1">LOW</button>
                 <button type="button" class="mv-act-btn" data-lar="2">MID</button>
                 <button type="button" class="mv-act-btn" data-lar="3">HIGH</button>
               </div>
             </div>
-            <div class="os-row" style="gap:8px;">
-              <span class="os-muted" style="min-width:68px;font-size:12px;">POS</span>
-              <div class="os-row" id="mvLoopPos" style="gap:6px;">
-                <button type="button" class="mv-act-btn active" data-lpos="0">HEAD</button>
-                <button type="button" class="mv-act-btn" data-lpos="1">TAIL</button>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <span class="os-muted" style="font-size:12.5px;font-weight:700;">Posición en la cadena</span>
+              <div class="mv-chip-row" id="mvLoopPos">
+                <button type="button" class="mv-act-btn active" data-lpos="0">HEAD (Inicio)</button>
+                <button type="button" class="mv-act-btn" data-lpos="1">TAIL (Final)</button>
               </div>
             </div>
           </div>
+          <div class="mv-card" style="gap:10px;">
+            <strong style="font-size:15px;">Volumen de música / backing track</strong>
+            <div id="mvMusicVolWrap"></div>
+          </div>
         </div>
 
-        <!-- SUB 3: DRUM MACHINE -->
-        <div id="mvSubPane-drum" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
-          <div class="mv-gp-card" style="gap:12px;">
-            <strong class="mv-chain-eyebrow" style="color:var(--accent);">DRUM MACHINE &amp; TAP TEMPO</strong>
+        <!-- SUB: DRUM MACHINE & TAP TEMPO -->
+        <div id="mvSubPane-drum" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="mv-card" style="gap:14px;">
+            <strong style="font-size:15px;">Drum Machine &amp; Tap Tempo</strong>
             <div id="mvDrumVolWrap"></div>
-            <div class="os-row" style="gap:8px;">
-              <div id="mvDrumBpmWrap" style="flex:1;min-width:0;"></div>
-              <button type="button" class="mv-act-btn active" id="mvFootTap" style="height:36px;">TAP</button>
-            </div>
-            <div class="os-row" style="gap:8px;">
-              <span class="os-muted" style="min-width:48px;font-size:12px;">Sync</span>
-              <div class="os-row" id="mvDrumSync" style="gap:6px;">
+            <div id="mvDrumBpmWrap"></div>
+            <button type="button" class="mv-tap-big" id="mvFootTap">
+              <span style="font-size:16px;font-weight:900;letter-spacing:0.06em;">TAP TEMPO</span>
+              <span class="os-muted" style="font-size:11.5px;">Tocá al ritmo para marcar BPM</span>
+            </button>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <span class="os-muted" style="font-size:12.5px;font-weight:700;">Sincronización</span>
+              <div class="mv-chip-row" id="mvDrumSync">
                 <button type="button" class="mv-act-btn" data-dsync="0">OFF</button>
-                <button type="button" class="mv-act-btn" data-dsync="1">ON1</button>
-                <button type="button" class="mv-act-btn active" data-dsync="2">ON2</button>
+                <button type="button" class="mv-act-btn" data-dsync="1">ON 1</button>
+                <button type="button" class="mv-act-btn active" data-dsync="2">ON 2</button>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- SUB 4: GLOBAL (GLOBAL EQ + INPUT GAIN + LIVE SYNC + FOOTSWITCH BLE-MIDI) -->
-        <div id="mvSubPane-settings" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
-          <div class="mv-gp-card" style="gap:11px;">
+        <!-- SUB: GLOBAL EQ & CHOCOLATE MIDI -->
+        <div id="mvSubPane-settings" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="mv-card" style="gap:12px;">
             <div class="os-between">
-              <strong style="font-size:14px;">Global EQ · 5 Bandas</strong>
+              <strong style="font-size:15px;">Global EQ · 5 Bandas</strong>
               <button type="button" class="os-switch" id="mvGlobalEqSw"></button>
             </div>
-            <div id="mvGlobalEqBars" style="display:flex;flex-direction:column;gap:9px;"></div>
+            <div id="mvGlobalEqBars" style="display:flex;flex-direction:column;gap:10px;"></div>
             <button type="button" class="mv-act-btn" id="mvGlobalEqReset" style="align-self:flex-start;">↻ Restablecer plano (0 dB)</button>
           </div>
-          <div class="mv-gp-card" style="gap:10px;">
-            <strong style="font-size:14px;">Entrada, Sync en Vivo y Chocolate MIDI</strong>
+
+          <div class="mv-card" style="gap:12px;">
+            <strong style="font-size:15px;">Entrada, Sync y Chocolate MIDI</strong>
             <div id="mvInputGainWrap"></div>
-            <div class="os-between">
-              <span style="font-size:12.5px;">Sync en vivo Tank-G / Tank-B (auto-envío BLE)</span>
+            <div class="os-between" style="min-height:40px;">
+              <span style="font-size:13px;">Sync en vivo Tank-G / Tank-B</span>
               <button type="button" class="os-switch" id="swMvTgLiveSync"></button>
             </div>
-            <div class="os-between">
-              <span style="font-size:12.5px;">Pasar canciones / Scroll con Chocolate</span>
+            <div class="os-between" style="min-height:40px;">
+              <span style="font-size:13px;">Pasar canciones con Chocolate</span>
               <button type="button" class="os-switch on" id="swMvaveFootswitch"></button>
             </div>
             <div class="os-between">
-              <span class="os-muted" style="font-size:12px;">Canal MIDI · Monitor</span>
-              <div class="os-row" style="gap:6px;">
-                <select class="mv-deck-sel" id="mvChanSel" style="width:auto;padding:4px 8px;font-size:11px;border-radius:10px;"></select>
-                <span id="mvLastMidi" style="font-family:var(--mono);font-size:11.5px;font-weight:800;color:var(--accent);">—</span>
+              <span class="os-muted" style="font-size:12.5px;">Canal MIDI · Monitor</span>
+              <div class="os-row" style="gap:8px;">
+                <select class="mv-deck-sel" id="mvChanSel" style="width:auto;height:36px;padding:0 10px;font-size:12px;border-radius:12px;"></select>
+                <span id="mvLastMidi" style="font-family:var(--mono);font-size:12px;font-weight:800;color:var(--accent);">—</span>
               </div>
             </div>
             <div class="mv-foot-pad">
@@ -1414,65 +1463,55 @@
         </div>
       </div>
 
-      <!-- OFFLINE LIBRARY SECTION (EXACT LIVE STUDIO OFFLINE ENGINE FOR M-VAVE) -->
-      <div id="mvNavPane-offline" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
-        <div class="mv-gp-card" style="gap:10px;">
-          <div class="os-between">
-            <div>
-              <strong style="font-size:14px;display:block;">Biblioteca Offline M-VAVE</strong>
-              <span id="mvOffCountLbl" class="os-muted" style="font-size:11px;">0 presets guardados</span>
-            </div>
-            <div class="os-row" style="gap:5px;">
-              <button type="button" class="mv-gp-btn mv-gp-btn-red" id="mvOffSaveCurBtn">＋ Guardar actual</button>
-            </div>
-          </div>
-          <div class="os-row" style="gap:6px;">
-            <input type="text" id="mvOffSearchInput" class="mv-deck-sel" placeholder="Buscar preset M-VAVE..." style="flex:1;height:36px;font-size:12.5px;">
-            <button type="button" class="mv-act-btn" id="mvOffExportBtn" title="Exportar biblioteca .json">⬇</button>
-            <button type="button" class="mv-act-btn" id="mvOffImportBtn" title="Importar biblioteca .json">⬆</button>
-            <input type="file" id="mvOffImportFile" class="hidden" accept=".json">
-          </div>
-          <div id="mvOffListWrap" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <!-- TAB 4: IR / WEB (AMP/CAB IMPORTS + TONE3000 & COMMUNITY) -->
+      <div id="mvNavPane-import" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="mv-web-grid">
+          <button type="button" class="mv-web-card" id="mvQuickTone3000">
+            <span class="mv-web-ico">⚡</span>
+            <strong>TONE3000</strong>
+            <span class="os-muted">Capturas NAM &amp; IR</span>
+          </button>
+          <button type="button" class="mv-web-card" id="mvQuickCommunity">
+            <span class="mv-web-ico">🌐</span>
+            <strong>M-VAVE Cloud</strong>
+            <span class="os-muted">Presets comunidad</span>
+          </button>
         </div>
-      </div>
 
-      <!-- IMPORT SECTION (AMP .am2/.am3/.am4/.nam & CAB .wav IR) -->
-      <div id="mvNavPane-import" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
-        <div class="mv-mode-seg" id="mvImportTabs">
-          <button type="button" class="active" data-mvimp="amp">AMP (.am4 / .nam)</button>
-          <button type="button" data-mvimp="cab">CAB (.wav IR)</button>
+        <div class="mv-card" style="gap:12px;">
+          <strong style="font-size:15px;">Importar AMP &amp; CAB IR</strong>
+          <div class="mv-seg-pill" id="mvImportTabs">
+            <button type="button" class="active" data-mvimp="amp">AMP (.am4 / .nam)</button>
+            <button type="button" data-mvimp="cab">CAB (.wav IR)</button>
+          </div>
+          <div class="os-row" style="gap:8px;">
+            <button type="button" class="mv-act-btn" id="mvImpLoadBtn" style="flex:1;height:44px;justify-content:center;">⬆ Cargar archivo</button>
+            <button type="button" class="mv-pill-cta" id="mvImpSaveBtn" style="flex:1;height:44px;">⚡ Enviar al pedal</button>
+          </div>
+          <input type="file" id="mvImpFileInput" class="hidden" accept=".am2Data,.am3Data,.am4Data,.nam,.wav,.ir">
+          <div id="mvImpLevelWrap"></div>
+          <div style="display:flex;flex-direction:column;gap:6px;" id="mvImpListWrap"></div>
         </div>
-        <div class="os-row" style="gap:8px;">
-          <button type="button" class="mv-gp-btn" id="mvImpLoadBtn" style="flex:1;">⬆ Archivo local</button>
-          <button type="button" class="mv-gp-btn mv-gp-btn-red" id="mvImpSaveBtn" style="flex:1;">⚡ Enviar al pedal</button>
-        </div>
-        <input type="file" id="mvImpFileInput" class="hidden" accept=".am2Data,.am3Data,.am4Data,.nam,.wav,.ir">
-        <div id="mvImpLevelWrap"></div>
-        <div class="mv-gp-card" style="gap:8px;" id="mvImpListWrap"></div>
       </div>
     </div>
 
-    <!-- FLOATING LIVE STUDIO GLASS BOTTOM DOCK (5 TABS) -->
-    <nav class="mv-bnav" id="mvBottomNav">
+    <!-- CLEAN 4-TAB FLOATING BOTTOM DOCK -->
+    <nav class="mv-bnav mv-bnav-4" id="mvBottomNav">
       <button type="button" class="active" data-mvnav="param">
-        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2"/></svg>
-        <span>Studio</span>
-      </button>
-      <button type="button" data-mvnav="tone3000">
-        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        <span>TONE3000</span>
-      </button>
-      <button type="button" data-mvnav="community">
-        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14.5 14.5 0 0 0 0 18 14.5 14.5 0 0 0 0-18"/></svg>
-        <span>Comunidad</span>
+        <svg class="os-ico" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2.2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2.2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2.2"/></svg>
+        <span>Pedales</span>
       </button>
       <button type="button" data-mvnav="offline">
-        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-        <span>Offline</span>
+        <svg class="os-ico" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span>Presets</span>
+      </button>
+      <button type="button" data-mvnav="tools">
+        <svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Extras</span>
       </button>
       <button type="button" data-mvnav="import">
-        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span>Import</span>
+        <svg class="os-ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>IR / Web</span>
       </button>
     </nav>
   </div>

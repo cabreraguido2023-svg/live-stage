@@ -1451,6 +1451,73 @@ window.LiveStageCloud = (() => {
     }
   }
 
+  async function markGroupNotesRead(groupId, noteIds) {
+    if (!groupId || !Array.isArray(noteIds) || !noteIds.length) return;
+    const myUid = currentUser?.uid || "local_me";
+    if (fbReady && fbDb && currentUser?.mode === "firebase") {
+      for (const nid of noteIds.slice(0, 25)) {
+        try {
+          const ref = fbDb.collection("groups").doc(groupId).collection("notes").doc(nid);
+          const snap = await ref.get();
+          if (!snap.exists) continue;
+          const rb = Array.isArray(snap.data()?.readBy) ? [...snap.data().readBy] : [];
+          if (!rb.includes(myUid)) {
+            rb.push(myUid);
+            await ref.update({ readBy: rb });
+          }
+        } catch (_) {}
+      }
+      return;
+    }
+    const soc = loadLocalSocial();
+    const g = (soc.groups || []).find((x) => x.id === groupId);
+    if (!g || !Array.isArray(g.notes)) return;
+    let changed = false;
+    noteIds.forEach((nid) => {
+      const m = g.notes.find((x) => x.id === nid);
+      if (m) {
+        m.readBy = Array.isArray(m.readBy) ? m.readBy : [];
+        if (!m.readBy.includes(myUid)) { m.readBy.push(myUid); changed = true; }
+      }
+    });
+    if (changed) saveLocalSocial(soc);
+  }
+
+  async function markDirectMessagesRead(friendUid, msgIds) {
+    if (!friendUid || !Array.isArray(msgIds) || !msgIds.length) return;
+    const myUid = currentUser?.uid || "local_me";
+    const cid = getDmChatId(myUid, friendUid);
+    const now = Date.now();
+    if (fbReady && fbDb && currentUser?.mode === "firebase") {
+      for (const mid of msgIds.slice(0, 25)) {
+        try {
+          const ref = fbDb.collection("direct_chats").doc(cid).collection("messages").doc(mid);
+          const snap = await ref.get();
+          if (!snap.exists) continue;
+          const rb = Array.isArray(snap.data()?.readBy) ? [...snap.data().readBy] : [];
+          if (!rb.includes(myUid)) {
+            rb.push(myUid);
+            await ref.update({ readBy: rb, readAt: now });
+          }
+        } catch (_) {}
+      }
+      return;
+    }
+    const key = "ls_dm_" + cid;
+    try {
+      const list = JSON.parse(localStorage.getItem(key) || "[]");
+      let changed = false;
+      msgIds.forEach((mid) => {
+        const m = list.find((x) => x.id === mid);
+        if (m) {
+          m.readBy = Array.isArray(m.readBy) ? m.readBy : [];
+          if (!m.readBy.includes(myUid)) { m.readBy.push(myUid); m.readAt = now; changed = true; }
+        }
+      });
+      if (changed) localStorage.setItem(key, JSON.stringify(list));
+    } catch (_) {}
+  }
+
   async function addSongToGroup(groupId, song, note = "") {
     const ctx = await _loadGroupDoc(groupId);
     if (ctx && getGroupRole(ctx.data) === "guest") {
@@ -1506,7 +1573,7 @@ window.LiveStageCloud = (() => {
     getGroupRole, listMyGroupsAndInvites, createGroup, joinGroupByCode, inviteUserToGroup, respondGroupInvite,
     setGroupMemberRole, removeGroupMember, setGroupApprovalMode, respondGroupJoinRequest,
     saveGroupEvent, deleteGroupEvent,
-    postGroupNote, toggleGroupReaction, voteGroupPoll, addSongToGroup, removeSongFromGroup,
-    listDirectMessages, sendDirectMessage, toggleDirectReaction,
+    postGroupNote, toggleGroupReaction, voteGroupPoll, markGroupNotesRead, addSongToGroup, removeSongFromGroup,
+    listDirectMessages, sendDirectMessage, toggleDirectReaction, markDirectMessagesRead,
   };
 })();

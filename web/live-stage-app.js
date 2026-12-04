@@ -3382,7 +3382,7 @@
             </div>
             <div class="wa-row-bot">
               <div class="wa-row-prev">
-                ${isLastMe ? msgCheckHtml(last, true) : ""}
+                ${isLastMe ? msgCheckHtml(lastNote, true) : ""}
                 <span>${esc(authorPre + previewBody)}</span>
               </div>
               ${pendCnt > 0
@@ -3819,12 +3819,19 @@
       try {
         if (isDm) {
           S.dmMessages = (S.dmMessages || []).filter((m) => m.id !== msg.id);
+          if (fr) {
+            const lastLeft = S.dmMessages[S.dmMessages.length - 1] || null;
+            if (lastLeft) S.dmLastMap[fr.uid] = lastLeft;
+            else delete S.dmLastMap[fr.uid];
+          }
           renderTeamChat(true, true);
+          renderChatsUi();
           await CL.deleteDirectMessage(fr.uid, msg.id);
         } else {
           const grp = S.groups.find((x) => x.id === S.activeGroupId);
           if (grp) grp.notes = (grp.notes || []).filter((n) => n.id !== msg.id);
           renderTeamChat(true, true);
+          renderChatsUi();
           await CL.deleteGroupMessage(S.activeGroupId, msg.id);
         }
         toast("✓ Mensaje eliminado");
@@ -3978,7 +3985,7 @@
       const isMsgSel = isSelMode && S.selectedMsgIds.has(n.id);
 
       htmlParts.push(`
-        <div class="wa-msg-row ${isGrouped ? "grouped" : ""} ${hasReacts ? "has-reacts" : ""} ${isSelMode ? "selectable" : ""} ${isMsgSel ? "selected" : ""}" data-wrow="${idx}">
+        <div class="wa-msg-row ${isMe ? "mine" : ""} ${isGrouped ? "grouped" : ""} ${hasReacts ? "has-reacts" : ""} ${isSelMode ? "selectable" : ""} ${isMsgSel ? "selected" : ""}" data-wrow="${idx}">
           ${isSelMode ? `<span class="wa-msg-chk">${isMsgSel ? "✓" : ""}</span>` : (canWrite ? `<span class="wa-swipe-ico">${ico("reply", "width:15px;height:15px;")}</span>` : "")}
           <div class="os-msg ${isMe ? "me" : ""} ${!isGrouped ? "has-tail" : ""}" data-midx="${idx}">
             ${!isMe && !isDm && !isGrouped ? `<strong style="font-size:12px;color:${authorCol};line-height:1.15;">${esc(n.authorName || "@" + n.author)}</strong>` : ""}
@@ -4214,6 +4221,7 @@
     clearReplyDraft();
     closeWaActionOverlay();
     closeElAnim($("ovTeamChat"));
+    renderChatsUi();
   });
   $("tcBatchCancel")?.addEventListener("click", () => {
     haptic();
@@ -4244,7 +4252,7 @@
         const m = normalizeChatMessage(raw);
         if (m.type === "song") return `🎵 ${m.song?.title || m.text || "Canción"}`;
         if (m.type === "event") return `📅 ${m.event?.name || m.text || "Evento"}`;
-        if (m.type === "poll") return `📊 ${m.poll?.question || m.text || "Encuesta"}`;
+        if (m.type === "poll") return `📊 ${m.poll?.q || m.poll?.question || m.text || "Encuesta"}`;
         return m.text || "";
       })
       .filter(Boolean);
@@ -4259,13 +4267,19 @@
   $("tcBatchDelete")?.addEventListener("click", () => {
     if (!S.selectedMsgIds.size) return;
     const isDm = S.activeChatMode === "dm";
-    const fr = isDm ? S.friends.find((x) => x.uid === S.activeDmUid) : null;
+    const fr = isDm ? S.activeDmFriend : null;
     const grp = isDm ? null : S.groups.find((x) => x.id === S.activeGroupId);
     const list = isDm ? (S.dmMessages || []) : (grp?.notes || []);
-    const myUid = CL?.getSession?.()?.user?.uid;
+    const myUid = CL?.getUser?.()?.uid || "local_me";
+    const myU = CL?.getUser?.()?.username || "";
     const isAdmin = !isDm && grp && getMyGroupRole(grp) === "admin";
     const deletableIds = list
-      .filter((m) => S.selectedMsgIds.has(m.id) && (m.fromUid === myUid || (!isDm && isAdmin)))
+      .filter((m) => S.selectedMsgIds.has(m.id) && (
+        (m.authorUid && m.authorUid === myUid) ||
+        (myU && m.author === myU) ||
+        m.fromUid === myUid ||
+        (!isDm && isAdmin)
+      ))
       .map((m) => m.id);
     if (!deletableIds.length) {
       toast("Solo podés eliminar tus propios mensajes", true);
@@ -4282,12 +4296,18 @@
         const delSet = new Set(deletableIds);
         if (isDm) {
           S.dmMessages = (S.dmMessages || []).filter((m) => !delSet.has(m.id));
+          if (fr) {
+            const lastLeft = S.dmMessages[S.dmMessages.length - 1] || null;
+            if (lastLeft) S.dmLastMap[fr.uid] = lastLeft;
+            else delete S.dmLastMap[fr.uid];
+          }
         } else if (grp) {
           grp.notes = (grp.notes || []).filter((m) => !delSet.has(m.id));
         }
         S.msgMultiSelect = false;
         S.selectedMsgIds.clear();
         renderTeamChat(true, true);
+        renderChatsUi();
         let okCount = 0;
         for (const id of deletableIds) {
           try {
@@ -4380,14 +4400,20 @@
 
     if (S.activeChatMode === "dm" && S.activeDmFriend) {
       const fr = S.activeDmFriend;
-      // Optimistic render (0ms lag!)
-      S.dmMessages = [optMsg, ...(S.dmMessages || [])];
+      // Optimistic render (0ms lag, chronological order!)
+      S.dmMessages = [...(S.dmMessages || []), optMsg];
+      S.dmLastMap = S.dmLastMap || {};
+      S.dmLastMap[fr.uid] = optMsg;
       renderTeamChat(false, true);
+      renderChatsUi();
       try {
         const saved = await CL.sendDirectMessage(fr, full);
         if (saved && saved.id) {
           const hit = (S.dmMessages || []).find((m) => m.id === optId);
           if (hit) hit.id = saved.id;
+          S.dmLastMap[fr.uid] = hit || saved;
+          renderTeamChat(true, true);
+          renderChatsUi();
         }
         if (full.type === "song" && full.song) {
           CL.shareSongWithFriend(fr, full.song, "").catch(() => {});
@@ -4395,6 +4421,7 @@
       } catch (e) {
         S.dmMessages = (S.dmMessages || []).filter((m) => m.id !== optId);
         renderTeamChat(true, true);
+        renderChatsUi();
         toast("No se pudo enviar: " + (e.message || "error"), true);
       }
     } else if (S.activeGroupId) {
@@ -4404,12 +4431,15 @@
       if (g) {
         g.notes = [optMsg, ...(Array.isArray(g.notes) ? g.notes : [])];
         renderTeamChat(false, true);
+        renderChatsUi();
       }
       try {
         const saved = await CL.postGroupNote(gid, full);
         if (g && saved && saved.id) {
           const hit = (g.notes || []).find((m) => m.id === optId);
           if (hit) hit.id = saved.id;
+          renderTeamChat(true, true);
+          renderChatsUi();
         }
         if (full.type === "song" && full.song) {
           CL.addSongToGroup(gid, full.song, "").catch(() => {});
@@ -4418,6 +4448,7 @@
         if (g) {
           g.notes = (g.notes || []).filter((m) => m.id !== optId);
           renderTeamChat(true, true);
+          renderChatsUi();
         }
         toast("No se pudo enviar: " + (e.message || "error"), true);
       }
@@ -6085,6 +6116,7 @@
       localStorage.setItem(LS_MV_UI_PREFS, JSON.stringify({
         pedalStyle: MVAVE.pedalStyle,
         knobStyle: MVAVE.knobStyle,
+        controlMode: MVAVE.controlMode,
         tgLiveSync: !!MVAVE.tgLiveSync,
       }));
     } catch {}
@@ -6109,14 +6141,16 @@
     devName: "",
     bank: 0,
     slot: 0,
-    nav: "param",           // "param" | "offline" | "import" | "tone3000" | "community"
-    subTab: "preset",       // "preset" | "looper" | "drum" | "settings"
+    nav: "param",           // "param" | "offline" | "tools" | "import"
+    subTab: "looper",       // "looper" | "drum" | "settings" (inside Extras tab)
     connTab: "ble",         // "ble" | "usb" | "offline"
     editorMode: "preset",   // "preset" | "scenes"
+    scenesOpen: false,
     activeScene: "base",    // "base" | "A" | "B" | "C" | "D"
     scenes: {},             // per-model/slot snapshots
     pedalStyle: ["realistic", "gp200-hw"].includes(_mvUiInit.pedalStyle) ? _mvUiInit.pedalStyle : "realistic",
     knobStyle: ["glyph", "hw", "classic"].includes(_mvUiInit.knobStyle) ? _mvUiInit.knobStyle : "glyph",
+    controlMode: ["faders", "knobs"].includes(_mvUiInit.controlMode) ? _mvUiInit.controlMode : "faders",
     tgLiveSync: !!_mvUiInit.tgLiveSync,
     knobPage: 0,
     undoStack: [],
@@ -6480,6 +6514,70 @@
       };
       cell.addEventListener("pointerup", endDrag);
       cell.addEventListener("pointercancel", endDrag);
+    });
+  }
+
+  /* WIDE TACTILE STUDIO TOUCH FADER (52px THUMB-FRIENDLY DRAG BAR) */
+  function mvTouchFaderHtml(key, label, val, max = 100, accent = "#1a8cff") {
+    const v = Math.max(0, Math.min(max, Math.round(Number(val) || 0)));
+    const pct = Math.max(0, Math.min(100, (v / Math.max(1, max)) * 100));
+    return `
+      <div class="mv-tfader" data-tfkey="${esc(key)}" data-tfmax="${max}" data-tfval="${v}" style="--deck-c:${accent};">
+        <div class="mv-tfader-fill" style="width:${pct.toFixed(1)}%;"></div>
+        <span class="mv-tfader-lbl">${esc(label)}</span>
+        <span class="mv-tfader-val">${v}</span>
+      </div>`;
+  }
+  function bindMvTouchFaders(container, onValue) {
+    container.querySelectorAll(".mv-tfader[data-tfkey]").forEach((bar) => {
+      const key = bar.dataset.tfkey;
+      const max = Number(bar.dataset.tfmax) || 100;
+      const fill = bar.querySelector(".mv-tfader-fill");
+      const valEl = bar.querySelector(".mv-tfader-val");
+      let val = Number(bar.dataset.tfval) || 0;
+      let dragging = false, moved = false, startX = 0, lastTap = 0;
+
+      const applyVal = (nv) => {
+        const clamped = Math.max(0, Math.min(max, Math.round(nv)));
+        if (clamped === val) return;
+        val = clamped;
+        bar.dataset.tfval = String(val);
+        if (fill) fill.style.width = `${((val / max) * 100).toFixed(1)}%`;
+        const disp = onValue ? onValue(key, val) : String(val);
+        if (valEl) valEl.textContent = disp !== undefined ? disp : String(val);
+      };
+
+      const fromEvent = (e) => {
+        const r = bar.getBoundingClientRect();
+        const p = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
+        applyVal(p * max);
+      };
+
+      bar.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        mvPushUndo();
+        dragging = true; moved = false; startX = e.clientX;
+        bar.classList.add("dragging");
+        try { bar.setPointerCapture(e.pointerId); } catch (_) {}
+        fromEvent(e);
+      });
+      bar.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        if (Math.abs(e.clientX - startX) > 4) moved = true;
+        fromEvent(e);
+      });
+      const finish = () => {
+        if (!dragging) return;
+        dragging = false;
+        bar.classList.remove("dragging");
+        if (!moved) {
+          const now = Date.now();
+          if (now - lastTap < 300) { haptic(); applyVal(Math.round(max * 0.5)); }
+          lastTap = now;
+        }
+      };
+      bar.addEventListener("pointerup", finish);
+      bar.addEventListener("pointercancel", finish);
     });
   }
 
@@ -7203,10 +7301,14 @@
   }
 
   function renderMvSubPanes() {
-    // 1) Looper controls
+    // 1) Looper controls + Music VOL
     if ($("mvLooperVolWrap")) {
       $("mvLooperVolWrap").innerHTML = mvBlueBarHtml("loopVol", "Play Vol", MVAVE.looperVol, 0, 100);
       bindMvBlueBars($("mvLooperVolWrap"), (_, v) => { MVAVE.looperVol = v; });
+    }
+    if ($("mvMusicVolWrap")) {
+      $("mvMusicVolWrap").innerHTML = mvBlueBarHtml("musicVol", "Music VOL", MVAVE.musicVol, 0, 100);
+      bindMvBlueBars($("mvMusicVolWrap"), (_, v) => { MVAVE.musicVol = v; });
     }
     $("mvLoopAutoRec")?.querySelectorAll("[data-lar]").forEach((b) => {
       b.classList.toggle("active", Number(b.dataset.lar) === MVAVE.looperAutoRec);
@@ -7275,106 +7377,52 @@
     }
   }
 
-  /* EXACT GP-200 S-CURVE PEDALBOARD BUILDER (DYNAMICALLY ADAPTS TO 4, 5, 6, 9, OR 11 BLOCKS!) */
+  /* M-VAVE SIGNATURE BOUTIQUE HORIZONTAL STOMP CAROUSEL (BIG THUMB-FRIENDLY CARDS) */
   function mvBuildSCurveBoardHtml(items, dataAttr, pedalMetaText) {
     const n = items.length;
-    const renderNode = (it) => {
-      const gpFam = MV_BLK_GP_FAM[it.key] || "DST";
+    const activeCnt = items.filter((x) => x.on).length;
+    const scActive = MVAVE.scenesOpen;
+    const scLbl = MVAVE.activeScene && MVAVE.activeScene !== "base" ? `Escena ${MVAVE.activeScene}` : "Escenas";
+    const cardsHtml = items.map((it) => {
       const skinC = mvSkinColor(it.key, it.modelName);
       return `
-        <div class="mv-mblock mv-fam-${gpFam} ${it.on ? "on" : "off"}${it.selected ? " selected" : ""}" ${dataAttr}="${esc(it.attrVal)}" style="--mc:${skinC};">
-          <div class="mv-mblock-top"><span class="mv-mblock-fam">${esc(it.label)}</span></div>
-          <div class="mv-mblock-art">${mvPedalArtSvg(it.key, it.modelName)}</div>
-          <div class="mv-mblock-name">${esc(it.modelName)}</div>
-        </div>`;
-    };
+        <button type="button" class="mv-stomp ${it.on ? "on" : "off"}${it.selected ? " selected" : ""}" ${dataAttr}="${esc(it.attrVal)}" style="--mc:${skinC};">
+          <div class="mv-stomp-top">
+            <span class="mv-stomp-led"></span>
+            <span class="mv-stomp-fam">${esc(it.label)}</span>
+          </div>
+          <div class="mv-stomp-art">${mvPedalArtSvg(it.key, it.modelName)}</div>
+          <span class="mv-stomp-name">${esc(it.modelName)}</span>
+        </button>`;
+    }).join("");
 
-    let svgHtml = "";
-    let rowsHtml = "";
-    if (n <= 4) {
-      // 1-row straight studio pedalboard (e.g. Microbox / Hush 4 blocks: IN -> [4] -> OUT)
-      const pathD = "M 24 47 L 372 47";
-      svgHtml = `
-        <svg class="mv-chain-s-svg" viewBox="0 0 400 94" preserveAspectRatio="none" aria-hidden="true">
-          <path class="mv-chain-s-cable-shadow" d="${pathD}" transform="translate(0,3)"/>
-          <path class="mv-chain-s-cable-outer" d="${pathD}"/>
-          <path class="mv-chain-s-cable-braid" d="${pathD}"/>
-        </svg>`;
-      rowsHtml = `
-        <div class="mv-chain-s-row row-both">
-          <span class="mv-cable-jack jack-in">IN</span>
-          <div class="mv-chain-s-slots slots-${Math.max(2, n)}">${items.map(renderNode).join("")}</div>
-          <span class="mv-cable-jack jack-out-r">OUT</span>
-        </div>`;
-    } else if (n <= 6) {
-      // 2-row true S-curve (Cube Baby 5 blks: 3 -> 2; KPT Pro / Blackbox / Tank-G / Tank-B 6 blks: 3 -> 3)
-      const r1 = items.slice(0, 3);
-      const r2 = items.slice(3).reverse(); // flows right-to-left seamlessly into OUT on left!
-      const pathD = "M 24 47 L 385 47 C 397 47 397 141 385 141 L 24 141";
-      svgHtml = `
-        <svg class="mv-chain-s-svg" viewBox="0 0 400 188" preserveAspectRatio="none" aria-hidden="true">
-          <path class="mv-chain-s-cable-shadow" d="${pathD}" transform="translate(0,3)"/>
-          <path class="mv-chain-s-cable-outer" d="${pathD}"/>
-          <path class="mv-chain-s-cable-braid" d="${pathD}"/>
-          <polygon class="mv-chain-s-arrow" points="393,91 397,99 389,99"/>
-        </svg>`;
-      rowsHtml = `
-        <div class="mv-chain-s-row row-in">
-          <span class="mv-cable-jack jack-in">IN</span>
-          <div class="mv-chain-s-slots slots-3">${r1.map(renderNode).join("")}</div>
-          <div></div>
-        </div>
-        <div class="mv-chain-s-row row-out-l">
-          <span class="mv-cable-jack jack-out-l">OUT</span>
-          <div class="mv-chain-s-slots slots-${r2.length}">${r2.map(renderNode).join("")}</div>
-          <div></div>
-        </div>`;
-    } else {
-      // 3-row EXACT GP-200 S-curve (MK-20 9 blks: 3 -> 3 <- 3; MK-300 11 blks: 4 -> 4 <- 3)
-      const c1 = n >= 10 ? 4 : 3;
-      const c2 = n >= 10 ? 4 : 3;
-      const r1 = items.slice(0, c1);
-      const r2 = items.slice(c1, c1 + c2).reverse();
-      const r3 = items.slice(c1 + c2);
-      const pathD = "M 24 47 L 385 47 C 397 47 397 141 385 141 L 15 141 C 3 141 3 235 15 235 L 372 235";
-      svgHtml = `
-        <svg class="mv-chain-s-svg" viewBox="0 0 400 282" preserveAspectRatio="none" aria-hidden="true">
-          <path class="mv-chain-s-cable-shadow" d="${pathD}" transform="translate(0,3)"/>
-          <path class="mv-chain-s-cable-outer" d="${pathD}"/>
-          <path class="mv-chain-s-cable-braid" d="${pathD}"/>
-          <polygon class="mv-chain-s-arrow" points="393,91 397,99 389,99"/>
-          <polygon class="mv-chain-s-arrow" points="7,185 11,193 3,193"/>
-        </svg>`;
-      rowsHtml = `
-        <div class="mv-chain-s-row row-in">
-          <span class="mv-cable-jack jack-in">IN</span>
-          <div class="mv-chain-s-slots slots-${c1}">${r1.map(renderNode).join("")}</div>
-          <div></div>
-        </div>
-        <div class="mv-chain-s-row row-mid">
-          <div></div>
-          <div class="mv-chain-s-slots slots-${c2}">${r2.map(renderNode).join("")}</div>
-          <div></div>
-        </div>
-        <div class="mv-chain-s-row row-out-r">
-          <div></div>
-          <div class="mv-chain-s-slots slots-${Math.max(2, r3.length)}">${r3.map(renderNode).join("")}</div>
-          <span class="mv-cable-jack jack-out-r">OUT</span>
-        </div>`;
-    }
-
-    const activeCnt = items.filter((x) => x.on).length;
     return `
-      <div class="mv-gp-card mv-chain-card">
-        <div class="mv-chain-meta">
-          <span class="mv-chain-eyebrow">${esc(pedalMetaText)}</span>
-          <span class="mv-chain-eyebrow" style="color:var(--gp-fg);">${activeCnt}/${n} ON</span>
+      <div class="mv-chain-wrap">
+        <div class="mv-chain-head">
+          <span class="mv-chain-eyebrow">${esc(pedalMetaText)} · ${activeCnt}/${n} ON</span>
+          <button type="button" class="mv-scenes-toggle-chip ${scActive ? "active" : ""}" id="mvBtnToggleScenes">
+            <span>${esc(scLbl)}</span>
+            <span>${scActive ? "▴" : "▾"}</span>
+          </button>
         </div>
-        <div class="mv-chain-s-board">
-          ${svgHtml}
-          ${rowsHtml}
+        <div class="mv-stomp-rail-wrap">
+          <div class="mv-stomp-rail-line"></div>
+          <div class="mv-stomp-strip" id="mvStompStrip">${cardsHtml}</div>
         </div>
       </div>`;
+  }
+
+  function mvBindScenesToggle(container) {
+    container.querySelector("#mvBtnToggleScenes")?.addEventListener("click", () => {
+      haptic();
+      MVAVE.scenesOpen = !MVAVE.scenesOpen;
+      MVAVE.editorMode = MVAVE.scenesOpen ? "scenes" : "preset";
+      renderMvaveUi();
+    });
+    const sel = container.querySelector(".mv-stomp.selected");
+    if (sel && typeof sel.scrollIntoView === "function") {
+      try { sel.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (_) {}
+    }
   }
 
   function renderMvToneEditor() {
@@ -7383,7 +7431,7 @@
     if (!wrap) return;
     const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
 
-    // MODE A: KPT PRO (6) / MK-300 (11) / MK-20 (9) / BLACKBOX (6) / CUBE BABY (5) / MICROBOX (4) — EXACT LIVE STUDIO UI
+    // MODE A: KPT PRO (6) / MK-300 (11) / MK-20 (9) / BLACKBOX (6) / CUBE BABY (5) / MICROBOX (4)
     if (mvIsBbFamily(prof)) {
       const bb = MVAVE.bb;
       const layout = mvBbLayout(prof);
@@ -7400,15 +7448,11 @@
       const chainPos = bb.chain.indexOf(selBlk.id);
       if (!Array.isArray(bb.knobs[selBlk.id])) bb.knobs[selBlk.id] = [50, 50, 50, 50, 50, 50];
       const isSelOn = !!bb.states[selBlk.id];
+      const isFaders = MVAVE.controlMode !== "knobs";
 
       if (volWrap) {
-        volWrap.innerHTML =
-          mvBlueBarHtml("presetVol", "Preset Vol", bb.patchVol, 0, 100) +
-          mvBlueBarHtml("musicVol", "Music VOL", MVAVE.musicVol, 0, 100);
-        bindMvBlueBars(volWrap, (k, v) => {
-          if (k === "presetVol") { bb.patchVol = v; mvSendKnobThrottled(0x00, v); }
-          else MVAVE.musicVol = v;
-        });
+        volWrap.innerHTML = mvBlueBarHtml("presetVol", "Volumen del Preset", bb.patchVol, 0, 100);
+        bindMvBlueBars(volWrap, (_, v) => { bb.patchVol = v; mvSendKnobThrottled(0x00, v); });
       }
 
       const chainItems = bb.chain.map((blkId) => {
@@ -7425,52 +7469,54 @@
         };
       });
 
-      const perPage = 6;
-      const totalPages = Math.max(1, Math.ceil(knobLabels.length / perPage));
-      const page = Math.max(0, Math.min(totalPages - 1, MVAVE.knobPage || 0));
-      MVAVE.knobPage = page;
-      const pageSlice = knobLabels.map((kl, idx) => ({ kl, idx })).slice(page * perPage, (page + 1) * perPage);
-      const knobCards = pageSlice.map(({ kl, idx }) => {
-        const val = bb.knobs[selBlk.id][idx] ?? 50;
-        return `
-          <div class="mv-kcell" data-kkey="${idx}" data-kmax="100" data-kval="${val}" data-kacc="${deckC}" style="--deck-c:${deckC};">
-            ${mvRotaryKnobSvg(val, 100, deckC)}
-            <span class="mv-kcell-lbl">${esc(kl)}</span>
-            <span class="mv-kcell-val">${Math.round(val)}</span>
-          </div>`;
-      }).join("");
+      const controlsHtml = isFaders
+        ? `<div class="mv-faders-stack">${knobLabels.map((kl, idx) => mvTouchFaderHtml(idx, kl, bb.knobs[selBlk.id][idx] ?? 50, 100, deckC)).join("")}</div>`
+        : `<div class="mv-gp-knobs-grid">${knobLabels.map((kl, idx) => {
+            const val = bb.knobs[selBlk.id][idx] ?? 50;
+            return `
+              <div class="mv-kcell" data-kkey="${idx}" data-kmax="100" data-kval="${val}" data-kacc="${deckC}" style="--deck-c:${deckC};">
+                ${mvRotaryKnobSvg(val, 100, deckC)}
+                <span class="mv-kcell-lbl">${esc(kl)}</span>
+                <span class="mv-kcell-val">${Math.round(val)}</span>
+              </div>`;
+          }).join("")}</div>`;
+
       const canPaste = MVAVE.copiedBlock && MVAVE.copiedBlock.key === selBlk.key;
 
       wrap.innerHTML = `
-        ${mvBuildSCurveBoardHtml(chainItems, "data-bbblk", `${prof.name} · ${nBlks} BLOQUES`)}
+        ${mvBuildSCurveBoardHtml(chainItems, "data-bbblk", `${prof.name}`)}
 
-        <div class="mv-gp-card mv-deck-card" style="--deck-c:${deckC};">
-          <div class="mv-deck-head">
-            <span class="mv-deck-fam">${selBlk.label}</span>
-            <select class="mv-deck-sel" id="bbModelSel">
+        <div class="mv-card mv-insp-card" style="--deck-c:${deckC};">
+          <div class="mv-insp-top">
+            <span class="mv-insp-badge">${selBlk.label}</span>
+            <select class="mv-deck-sel" id="bbModelSel" aria-label="Modelo de efecto">
               ${mList.map((nm, idx) => `<option value="${idx}" ${idx === curModel ? "selected" : ""}>${esc(nm.replace(/^\d+\.\s*/, ""))}</option>`).join("")}
             </select>
-            ${prof.movable ? `
-              <button type="button" class="mv-deck-mv" id="bbMoveLeft" title="Mover bloque atrás" ${chainPos <= 0 ? "disabled" : ""}>◀</button>
-              <button type="button" class="mv-deck-mv" id="bbMoveRight" title="Mover bloque adelante" ${chainPos >= nBlks - 1 ? "disabled" : ""}>▶</button>
-            ` : ""}
-            <button type="button" class="mv-deck-bypass ${isSelOn ? "on" : ""}" id="bbBlkToggle">${isSelOn ? "● ON" : "○ OFF"}</button>
+            <button type="button" class="mv-power-pill ${isSelOn ? "on" : ""}" id="bbBlkToggle">
+              <span class="pled"></span><span>${isSelOn ? "ON" : "OFF"}</span>
+            </button>
           </div>
-          <div class="mv-knob-pager">
-            <div class="mv-knob-pager-tools">
-              <button type="button" class="mv-deck-mv" id="mvKnobPrev" ${page <= 0 ? "disabled" : ""} style="width:26px;height:26px;">◀</button>
-              <button type="button" class="mv-deck-mv" id="mvKnobNext" ${page >= totalPages - 1 ? "disabled" : ""} style="width:26px;height:26px;">▶</button>
-              <span class="mv-chain-eyebrow" style="margin-left:3px;">PÁG ${page + 1}/${totalPages}</span>
+
+          <div class="mv-insp-tools">
+            <div class="mv-ctrl-switch" id="mvCtrlModeSw">
+              <button type="button" class="${isFaders ? "active" : ""}" data-mvcm="faders">Barras</button>
+              <button type="button" class="${!isFaders ? "active" : ""}" data-mvcm="knobs">Perillas</button>
             </div>
-            <div class="mv-knob-pager-tools">
-              <button type="button" class="mv-act-btn" id="mvCopyBlk" style="height:26px;padding:0 9px;font-size:10.5px;">Copiar</button>
-              <button type="button" class="mv-act-btn" id="mvPasteBlk" style="height:26px;padding:0 9px;font-size:10.5px;${canPaste ? "" : "opacity:0.4;"}">Pegar</button>
+            <div class="mv-mini-actions">
+              ${prof.movable ? `
+                <button type="button" class="mv-mini-btn" id="bbMoveLeft" title="Mover antes" ${chainPos <= 0 ? "disabled" : ""}>◀</button>
+                <button type="button" class="mv-mini-btn" id="bbMoveRight" title="Mover después" ${chainPos >= nBlks - 1 ? "disabled" : ""}>▶</button>
+              ` : ""}
+              <button type="button" class="mv-mini-btn" id="mvCopyBlk" title="Copiar bloque">Copiar</button>
+              ${canPaste ? `<button type="button" class="mv-mini-btn" id="mvPasteBlk" title="Pegar bloque" style="border-color:var(--accent);color:var(--accent);">Pegar</button>` : ""}
             </div>
           </div>
-          <div class="mv-gp-knobs-grid">${knobCards}</div>
+
+          ${controlsHtml}
         </div>
       `;
 
+      mvBindScenesToggle(wrap);
       const toggleBlk = (id) => {
         haptic();
         mvPushUndo();
@@ -7489,6 +7535,12 @@
         else { bb.selectedBlk = id; MVAVE.knobPage = 0; renderMvToneEditor(); }
       });
       wrap.querySelector("#bbBlkToggle")?.addEventListener("click", () => toggleBlk(selBlk.id));
+      wrap.querySelectorAll("#mvCtrlModeSw [data-mvcm]").forEach((b) => b.onclick = () => {
+        haptic();
+        MVAVE.controlMode = b.dataset.mvcm;
+        mvSaveUiPrefs();
+        renderMvToneEditor();
+      });
       wrap.querySelector("#bbModelSel")?.addEventListener("change", (e) => {
         mvPushUndo();
         const m = Number(e.target.value) || 0;
@@ -7510,8 +7562,6 @@
       };
       wrap.querySelector("#bbMoveLeft")?.addEventListener("click", () => moveChain(-1));
       wrap.querySelector("#bbMoveRight")?.addEventListener("click", () => moveChain(1));
-      wrap.querySelector("#mvKnobPrev")?.addEventListener("click", () => { if (MVAVE.knobPage > 0) { MVAVE.knobPage--; haptic(); renderMvToneEditor(); } });
-      wrap.querySelector("#mvKnobNext")?.addEventListener("click", () => { if (MVAVE.knobPage < totalPages - 1) { MVAVE.knobPage++; haptic(); renderMvToneEditor(); } });
       wrap.querySelector("#mvCopyBlk")?.addEventListener("click", () => {
         MVAVE.copiedBlock = { key: selBlk.key, model: bb.models[selBlk.id] || 0, enabled: !!bb.states[selBlk.id], knobs: [...(bb.knobs[selBlk.id] || [])] };
         haptic();
@@ -7519,7 +7569,7 @@
         renderMvToneEditor();
       });
       wrap.querySelector("#mvPasteBlk")?.addEventListener("click", () => {
-        if (!canPaste) return toast(`Copiá primero un bloque ${selBlk.label}`, true);
+        if (!canPaste) return;
         mvPushUndo();
         bb.models[selBlk.id] = MVAVE.copiedBlock.model;
         bb.states[selBlk.id] = MVAVE.copiedBlock.enabled;
@@ -7531,16 +7581,18 @@
         toast(`✓ Bloque ${selBlk.label} pegado`);
         renderMvToneEditor();
       });
-      bindMvRotaryKnobs(wrap, (kkey, val) => {
+      const onParamVal = (kkey, val) => {
         const kIdx = Number(kkey);
         bb.knobs[selBlk.id][kIdx] = val;
         mvSendKnobThrottled(selBlk.knobBase + kIdx * 2, val);
         return String(val);
-      });
+      };
+      if (isFaders) bindMvTouchFaders(wrap, onParamVal);
+      else bindMvRotaryKnobs(wrap, onParamVal);
       return;
     }
 
-    // MODE B: TANK-G / TANK-B (21-BYTE FLASH ENGINE + LIVE STUDIO S-CURVE & 3-STYLE KNOB DECK + LIVE SYNC)
+    // MODE B: TANK-G / TANK-B (21-BYTE FLASH ENGINE + TACTILE STUDIO UI)
     if (prof.proto === "tankg") {
       const slot = Math.max(0, Math.min(35, MVAVE.slot));
       const rec = MVAVE.tgBank[slot] || new Uint8Array(21);
@@ -7549,9 +7601,10 @@
       const modType = rec[11] < 43 ? "Chorus" : (rec[11] < 85 ? "Phaser" : "Tremolo");
       const dlyType = rec[13] < 43 ? "Analog" : (rec[13] < 85 ? "Tape" : "Dual");
       const rvbType = rec[15] < 43 ? "Room" : (rec[15] < 85 ? "Spring" : "Cloud");
+      const isFaders = MVAVE.controlMode !== "knobs";
 
       if (volWrap) {
-        volWrap.innerHTML = mvBlueBarHtml("tgVol", "Preset Vol", rec[10], 0, 127);
+        volWrap.innerHTML = mvBlueBarHtml("tgVol", "Volumen del Preset", rec[10], 0, 127);
         bindMvBlueBars(volWrap, (_, v) => { rec[10] = v; MVAVE.tgDirty = true; $("mvBtnSaveFlash")?.classList.add("dirty"); tgScheduleLiveSync(); });
       }
 
@@ -7566,26 +7619,27 @@
       const sel = tgChain.find((b) => b.id === MVAVE.tgSelectedBlk) || tgChain[1];
       const deckC = mvSkinColor(sel.id, sel.name);
 
-      const ringCard = (idx, lbl) => `
-        <div class="mv-kcell" data-kkey="${idx}" data-kmax="127" data-kval="${rec[idx]}" data-kacc="${deckC}" style="--deck-c:${deckC};">
-          ${mvRotaryKnobSvg(rec[idx], 127, deckC)}
-          <span class="mv-kcell-lbl">${esc(lbl)}</span>
-          <span class="mv-kcell-val">${Math.round(rec[idx])}</span>
-        </div>`;
+      const paramItem = (idx, lbl) => isFaders
+        ? mvTouchFaderHtml(idx, lbl, rec[idx], 127, deckC)
+        : `<div class="mv-kcell" data-kkey="${idx}" data-kmax="127" data-kval="${rec[idx]}" data-kacc="${deckC}" style="--deck-c:${deckC};">
+            ${mvRotaryKnobSvg(rec[idx], 127, deckC)}
+            <span class="mv-kcell-lbl">${esc(lbl)}</span>
+            <span class="mv-kcell-val">${Math.round(rec[idx])}</span>
+          </div>`;
 
-      let headSelect = `<span style="flex:1;font-weight:700;font-size:13px;padding:0 4px;">${esc(sel.name)}</span>`;
-      let knobsHtml = "";
+      let headSelect = `<span style="flex:1;font-weight:800;font-size:15px;padding:0 4px;">${esc(sel.name)}</span>`;
+      let paramsList = [];
       let extraHtml = "";
       if (sel.id === "gate") {
-        knobsHtml = ringCard(4, "Gate");
+        paramsList = [[4, "Gate"]];
       } else if (sel.id === "amp") {
         headSelect = `<select class="mv-deck-sel" id="tgAmpSel">
           ${ampNames.map((n, i) => `<option value="${i}" ${rec[5] === i ? "selected" : ""}>${esc(n.replace(/^\d+\.\s*/, ""))}</option>`).join("")}
         </select>`;
-        knobsHtml = ringCard(6, "Gain") + ringCard(10, "Level") + ringCard(9, "Bass") + ringCard(8, "Mid") + ringCard(7, "Treble");
+        paramsList = [[6, "Gain"], [10, "Level"], [9, "Bass"], [8, "Mid"], [7, "Treble"]];
         extraHtml = `
-          <div style="border-top:1px solid var(--gp-s3);padding-top:9px;">
-            <div class="mv-chain-eyebrow" style="margin-bottom:6px;">LED FOOTSWITCH</div>
+          <div style="border-top:1px solid var(--gp-s3);padding-top:11px;">
+            <div class="mv-chain-eyebrow" style="margin-bottom:8px;">COLOR LED FOOTSWITCH</div>
             <div class="os-mv-led-row">
               ${TG_LED_COLORS.map((c, idx) => {
                 const active = Math.abs(rec[18] - c.r) < 35 && Math.abs(rec[19] - c.g) < 35 && Math.abs(rec[20] - c.b) < 35;
@@ -7594,17 +7648,22 @@
             </div>
           </div>`;
       } else if (sel.id === "mod") {
-        knobsHtml = ringCard(11, modType) + ringCard(12, "Speed");
+        paramsList = [[11, modType], [12, "Speed"]];
       } else if (sel.id === "dly") {
-        knobsHtml = ringCard(13, dlyType) + ringCard(14, "Time");
+        paramsList = [[13, dlyType], [14, "Time"]];
       } else if (sel.id === "rev") {
-        knobsHtml = ringCard(15, rvbType) + ringCard(16, "Mix");
+        paramsList = [[15, rvbType], [16, "Mix"]];
       } else if (sel.id === "cab") {
         headSelect = `<select class="mv-deck-sel" id="tgCabSel">
           ${TG_CABS.map((n, i) => `<option value="${i}" ${rec[17] === i ? "selected" : ""}>${esc(n.replace(/^\d+\.\s*/, ""))}</option>`).join("")}
         </select>`;
-        knobsHtml = `<div class="os-muted" style="font-size:12px;grid-column:1/-1;padding:12px 4px;text-align:center;">Gabinete IR interno (${esc(sel.name)}).</div>`;
       }
+
+      const controlsHtml = paramsList.length
+        ? (isFaders
+            ? `<div class="mv-faders-stack">${paramsList.map(([i, l]) => paramItem(i, l)).join("")}</div>`
+            : `<div class="mv-gp-knobs-grid">${paramsList.map(([i, l]) => paramItem(i, l)).join("")}</div>`)
+        : `<div class="os-muted" style="font-size:13px;padding:12px 4px;text-align:center;">Gabinete IR interno (${esc(sel.name)}).</div>`;
 
       const tgItems = tgChain.map((blk) => ({
         key: blk.id,
@@ -7616,19 +7675,28 @@
       }));
 
       wrap.innerHTML = `
-        ${mvBuildSCurveBoardHtml(tgItems, "data-tgblk", `${prof.name} · 6 BLOQUES${MVAVE.tgLiveSync ? " · SYNC VIVO" : ""}`)}
+        ${mvBuildSCurveBoardHtml(tgItems, "data-tgblk", `${prof.name}${MVAVE.tgLiveSync ? " · SYNC VIVO" : ""}`)}
 
-        <div class="mv-gp-card mv-deck-card" style="--deck-c:${deckC};">
-          <div class="mv-deck-head">
-            <span class="mv-deck-fam">${sel.label}</span>
+        <div class="mv-card mv-insp-card" style="--deck-c:${deckC};">
+          <div class="mv-insp-top">
+            <span class="mv-insp-badge">${sel.label}</span>
             ${headSelect}
-            ${sel.togIdx >= 0 ? `<button type="button" class="mv-deck-bypass ${sel.on ? "on" : ""}" id="tgBlkToggle">${sel.on ? "● ON" : "○ OFF"}</button>` : ""}
+            ${sel.togIdx >= 0 ? `<button type="button" class="mv-power-pill ${sel.on ? "on" : ""}" id="tgBlkToggle"><span class="pled"></span><span>${sel.on ? "ON" : "OFF"}</span></button>` : ""}
           </div>
-          <div class="mv-gp-knobs-grid">${knobsHtml}</div>
+          ${paramsList.length ? `
+            <div class="mv-insp-tools">
+              <div class="mv-ctrl-switch" id="mvCtrlModeSw">
+                <button type="button" class="${isFaders ? "active" : ""}" data-mvcm="faders">Barras</button>
+                <button type="button" class="${!isFaders ? "active" : ""}" data-mvcm="knobs">Perillas</button>
+              </div>
+              <span class="os-muted" style="font-size:11.5px;">Doble toque: centrar</span>
+            </div>` : ""}
+          ${controlsHtml}
           ${extraHtml}
         </div>
       `;
 
+      mvBindScenesToggle(wrap);
       wrap.querySelectorAll("[data-tgblk]").forEach((b) => b.onclick = () => {
         haptic();
         const id = b.dataset.tgblk;
@@ -7638,6 +7706,12 @@
           rec[blk.togIdx] = rec[blk.togIdx] ? 0 : 1; MVAVE.tgDirty = true; tgScheduleLiveSync();
         } else MVAVE.tgSelectedBlk = id;
         renderMvaveUi();
+      });
+      wrap.querySelectorAll("#mvCtrlModeSw [data-mvcm]").forEach((b) => b.onclick = () => {
+        haptic();
+        MVAVE.controlMode = b.dataset.mvcm;
+        mvSaveUiPrefs();
+        renderMvToneEditor();
       });
       wrap.querySelector("#tgBlkToggle")?.addEventListener("click", () => {
         if (sel.togIdx < 0) return;
@@ -7651,24 +7725,26 @@
         mvPushUndo();
         rec[18] = c.r; rec[19] = c.g; rec[20] = c.b; MVAVE.tgDirty = true; haptic(); tgScheduleLiveSync(); renderMvaveUi();
       });
-      bindMvRotaryKnobs(wrap, (kkey, val) => {
+      const onTgVal = (kkey, val) => {
         const idx = Number(kkey);
         rec[idx] = val;
         MVAVE.tgDirty = true;
         $("mvBtnSaveFlash")?.classList.add("dirty");
         tgScheduleLiveSync();
         return String(val);
-      });
+      };
+      if (isFaders) bindMvTouchFaders(wrap, onTgVal);
+      else bindMvRotaryKnobs(wrap, onTgVal);
       return;
     }
 
-    // MODE C: CHOCOLATE / BLE-MIDI (FIXED FOOTSWITCH DECK — uses mvSelectPreset)
+    // MODE C: CHOCOLATE / BLE-MIDI (BIG TACTILE 2x2 FOOTSWITCH DECK)
     if (volWrap) volWrap.innerHTML = "";
     const baseBank = Math.floor(MVAVE.slot / 4) * 4;
     wrap.innerHTML = `
-      <div class="mv-gp-card">
-        <div class="mv-chain-meta" style="padding:0;">
-          <span class="mv-chain-eyebrow">MIDI FOOTSWITCH DECK · BANCO ${Math.floor(MVAVE.slot / 4) + 1}</span>
+      <div class="mv-card">
+        <div class="os-between">
+          <span class="mv-chain-eyebrow">CHOCOLATE MIDI · BANCO ${Math.floor(MVAVE.slot / 4) + 1}</span>
           <span class="mv-chain-eyebrow" style="color:var(--gp-fg);">4 PULSADORES</span>
         </div>
         <div class="mv-gp-fs-grid">
@@ -7679,8 +7755,8 @@
               <button type="button" class="mv-gp-fs-pad ${act ? "active" : ""}" data-chocpc="${pc}">
                 <span class="mv-gp-fs-led"></span>
                 <span class="mv-gp-fs-ring"></span>
-                <strong style="font-family:var(--mono);font-size:13px;">${ltr}</strong>
-                <span class="os-muted" style="font-family:var(--mono);font-size:10px;">PC #${pc}</span>
+                <strong style="font-family:var(--mono);font-size:15px;">${ltr}</strong>
+                <span class="os-muted" style="font-family:var(--mono);font-size:11px;">PC #${pc}</span>
               </button>`;
           }).join("")}
         </div>
@@ -7693,12 +7769,14 @@
 
   function renderMvaveUi() {
     const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
-    if ($("mvModelSel")) $("mvModelSel").value = prefs.mvaveModel || "kptpro";
-    if ($("mvHeaderTitle")) $("mvHeaderTitle").textContent = "M-VAVE";
+    const curModelKey = prefs.mvaveModel || "kptpro";
+    if ($("mvModelSel")) $("mvModelSel").value = curModelKey;
+    $("mvModelChips")?.querySelectorAll("[data-mvmodel]").forEach((b) => b.classList.toggle("active", b.dataset.mvmodel === curModelKey));
+    if ($("mvHeaderTitle")) $("mvHeaderTitle").textContent = prof.name;
     const anyConn = MVAVE.bleConnected || MVAVE.connected;
     if ($("mvHeaderVer")) $("mvHeaderVer").textContent = MVAVE.bleConnected
-      ? (MVAVE.autoDetectedModel ? "AUTO · BLE" : "BLE ON")
-      : (MVAVE.connected ? "USB OTG" : (MVAVE.bleScanning ? "BUSCANDO..." : "OFFLINE"));
+      ? (MVAVE.autoDetectedModel ? "AUTO · BLE" : "BLE")
+      : (MVAVE.connected ? "USB" : (MVAVE.bleScanning ? "Buscando..." : "Offline"));
 
     const cSel = $("mvChanSel");
     if (cSel && !cSel.options.length) {
@@ -7710,7 +7788,7 @@
     if ($("mvConnStatus")) $("mvConnStatus").textContent = connLbl;
     $("mvBtnBleScan")?.classList.toggle("live", anyConn);
     $("mvBtnBleScan")?.classList.toggle("offline", !anyConn);
-    if ($("mvBtnBleLbl")) $("mvBtnBleLbl").textContent = MVAVE.bleConnected ? "BLE LIVE" : (MVAVE.connected ? "USB LIVE" : (MVAVE.bleScanning ? "BLE..." : "OFFLINE"));
+    if ($("mvBtnBleLbl")) $("mvBtnBleLbl").textContent = MVAVE.bleConnected ? "BLE" : (MVAVE.connected ? "USB" : (MVAVE.bleScanning ? "Buscando..." : "Offline"));
     if ($("mvBleScanToggle")) $("mvBleScanToggle").textContent = MVAVE.bleScanning ? "Detener" : "Buscar BLE";
     if ($("mvBtnConnect")) $("mvBtnConnect").textContent = MVAVE.connected ? "Desconectar USB" : "Buscar USB";
     if ($("homeMvaveSub")) {
@@ -7734,9 +7812,8 @@
     if ($("mvActivePresetLbl")) $("mvActivePresetLbl").textContent = presetName;
     $("mvBtnSaveFlash")?.classList.toggle("dirty", !!MVAVE.tgDirty);
 
-    // Mode Segmented (Modo Preset | Modo Escenas) & Scenes Row
-    $("mvModeSeg")?.querySelectorAll("[data-mvmode]").forEach((b) => b.classList.toggle("active", b.dataset.mvmode === MVAVE.editorMode));
-    $("mvScenesRow")?.classList.toggle("hidden", MVAVE.editorMode !== "scenes");
+    // Collapsible Scenes drawer
+    $("mvScenesRow")?.classList.toggle("hidden", !MVAVE.scenesOpen);
     const scBucket = MVAVE.scenes[mvSceneKey()] || {};
     $("mvScenesRow")?.querySelectorAll("[data-mvsc]").forEach((b) => {
       const id = b.dataset.mvsc;
@@ -7745,20 +7822,20 @@
     });
     mvUpdateUndoRedoBtns();
 
-    // Bottom nav panes (param | tone3000 | community | offline | import)
+    // Clean 4-tab bottom nav panes (param | offline | tools | import)
     $("mvBottomNav")?.querySelectorAll("[data-mvnav]").forEach((b) => b.classList.toggle("active", b.dataset.mvnav === MVAVE.nav));
-    $("mvNavPane-param")?.classList.toggle("hidden", MVAVE.nav !== "param");
-    $("mvNavPane-offline")?.classList.toggle("hidden", MVAVE.nav !== "offline");
-    $("mvNavPane-import")?.classList.toggle("hidden", MVAVE.nav !== "import");
+    ["param", "offline", "tools", "import"].forEach((p) => $(`mvNavPane-${p}`)?.classList.toggle("hidden", MVAVE.nav !== p));
 
-    // Sub-tabs (preset | looper | drum | settings)
-    $("mvSubTabs")?.querySelectorAll("[data-mvsub]").forEach((b) => b.classList.toggle("active", b.dataset.mvsub === MVAVE.subTab));
-    ["preset", "looper", "drum", "settings"].forEach((st) => $(`mvSubPane-${st}`)?.classList.toggle("hidden", MVAVE.subTab !== st));
+    // Sub-tabs inside Extras (looper | drum | settings)
+    const activeTool = ["looper", "drum", "settings"].includes(MVAVE.subTab) ? MVAVE.subTab : "looper";
+    MVAVE.subTab = activeTool;
+    $("mvSubTabs")?.querySelectorAll("[data-mvsub]").forEach((b) => b.classList.toggle("active", b.dataset.mvsub === activeTool));
+    ["looper", "drum", "settings"].forEach((st) => $(`mvSubPane-${st}`)?.classList.toggle("hidden", activeTool !== st));
 
     renderMvBleDevices();
     if (MVAVE.connTab === "usb") renderMvUsbDevices();
     if (MVAVE.nav === "offline") renderMvOfflineLib();
-    else if (MVAVE.nav === "param" && MVAVE.subTab === "preset") renderMvToneEditor();
+    else if (MVAVE.nav === "param") renderMvToneEditor();
     else renderMvSubPanes();
   }
 
@@ -7803,7 +7880,7 @@
 
   function openMvaveOverlay() {
     MVAVE.nav = "param";
-    MVAVE.subTab = "preset";
+    MVAVE.subTab = "looper";
     mvRefreshNativeImports();
     renderMvaveUi();
     openElAnim($("ovMvaveRig"));
@@ -7938,23 +8015,51 @@
   });
   $("mvBleScanToggle").addEventListener("click", () => { haptic(); startMvBleScan(); });
   $("mvPresetOpenPicker")?.addEventListener("click", () => { haptic(); openMvPresetPickerModal(false); });
+  $("mvModelChips")?.querySelectorAll("[data-mvmodel]").forEach((b) => b.onclick = () => {
+    haptic();
+    prefs.mvaveModel = b.dataset.mvmodel;
+    MVAVE.bank = 0;
+    applyPrefs();
+    renderMvaveUi();
+  });
+  $("mvOpenBankGridBtn")?.addEventListener("click", () => { haptic(); openMvPresetPickerModal(false); });
+  const _openMvWebHub = (dest, url, title) => {
+    haptic();
+    if (HAS_ANDROID && typeof ANDROID.openMvaveWebTab === "function") {
+      const navH = Math.round($("mvBottomNav")?.getBoundingClientRect().height || 66);
+      ANDROID.openMvaveWebTab(dest, url, title, navH);
+    } else {
+      window.open(url, "_blank");
+    }
+  };
+  $("mvQuickTone3000")?.addEventListener("click", () => _openMvWebHub("tone3000", "https://www.tone3000.com/", "TONE3000"));
+  $("mvQuickCommunity")?.addEventListener("click", () => _openMvWebHub("community", "https://community.m-vave.com/#/?from=app", "M-VAVE Community"));
   $("mvBtnMoreMenu")?.addEventListener("click", (e) => {
     e.stopPropagation();
-    showPopMenu(e.currentTarget, [
+    const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
+    const menuItems = [];
+    if (MVAVE.undoStack.length) menuItems.push({ ico: ico("undo") || "↶", label: "Deshacer último cambio", onClick: mvUndo });
+    if (MVAVE.redoStack.length) menuItems.push({ ico: ico("redo") || "↷", label: "Rehacer cambio", onClick: mvRedo });
+    menuItems.push(
+      { ico: ico("refresh"), label: "Leer tono desde el pedal", onClick: () => {
+        if (prof.proto === "tankg") tgReadFullBank(false);
+        else bbReadLiveRam(false);
+      }},
       { ico: ico("save"), label: "Guardar en biblioteca Offline", onClick: () => mvSaveToOfflineLib() },
       { ico: ico("download"), label: "Guardar en otro slot del pedal", onClick: () => openMvPresetPickerModal(true) },
-      { ico: ico("sliders"), label: "Estilo de pedales y perillas", onClick: () => openMvStyleModal() },
-      { ico: ico("share"), label: "Compartir preset actual (.json)", onClick: () => {
+      { ico: ico("sliders"), label: "Estilo visual (Pedales y Perillas)", onClick: () => openMvStyleModal() },
+      { ico: ico("share"), label: "Exportar preset actual (.json)", onClick: () => {
         const raw = JSON.stringify({ model: prefs.mvaveModel, slot: MVAVE.slot, bb: MVAVE.bb, tg: Array.from(MVAVE.tgBank[MVAVE.slot] || []) }, null, 2);
         const fn = `mvave-${mvaveSlotLabel(MVAVE.slot)}.json`;
         if (HAS_ANDROID && typeof ANDROID.shareTextFile === "function") ANDROID.shareTextFile(fn, "application/json", raw);
         else downloadText(fn, raw);
       }},
-      { ico: ico("refresh"), label: "Restaurar preset por defecto", onClick: () => {
+      { ico: ico("trash") || "↻", label: "Restaurar tono por defecto", onClick: () => {
         mvPushUndo();
         MVAVE.bb = makeDefaultBbState(); MVAVE.tgDirty = true; renderMvaveUi(); toast("Preset restaurado en el editor");
       }},
-    ]);
+    );
+    showPopMenu(e.currentTarget, menuItems);
   });
   $("mvSubTabs")?.querySelectorAll("[data-mvsub]").forEach((b) => b.onclick = () => {
     MVAVE.subTab = b.dataset.mvsub;
@@ -7965,19 +8070,6 @@
   $("mvBottomNav")?.querySelectorAll("[data-mvnav]").forEach((b) => b.onclick = () => {
     const dest = b.dataset.mvnav;
     haptic();
-    if (dest === "tone3000" || dest === "community") {
-      MVAVE.nav = dest;
-      const url = dest === "tone3000" ? "https://www.tone3000.com/" : "https://community.m-vave.com/#/?from=app";
-      const title = dest === "tone3000" ? "TONE3000" : "M-VAVE Community";
-      renderMvaveUi();
-      if (HAS_ANDROID && typeof ANDROID.openMvaveWebTab === "function") {
-        const navH = Math.round($("mvBottomNav")?.getBoundingClientRect().height || 62);
-        ANDROID.openMvaveWebTab(dest, url, title, navH);
-      } else {
-        window.open(url, "_blank");
-      }
-      return;
-    }
     if (HAS_ANDROID && typeof ANDROID.closeMvaveWebTab === "function") ANDROID.closeMvaveWebTab();
     MVAVE.nav = dest;
     if (dest === "import") mvRefreshNativeImports();
@@ -8014,7 +8106,7 @@
   });
   $("mvModelSel").addEventListener("change", (e) => { prefs.mvaveModel = e.target.value; MVAVE.bank = 0; applyPrefs(); renderMvaveUi(); });
   $("mvChanSel").addEventListener("change", (e) => { prefs.mvaveChan = Number(e.target.value) || 0; applyPrefs(); });
-  $("mvBtnReadPedal").addEventListener("click", () => {
+  $("mvBtnReadPedal")?.addEventListener("click", () => {
     haptic();
     const prof = MVAVE_PROFILES[prefs.mvaveModel] || MVAVE_PROFILES.kptpro;
     if (prof.proto === "tankg") tgReadFullBank(false);
