@@ -16,7 +16,11 @@
     <img src="https://img.shields.io/github/v/release/livestage-labs/live-stage?style=for-the-badge&color=10b981&label=Release" alt="Latest Release" />
   </a>
   <img src="https://img.shields.io/badge/Android-7.0%2B-0ea5e9?style=for-the-badge" alt="Android 7.0+" />
+  <img src="https://img.shields.io/badge/Estado-Experimental_·_En_desarrollo-f59e0b?style=for-the-badge" alt="Proyecto experimental en desarrollo" />
 </p>
+
+> [!WARNING]
+> **Proyecto experimental en desarrollo activo:** Live Stage es un proyecto experimental y continúa en desarrollo constante. Puede presentar errores, comportamientos inesperados o cambios entre versiones.
 
 ---
 
@@ -47,6 +51,15 @@
 - **Pads Ambientales y Estudio:** 6 atmósferas estéreo orgánicas con reverb de convolución en las 12 tonalidades y crossfade suave, afinador, escalas, metrónomo y círculo de quintas.
 - **Bandas, Eventos y Chats:** Gestión de equipos, listas de eventos compartidas y chats grupales/directos sincronizados en la nube.
 - **Actualizaciones desde la app:** Actualización directa desde la nube para interfaz y versión Android.
+
+---
+
+## Reportar bugs y enviar comentarios
+
+¿Encontraste un error, algo no funcionó como esperabas o tenés una sugerencia para mejorar la app? Podés enviarlo directamente desde GitHub Issues (con formulario guiado):
+
+- **Reportar un error o enviar sugerencias:** [Abrir un nuevo reporte en GitHub Issues](https://github.com/livestage-labs/live-stage/issues/new/choose)
+- **Ver reportes y mejoras en curso:** [Lista de Issues](https://github.com/livestage-labs/live-stage/issues)
 
 ---
 

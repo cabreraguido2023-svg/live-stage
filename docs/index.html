@@ -568,7 +568,7 @@
       <div>
         <div class="version-pill">
           <span class="version-dot"></span>
-          <span id="heroVerText">Live Stage v2.10.3 · Android</span>
+          <span id="heroVerText">Live Stage v2.10.3 · Experimental (En desarrollo)</span>
         </div>
         <h1>Tu escenario completo, <em>en el bolsillo.</em></h1>
         <p class="hero-sub">
@@ -784,17 +784,35 @@
     </div>
   </section>
 
+  <!-- EXPERIMENTAL NOTICE & FEEDBACK -->
+  <section style="padding-top: 12px; padding-bottom: 42px;">
+    <div class="container">
+      <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.30); border-radius: var(--radius-lg); padding: 26px 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px;">
+        <div style="max-width: 680px;">
+          <span style="display:inline-block; font-family:'Space Mono', monospace; font-size:11.5px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#fbbf24; margin-bottom:6px;">Proyecto experimental · En desarrollo</span>
+          <h3 style="font-size: 20px; margin-bottom: 6px;">¿Encontraste un error o tenés alguna sugerencia?</h3>
+          <p style="font-size: 14px; color: var(--muted);">Live Stage es un proyecto experimental en desarrollo activo y puede contener errores o cambios entre versiones. Tus reportes y comentarios ayudan muchísimo a mejorar la app.</p>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <a class="btn btn-secondary btn-sm" href="https://github.com/livestage-labs/live-stage/issues/new/choose" target="_blank" rel="noopener">
+            Reportar bug o comentar
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- FOOTER -->
   <footer>
     <div class="container footer-inner">
       <div style="display:flex; align-items:center; gap:10px;">
         <img src="assets/icon.svg" alt="" width="24" height="24" style="border-radius:6px;" />
-        <span><strong style="color:var(--fg);">Live Stage</strong> · Live Stage Labs</span>
+        <span><strong style="color:var(--fg);">Live Stage</strong> · Live Stage Labs · Proyecto experimental en desarrollo</span>
       </div>
       <div class="footer-links">
         <a href="https://github.com/livestage-labs/live-stage" target="_blank" rel="noopener">GitHub</a>
         <a href="https://github.com/livestage-labs/live-stage/releases" target="_blank" rel="noopener">Versiones</a>
-        <a href="https://github.com/livestage-labs/live-stage/issues" target="_blank" rel="noopener">Soporte</a>
+        <a href="https://github.com/livestage-labs/live-stage/issues/new/choose" target="_blank" rel="noopener">Reportar bug / Feedback</a>
       </div>
     </div>
   </footer>
@@ -913,7 +931,7 @@
             }
           }
           const heroVer = document.getElementById("heroVerText");
-          if (heroVer) heroVer.textContent = `Live Stage v${verName} · Android`;
+          if (heroVer) heroVer.textContent = `Live Stage v${verName} · Experimental (En desarrollo)`;
           const specVer = document.getElementById("specVersion");
           if (specVer) specVer.textContent = `v${verName}`;
           const specPack = document.getElementById("specPack");
