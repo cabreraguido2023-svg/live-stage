@@ -13,8 +13,8 @@ window.LiveStageCloud = (() => {
     appId: "1:715680114318:web:99ea9e943a7322f2c34bdf",
     measurementId: "G-QND08Z4Q9J",
   };
-  const ADMIN_EMAIL_HINTS = ["cabreraguido"];
-  const DEFAULT_OTA_REPO = "cabreraguido2023-svg/live-stage";
+  const ADMIN_EMAIL_HINTS = [];
+  const DEFAULT_OTA_REPO = "livestage-labs/live-stage";
 
   const LS = {
     FB_CFG: "ls_firebase_config_v1",

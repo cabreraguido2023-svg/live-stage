@@ -1930,13 +1930,29 @@ window.SongbookEngine = (() => {
   ];
 
   function findCofIndexByRoot(rootPc, isMinor = false) {
-    const pc = ((rootPc % 12) + 12) % 12;
+    if (typeof rootPc === "string") {
+      const m = rootPc.trim().match(/^([A-Ga-g][#b]?)(m)?/);
+      if (m) {
+        if (m[2]) isMinor = true;
+        const parsed = noteToPc(m[1]);
+        rootPc = parsed >= 0 ? parsed : 0;
+      } else {
+        rootPc = 0;
+      }
+    }
+    const n = Number(rootPc);
+    const pc = Number.isFinite(n) ? (((n % 12) + 12) % 12) : 0;
     const hit = CIRCLE_OF_FIFTHS.find((c) => (isMinor ? c.minPc : c.majPc) === pc);
     return hit ? hit.idx : 0;
   }
 
   function getKeyDegrees(cofIdx, isMinor = false) {
-    const item = CIRCLE_OF_FIFTHS[((cofIdx % 12) + 12) % 12];
+    let idx = Number(cofIdx);
+    if (typeof cofIdx === "string" || !Number.isFinite(idx)) {
+      if (typeof cofIdx === "string" && /^[A-Ga-g][#b]?m\b/.test(cofIdx.trim())) isMinor = true;
+      idx = findCofIndexByRoot(cofIdx, isMinor);
+    }
+    const item = CIRCLE_OF_FIFTHS[((idx % 12) + 12) % 12] || CIRCLE_OF_FIFTHS[0];
     const rootPc = isMinor ? item.minPc : item.majPc;
     const useFlats = item.useFlats;
     const n = (iv) => pcToNote(rootPc + iv, useFlats);

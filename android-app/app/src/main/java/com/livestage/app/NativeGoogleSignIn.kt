@@ -25,7 +25,6 @@ class NativeGoogleSignIn(
     companion object {
         const val REQUEST_CODE = 205
         const val WEB_CLIENT_ID = "715680114318-lrds75m04nknqvcr0gg0cfqipsc4lcdt.apps.googleusercontent.com"
-        const val DEBUG_SHA1 = "71:39:7B:F1:B3:CD:62:96:FF:E7:D5:48:BD:BB:34:A0:F5:DD:5F:22"
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -107,7 +106,7 @@ class NativeGoogleSignIn(
         } catch (e: ApiException) {
             val msg = when (e.statusCode) {
                 12501 -> "Inicio de sesión cancelado"
-                10 -> "Error 10 (SHA-1): Agregá la huella SHA-1 ($DEBUG_SHA1) en Firebase Console → Configuración → App Android com.livestage.app."
+                10 -> "Error 10 (SHA-1): Verificá la huella SHA-1 del certificado en Firebase Console → Configuración → App Android com.livestage.app."
                 12500 -> "Error 12500: Falta configurar el correo de soporte en Firebase Console → Configuración del proyecto."
                 7 -> "Sin conexión a internet para verificar tu cuenta de Google."
                 12502 -> "Ya hay un inicio de sesión en curso. Probá de nuevo en un segundo."

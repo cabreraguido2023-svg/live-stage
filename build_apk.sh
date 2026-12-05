@@ -2,7 +2,7 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-STUDIO_ROOT="${STUDIO_ROOT:-/home/guidocb__/Proyectos/gp200-linux-editor}"
+STUDIO_ROOT="${STUDIO_ROOT:-${DIR}/../gp200-linux-editor}"
 STUDIO_WEB="${STUDIO_WEB:-${STUDIO_ROOT}/web}"
 STUDIO_CAT="${STUDIO_ROOT}/android-app/app/src/main/assets/www/catalog.js"
 export JAVA_HOME="${JAVA_HOME:-$HOME/Android/jdk17}"

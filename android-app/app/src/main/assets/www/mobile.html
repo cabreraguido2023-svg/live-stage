@@ -14107,9 +14107,9 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     if (localStorage.getItem(LS_ONBOARD_DONE) === "1") return;
     // Pre-populate cleanly without leaking any hardcoded personal name
     const u = CL?.getUser?.() || {};
-    const isRealName = u.displayName && u.displayName !== "Músico" && u.displayName !== "Guido" && u.displayName !== "Guido Cabrera";
+    const isRealName = u.displayName && u.displayName !== "Músico";
     $("obName").value = isRealName ? u.displayName : "";
-    $("obUser").value = (u.username && u.username !== "musico" && u.username !== "guido_stage" && u.username !== "guido") ? u.username : "";
+    $("obUser").value = (u.username && u.username !== "musico") ? u.username : "";
     OB.step = 1;
     OB.photoData = u.photoData || "";
     OB.avatarId = u.avatarId || "";

@@ -4742,7 +4742,7 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
 
   <div class="os-toast hidden" id="osToast"></div>
 
-  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="fda0e6c62a22";</script>
+  <script>window.__LIVE_STAGE_STANDALONE__=true;window.__BUNDLED_UI_HASH__="152fddc101f7";</script>
   <script src="songbook.js" onerror="void 0"></script>
   <script>if(!window.SongbookEngine)document.write('<scr'+'ipt src="songbook-engine.js"></scr'+'ipt>');</script>
   <script src="cloud-sync.js" onerror="void 0"></script>
@@ -14108,9 +14108,9 @@ body.light-mode .os-sheet { background: #ffffff; border-color: rgba(15, 23, 42, 
     if (localStorage.getItem(LS_ONBOARD_DONE) === "1") return;
     // Pre-populate cleanly without leaking any hardcoded personal name
     const u = CL?.getUser?.() || {};
-    const isRealName = u.displayName && u.displayName !== "Músico" && u.displayName !== "Guido" && u.displayName !== "Guido Cabrera";
+    const isRealName = u.displayName && u.displayName !== "Músico";
     $("obName").value = isRealName ? u.displayName : "";
-    $("obUser").value = (u.username && u.username !== "musico" && u.username !== "guido_stage" && u.username !== "guido") ? u.username : "";
+    $("obUser").value = (u.username && u.username !== "musico") ? u.username : "";
     OB.step = 1;
     OB.photoData = u.photoData || "";
     OB.avatarId = u.avatarId || "";
