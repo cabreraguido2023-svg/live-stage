@@ -954,7 +954,7 @@
     showPopMenu(e.currentTarget, [
       { ico: ico("plus"), label: "Añadir canción", onClick: () => openSongEditor(null) },
       { ico: ico("globe"), label: "Buscar en Internet", onClick: () => openWebImporter(($("osSongSearch").value || "").trim()) },
-      { ico: ico("download"), label: "Importar archivo (.cho/.txt)", onClick: () => $("osFileInput").click() },
+      { ico: ico("download"), label: "Importar archivos en lote (.cho/.pro/.txt/.json)", onClick: () => $("osFileInput").click() },
     ]);
   });
 
@@ -1161,10 +1161,42 @@
     `;
     chips.querySelectorAll("[data-wsc]").forEach((b) => b.onclick = () => openWebSearchSettingsModal(b.dataset.wsc));
 
+    const quickArtists = $("wsQuickArtists");
+    if (quickArtists) {
+      const artists = [
+        "En Espíritu y En Verdad",
+        "Miel San Marcos",
+        "Hillsong en Español",
+        "Un Corazón",
+        "Marco Barrientos",
+        "Christine D'Clario",
+        "Rojo",
+        "Marcos Witt",
+        "Elevation Español",
+        "Barak",
+        "Generación 12",
+        "Danilo Montero",
+        "Jesús Adrián Romero",
+        "Montesanto",
+        "Averly Morillo",
+        "Maverick City",
+      ];
+      quickArtists.innerHTML = artists
+        .map((a) => `<button type="button" class="os-tool-chip" data-wsa="${esc(a)}">${ico("music")} <span>${esc(a)}</span></button>`)
+        .join("");
+      quickArtists.querySelectorAll("[data-wsa]").forEach((b) => b.onclick = () => {
+        haptic();
+        $("wsQueryInput").value = b.dataset.wsa;
+        launchSmartWebSearch(b.dataset.wsa);
+      });
+    }
+
     const quick = $("wsQuickSites");
     const popular = [
       { id: "lacuerda.net", name: "LaCuerda" },
       { id: "cifraclub.com", name: "CifraClub" },
+      { id: "worshiptogether.com", name: "WorshipTogether" },
+      { id: "praisecharts.com", name: "PraiseCharts" },
       { id: "acordesweb.com", name: "AcordesWeb" },
       { id: "ultimate-guitar.com", name: "Ultimate Guitar" },
       { id: "cifras.com.br", name: "Cifras.com.br" },
@@ -9185,26 +9217,97 @@
   }
 
   $("osFileInput").addEventListener("change", async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const txt = await file.text();
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    let totalAdded = 0;
+    let totalSkipped = 0;
+    let totalErrors = 0;
+    const incomingBatch = [];
+    const now = Date.now();
     try {
-      if (file.name.endsWith(".json")) {
-        const d = JSON.parse(txt);
-        const added = mergeSongs(Array.isArray(d.songs) ? d.songs : (Array.isArray(d) ? d : []));
-        toast(`✓ Importadas ${added} canciones desde JSON`);
-      } else {
-        const meta = SE.extractChordProMeta(txt);
-        const song = {
-          id: "my_" + Date.now(), title: meta.title || file.name.replace(/\.[^.]+$/, ""),
-          artist: meta.artist || "", key: meta.key || SE.detectKeyFromText(txt) || "G",
-          bpm: Number(meta.bpm) || 80, capo: 0, setlist: "Importadas", body: txt, updatedAt: Date.now(),
-        };
-        S.songs.unshift(song); persistSongs();
-        toast(`✓ Importada: ${song.title}`);
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        try {
+          const txt = await file.text();
+          if (file.name.toLowerCase().endsWith(".json")) {
+            const d = JSON.parse(txt);
+            const arr = Array.isArray(d.songs) ? d.songs : (Array.isArray(d) ? d : []);
+            for (const s of arr) {
+              if (!s || !s.title) continue;
+              const cleaned = SE ? SE.cleanAndAlignChords(String(s.body || "")) : String(s.body || "").trim();
+              incomingBatch.push({
+                id: s.id || `my_${now}_${i}_${incomingBatch.length}`,
+                title: String(s.title).trim(),
+                artist: String(s.artist || "").trim(),
+                key: String(s.key || (SE ? SE.detectKeyFromText(cleaned) : "") || "G").trim(),
+                bpm: Number(s.bpm) || 80,
+                capo: Number(s.capo) || 0,
+                setlist: String(s.setlist || "Importadas").trim(),
+                notes: String(s.notes || ""),
+                fav: !!s.fav,
+                body: cleaned,
+                updatedAt: s.updatedAt || now,
+              });
+            }
+          } else {
+            const meta = (SE && typeof SE.extractChordProMeta === "function") ? (SE.extractChordProMeta(txt) || {}) : {};
+            // Parse standard ChordPro directives {title:...}, {t:...}, {artist:...}, {subtitle:...}, {key:...}, {capo:...}, {tempo:...}
+            const cpVal = (re) => { const m = txt.match(re); return m ? m[1].trim() : ""; };
+            const cpTitle = meta.title || cpVal(/\{\s*(?:title|t)\s*:\s*([^}]+)\}/i);
+            const cpArtist = meta.artist || cpVal(/\{\s*(?:artist|subtitle|st|a)\s*:\s*([^}]+)\}/i);
+            const cpKey = meta.key || cpVal(/\{\s*(?:key|k)\s*:\s*([^}]+)\}/i);
+            const cpCapo = meta.capo || cpVal(/\{\s*(?:capo)\s*:\s*(\d{1,2})\s*\}/i);
+            const cpBpm = meta.bpm || cpVal(/\{\s*(?:tempo|bpm)\s*:\s*(\d{2,3})\s*\}/i);
+            const mCapo = txt.match(/(?:capo(?:traste)?|cejilla)\s*:?\s*(\d{1,2})/i);
+            const bodyNoDirectives = txt.replace(/^\s*\{\s*(?:title|t|artist|subtitle|st|a|key|k|capo|tempo|bpm|time|meta|comment|c)\s*:[^}]*\}\s*$/gim, "");
+            const cleanBody = SE ? SE.cleanAndAlignChords(bodyNoDirectives) : bodyNoDirectives.trim();
+            const baseName = file.name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim();
+            let title = (cpTitle || baseName || "Canción importada").trim();
+            let artist = cpArtist.trim();
+            if (!artist && title.includes(" - ")) {
+              const pts = title.split(" - ");
+              artist = pts[0].trim();
+              title = pts.slice(1).join(" - ").trim() || title;
+            }
+            incomingBatch.push({
+              id: `my_${now}_${i}`,
+              title,
+              artist,
+              key: cpKey || (SE ? SE.detectKeyFromText(cleanBody) : "") || "G",
+              bpm: Number(cpBpm) || 80,
+              capo: Number(cpCapo) || (mCapo ? Math.min(11, parseInt(mCapo[1], 10) || 0) : 0),
+              setlist: "Importadas",
+              notes: "",
+              fav: false,
+              body: cleanBody,
+              updatedAt: now,
+            });
+          }
+        } catch (_) {
+          totalErrors++;
+        }
+      }
+      if (incomingBatch.length) {
+        totalAdded = mergeSongs(incomingBatch);
+        totalSkipped = Math.max(0, incomingBatch.length - totalAdded);
+        await flushSongsNow();
       }
       renderSongsList();
-    } catch (err) { toast("Error leyendo archivo: " + err.message, true); }
+      renderHome();
+      if (totalAdded > 0) {
+        const extra = [
+          totalSkipped ? `${totalSkipped} ya existían` : "",
+          totalErrors ? `${totalErrors} con error` : "",
+        ].filter(Boolean).join(" · ");
+        toast(`✓ Importadas ${totalAdded} ${totalAdded === 1 ? "canción" : "canciones"}${extra ? ` (${extra})` : ""}`);
+      } else if (totalSkipped > 0) {
+        toast(`Todas las canciones (${totalSkipped}) ya estaban en tu biblioteca`);
+      } else {
+        toast("No se pudieron importar canciones del archivo seleccionado", true);
+      }
+    } catch (err) {
+      toast("Error leyendo archivos: " + err.message, true);
+    }
     e.target.value = "";
   });
 
