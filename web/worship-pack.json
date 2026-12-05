@@ -1,7 +1,7 @@
 {
   "version": 3,
   "fullLyricsOnly": true,
-  "count": 250,
+  "count": 274,
   "songs": [
     {
       "id": "wp_full_1000_pedazos",
@@ -18,34 +18,6 @@
       "updatedAt": 1795720595440
     },
     {
-      "id": "wp_full_a_dios_sea_la_gloria",
-      "title": "A Dios Sea La Gloria",
-      "artist": "Gladys Muñoz",
-      "key": "G",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "[Intro]\nG Em E7 Am C D Bm B7 Em G D G\n\n[Verse]\n  G               Em\n¿Cómo podré agradecer,\n       Am C                   D7\nTanto amor que me has dado a mí?\n G               Em\nCosas tan maravillosas\n        Am C            D7\nQue no logro yo comprender.\n\n     G                   Em\nLas voces de millones de ángeles\n       Am C              D7\nNo podrían expresar mi gratitud\n             G                     Em\nTodo lo que soy y lo que yo espero ser\n       Am  C      D7\nSe lo debo todo a Él.\n\n[Chorus]\n   G           Em E7\nA Dios sea la gloria\n   Am          C D\nA Dios sea la gloria\n   Bm          B7 Em\nA Dios sea la gloria\n           G     D7        G   D7\nPor lo que Él ha hecho en mí.\n\n        G                Em E7\nCon su sangre Él me ha lavado\n    Am                 C D\nSu poder me ha transformado\n   Bm          B7 Em\nA Dios sea la gloria\n           G     D7        G\nPor lo que Él ha hecho en mí.\n\n[Instrumental]\nG Em E7 Am C D Bm B7 Em G D G\n\n[Verse]\n       G                 Em\nYo quisiera consagrar mi vida a Él\n  Am            C         D7\nY ser agradecida con mi Señor\n     G                Em\nY si algo de gloria recibo en mí\n    Am C                  D7\nQue toda sea la gloria a Dios.\n\n[Chorus]\n   G           Em E7\nA Dios sea la gloria\n   Am          C D\nA Dios sea la gloria\n   Bm          B7 Em\nA Dios sea la gloria\n           G     D7        G   D7\nPor lo que Él ha hecho en mí.\n\n        G                Em E7\nCon su sangre Él me ha lavado\n    Am                 C D\nSu poder me ha transformado\n   Bm          B7 Em\nA Dios sea la gloria\n           G     D7        G\nPor lo que Él ha hecho en mí.\n\n        G         Em E7\nPorque suyo es el reino\n     Am         G Em      G Em\nEl poder y la gloria por siempre,\n     G Em D7   G   D   G\nPor siempre, AMÉN.",
-      "fav": false,
-      "updatedAt": 1795720595594
-    },
-    {
-      "id": "wp_full_a_te_sea_la_gloria",
-      "title": "A te sea La Gloria",
-      "artist": "Adoración",
-      "key": "B",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "Intro: BM7  B/E E  BM7  B/E E\n\nB                   F#  E    B\n   No existen mas motivos Señor\n               F#  E   G#m\nVenimos hoy rendidos a Ti.\n           D#m                  F#\nLa unica razon de nuestra\n           C#7\nadoracion hoy eres tu\n   C#m    D#m7    E    F#   G#m\nElevamos olor fragante para ti,\n      F#\n para ti.\n\nCORO:\n        B        F#/D# B/G#  C#m\nSolo a ti sea la glo - ria  Señor\n       E          F#    B\nLa alabanza y la adoracion\n       C#m                    Em\nToda rodilla se doble ante el\n         F#\nunico Rey y Dios.\n        B        F#/D# B/G#  C#m\nSolo a ti sea la glo - ria Señor\n       E          F#    B\nLa alabanza y la adoracion\n          C#m                Em\nQue toda lengua confiese que Tu\n         F#\neres el Señor.\n\nFinal: B  E  G#m F#  E  E  E  E  B\n\n{x_sccrd_tr}",
-      "fav": false,
-      "updatedAt": 1795720595685
-    },
-    {
       "id": "wp_full_abre_mis_ojos",
       "title": "Abre mis ojos",
       "artist": "Danilo Montero",
@@ -58,6 +30,34 @@
       "body": "[Primera Parte]\n\nD\nAbre mis ojos oh Cristo\nA\nAbre mis ojos Te pido\n              G\nYo quiero verte\n              D\nYo quiero verte\n\n[Estribillo]\n\n           A           Bm\nY contemplar Tu Majestad\nG                        A4\nY el resplandor de Tu Gloria\n    A            Bm\nDerrama Tu amor y poder\n           G\nCuando cantamos\n         A4  A\nSanto, Santo\n\n[Puente]\n\nD\nSanto, Santo, Santo\nA\nSanto, Santo, Santo\nG\nSanto, Santo, Santo\n           D\nYo quiero verte",
       "fav": false,
       "updatedAt": 1795720595642
+    },
+    {
+      "id": "wp_pd_020_adioselpadrecelest",
+      "title": "A Dios el Padre Celestial (Doxología)",
+      "artist": "Himno Clásico · Thomas Ken (1674)",
+      "key": "G",
+      "bpm": 80,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG        D        Em       Bm\nA Dios, el Padre celestial,\nC        G        D        G\nAl Hijo, nuestro Redentor,\nG        Em       Bm       Em\nAl eternal Consolador,\nC        G        D        G\nUnidos todos alabad.\nC        G\nAmén.",
+      "fav": false,
+      "updatedAt": 1796459559644
+    },
+    {
+      "id": "wp_full_a_dios_sea_la_gloria",
+      "title": "A Dios Sea La Gloria",
+      "artist": "Gladys Muñoz",
+      "key": "G",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "[Intro]\nG Em E7 Am C D Bm B7 Em G D G\n\n[Verse]\n  G               Em\n¿Cómo podré agradecer,\n       Am C                   D7\nTanto amor que me has dado a mí?\n G               Em\nCosas tan maravillosas\n        Am C            D7\nQue no logro yo comprender.\n\n     G                   Em\nLas voces de millones de ángeles\n       Am C              D7\nNo podrían expresar mi gratitud\n             G                     Em\nTodo lo que soy y lo que yo espero ser\n       Am  C      D7\nSe lo debo todo a Él.\n\n[Chorus]\n   G           Em E7\nA Dios sea la gloria\n   Am          C D\nA Dios sea la gloria\n   Bm          B7 Em\nA Dios sea la gloria\n           G     D7        G   D7\nPor lo que Él ha hecho en mí.\n\n        G                Em E7\nCon su sangre Él me ha lavado\n    Am                 C D\nSu poder me ha transformado\n   Bm          B7 Em\nA Dios sea la gloria\n           G     D7        G\nPor lo que Él ha hecho en mí.\n\n[Instrumental]\nG Em E7 Am C D Bm B7 Em G D G\n\n[Verse]\n       G                 Em\nYo quisiera consagrar mi vida a Él\n  Am            C         D7\nY ser agradecida con mi Señor\n     G                Em\nY si algo de gloria recibo en mí\n    Am C                  D7\nQue toda sea la gloria a Dios.\n\n[Chorus]\n   G           Em E7\nA Dios sea la gloria\n   Am          C D\nA Dios sea la gloria\n   Bm          B7 Em\nA Dios sea la gloria\n           G     D7        G   D7\nPor lo que Él ha hecho en mí.\n\n        G                Em E7\nCon su sangre Él me ha lavado\n    Am                 C D\nSu poder me ha transformado\n   Bm          B7 Em\nA Dios sea la gloria\n           G     D7        G\nPor lo que Él ha hecho en mí.\n\n        G         Em E7\nPorque suyo es el reino\n     Am         G Em      G Em\nEl poder y la gloria por siempre,\n     G Em D7   G   D   G\nPor siempre, AMÉN.",
+      "fav": false,
+      "updatedAt": 1795720595594
     },
     {
       "id": "wp_full_agnus_dei",
@@ -88,6 +88,48 @@
       "updatedAt": 1795720595628
     },
     {
+      "id": "wp_pd_009_ajesucristovensint",
+      "title": "A Jesucristo Ven Sin Tardar",
+      "artist": "Himno Clásico · George F. Root (1871)",
+      "key": "G",
+      "bpm": 92,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG                 C        G\nA Jesucristo ven sin tardar,\nG                 D\nQue entre nosotros hoy Él está,\nG                 C        G\nY te convida con dulce afán,\nG        D        G\nTierno diciendo: «Ven».\n\n[Coro]\nG        C        G        Em\n¡Oh, cuán grata es nuestra reunión,\nG                 D\nCuando allá, Señor, en tu mansión\nG                 C        G\nContigo estemos en comunión,\nG        D        G\nGozando eterno bien!\n\n[Estrofa 2]\nG                 C        G\nPiensa que Él solo puede colmar\nG                 D\nTu triste pecho de gozo y paz;\nG                 C        G\nY porque anhela tu bienestar,\nG        D        G\nVuelve a decirte: «Ven».\n\n[Estrofa 3]\nG                 C        G\nSu voz escucha sin vacilar,\nG                 D\nY grato acepta lo que hoy te da;\nG                 C        G\nTal vez mañana no habrá lugar,\nG        D        G\nNo te detengas, ven.",
+      "fav": false,
+      "updatedAt": 1796459559644
+    },
+    {
+      "id": "wp_full_alaba",
+      "title": "Alaba",
+      "artist": "Elevation Worship",
+      "key": "A",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "[Intro]\nA\nQue toda la, creacion...\n\n[Verse 1]\n     A\nTe alabo en el valle\n     D/A        A\nTe alabo en el monte\n     E          D\nTe alabo en el día\n                A\nTe alabo en la noche\n\n[Verse 2]\n     A\nTe alabo en el medio\n   D        A\nEstando rodeado\n     E             D\nPorque cuando alabo\n               A\nTú estás a mi lado\n\n[Pre-Chorus]\n      E\nMientras tenga aliento\n D\nMi alma canta y\n\n[Chorus]\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón\n\n[Verse 3]\n     A\nTe alabo al sentirlo\n   D          A\nY aún cuando no\n     E        D\nTe alabo y sé\n                  A\nQue estás en control\n\n[Verse 4]\n    A\nEs más que un sonido\n   D      A\nEs adoración, oh-oh\n    E            D\nY cuando alabamos\n           A\nCaerá Jericó\n\n[Pre-chorus]\n      E\nMientras tenga aliento\n D       E\nMi alma canta y\n\n[Chorus]\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón, mi alma\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón\n\n[Bridge]\nF#m\nNo me detengo\n    D\nMi Dios vivo está\n  A                E\n¿Cómo me voy a callar? Mi alma\n\n[Chorus]\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón\n\n[Iterlude]\nF#m D A E F#m D A\n\n[Bridge 2]\n  A\nAlabo al que reina\n  Bm        D\nAlabo al Señór\n  F#m                 E         A\nAlabo a aquel que la tumba venció\n           A\nAlabo al que es bueno\n  Bm              D\nAlabo al que es Fiel\n  A                           E\nAlabo porque no hay otro como Él\n\n[Bridge 2]\n  A\nAlabo al que reina\n  Bm        D\nAlabo al Señór\n  F#m                 D\nAlabo a aquel que la tumba venció\n  A\nAlabo al que es bueno\n  Bm              D\nAlabo al que es Fiel\n  E\nAlabo porque no hay otro como Él\n\n[Chorus]\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón, mi alma\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón, mi alma\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón\n\n[Bridge]\n F#m\nNo me detengo\n    D\nMi Dios vivo está\n A                E\nCómo me voy a callar\nF#m\nNo me detengo\n    D\nMi Dios vivo está\n A                E\nCómo me voy a callar\nF#m\nNo me detengo\n    D\nMi Dios vivo está\n A                E\nCómo me voy a callar, mi alma\n\n[Chorus]\nF#m  D         A\nA - La - ba a Dios\n        E     F#m D A E F#m D A E\nMi corazón …\n\n A\nQue toda la…\n\n{x_sccrd_tr}",
+      "fav": false,
+      "updatedAt": 1795720595621
+    },
+    {
+      "id": "wp_full_alaba_a_dios",
+      "title": "Alaba A Dios",
+      "artist": "Danny Berrios",
+      "key": "G",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "G         D            G\nDios no rechaza la oración,\n                 C  F C\nOración es alimento.\n Am                     D\nNunca vi a un justo sin respuesta,\n                  G\nO quedar en sufrimiento.\n G\nBasta solamente esperar,\n                   C\nLo que Dios irá hacer.\n Am                      D\nCuando Él levanta sus manos,\n               G\nEs hora de vencer.\n\n           CORO\n\n G\n¡Oh alaba!, simplemente alaba\n                     C\nSí estás llorando alaba,\n\nEn la prueba alaba,\n D\nEstás sufriendo alaba,\n\nNo importa alaba,\n              G\nTu alabanza Él escuchará.\n\nG\nDios va al frente abriendo caminos\nEm\nQuebrando cadenas, sacando espinas\nC\nManda a sus ángeles contigo a luchar\nD\nÉl abre puertas nadie puede cerrar\nG\nÉl trabaja para los que confían\nEm\nCamina contigo de noche y de día\n\nC\nLevanta tus manos tu victoria llegó\nD                           G\nComienza a cantar y alaba a Dios\nEm            C\nAlaba a Dios, alaba a Dios,\nD\nAlaba a Dios.",
+      "fav": false,
+      "updatedAt": 1795720595630
+    },
+    {
       "id": "wp_full_al_cristo_vivo_sirvo",
       "title": "Al Cristo Vivo Sirvo",
       "artist": "Himno Clásico · Alfred H. Ackley",
@@ -114,6 +156,34 @@
       "body": "E            G#m            C#m\nAl estar en la presencia de Tu divinidad\n            A           F#m          B\ny al contemplar la hermosura de Tu santidad\n     E           G#          C#m\nmi espíritu se alegra en Tu majestad\n     A        F#m      B\nte adoro a Tí,   te adoro a Tí\n\n        E         G#m         C#m\nCuando veo la grandeza de tu dulce amor\n       A         F#m          B\ny compruebo la pureza de Tu corazón\n     E           G#          C#m\nmi espíritu se alegra en Tu majestad\n     A        F#m      B\nte adoro a Tí,   te adoro a Tí\n\n        E          G#m              C#m\nY al estar aquí, delante de Tí te adoraré\n         A           F#m           B\npostrado ante Tí, mi corazón te adora oh Dios\n           E             G#m\ny siempre quiero estar para adorar\n   A            Am\ny contemplar Tu santidad\n   E            B        A       E\nte adoro a Tí Señor, te adoro a Tí",
       "fav": false,
       "updatedAt": 1795720595641
+    },
+    {
+      "id": "wp_full_algo_esta_cayendo_aqu",
+      "title": "Algo esta cayendo aquí",
+      "artist": "Jose Luis Reyes",
+      "key": "G",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "G                    Am  D\n algo está cayendo aquí\n                     G  Em\nes tan fuerte sobre mí\n                 Am  D\nmis manos levantaré\n                 G  D\ny su gloria tocaré\n\ncoro:\n       G\nesta cayendo\n                 D\nsu gloria sobre mí\n          Am\nsanando heridas\n                C\nlevantando al caído\n                  D\nsu gloria está aquí\n                  G\nsu gloria está aquí",
+      "fav": false,
+      "updatedAt": 1795720595545
+    },
+    {
+      "id": "wp_pd_013_almundopaznaciojes",
+      "title": "Al Mundo Paz, Nació Jesús",
+      "artist": "Himno Clásico · Isaac Watts (1719)",
+      "key": "D",
+      "bpm": 98,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nD        G        A        D\n¡Al mundo paz, nació Jesús!\nG        A        D\nNació ya nuestro Rey;\nD\nEl corazón ya tiene luz,\nD\nY paz su santa grey,\nA\nY paz su santa grey,\nD        G        A        D\nY paz, y paz su santa grey.\n\n[Estrofa 2]\nD        G        A        D\n¡Al mundo paz, el Salvador\nG        A        D\nEn tierra reinará!\nD\nYa es feliz el pecador,\nD\nJesús perdón le da,\nA\nJesús perdón le da,\nD        G        A        D\nJesús, Jesús perdón le da.\n\n[Estrofa 3]\nD        G        A        D\nAl mundo Él gobernará\nG        A        D\nCon gracia y con poder;\nD\nA las naciones mostrará\nD\nSu amor y su poder,\nA\nSu amor y su poder,\nD        G        A        D\nSu amor, su amor y su poder.",
+      "fav": false,
+      "updatedAt": 1796459559644
     },
     {
       "id": "wp_full_al_que_es_digno",
@@ -156,48 +226,6 @@
       "body": "Al Que Me Ciñe De Poder- Jesús Adrián\nRomero\nTono: C\n\nC\nAl que me ciñe de poder,\n                      Am\nAl que le di victoria es,\n                F G\nSólo a él alabaré,\n                C C7\nSólo a él exaltare\n\n   F     G          C C7\nDe ti será mi alabanza,\n   F       G    C C7\nEn la congregación,\n F    G     Em Am\nCantaré y alabaré,\n F    G    C\nTu nombre señor\n\n{x_sccrd_tr}",
       "fav": false,
       "updatedAt": 1795720595554
-    },
-    {
-      "id": "wp_full_alaba",
-      "title": "Alaba",
-      "artist": "Elevation Worship",
-      "key": "A",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "[Intro]\nA\nQue toda la, creacion...\n\n[Verse 1]\n     A\nTe alabo en el valle\n     D/A        A\nTe alabo en el monte\n     E          D\nTe alabo en el día\n                A\nTe alabo en la noche\n\n[Verse 2]\n     A\nTe alabo en el medio\n   D        A\nEstando rodeado\n     E             D\nPorque cuando alabo\n               A\nTú estás a mi lado\n\n[Pre-Chorus]\n      E\nMientras tenga aliento\n D\nMi alma canta y\n\n[Chorus]\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón\n\n[Verse 3]\n     A\nTe alabo al sentirlo\n   D          A\nY aún cuando no\n     E        D\nTe alabo y sé\n                  A\nQue estás en control\n\n[Verse 4]\n    A\nEs más que un sonido\n   D      A\nEs adoración, oh-oh\n    E            D\nY cuando alabamos\n           A\nCaerá Jericó\n\n[Pre-chorus]\n      E\nMientras tenga aliento\n D       E\nMi alma canta y\n\n[Chorus]\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón, mi alma\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón\n\n[Bridge]\nF#m\nNo me detengo\n    D\nMi Dios vivo está\n  A                E\n¿Cómo me voy a callar? Mi alma\n\n[Chorus]\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón\n\n[Iterlude]\nF#m D A E F#m D A\n\n[Bridge 2]\n  A\nAlabo al que reina\n  Bm        D\nAlabo al Señór\n  F#m                 E         A\nAlabo a aquel que la tumba venció\n           A\nAlabo al que es bueno\n  Bm              D\nAlabo al que es Fiel\n  A                           E\nAlabo porque no hay otro como Él\n\n[Bridge 2]\n  A\nAlabo al que reina\n  Bm        D\nAlabo al Señór\n  F#m                 D\nAlabo a aquel que la tumba venció\n  A\nAlabo al que es bueno\n  Bm              D\nAlabo al que es Fiel\n  E\nAlabo porque no hay otro como Él\n\n[Chorus]\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón, mi alma\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón, mi alma\nF#m  D         A\nA - La - ba a Dios\n        E\nMi corazón\n\n[Bridge]\n F#m\nNo me detengo\n    D\nMi Dios vivo está\n A                E\nCómo me voy a callar\nF#m\nNo me detengo\n    D\nMi Dios vivo está\n A                E\nCómo me voy a callar\nF#m\nNo me detengo\n    D\nMi Dios vivo está\n A                E\nCómo me voy a callar, mi alma\n\n[Chorus]\nF#m  D         A\nA - La - ba a Dios\n        E     F#m D A E F#m D A E\nMi corazón …\n\n A\nQue toda la…\n\n{x_sccrd_tr}",
-      "fav": false,
-      "updatedAt": 1795720595621
-    },
-    {
-      "id": "wp_full_alaba_a_dios",
-      "title": "Alaba A Dios",
-      "artist": "Danny Berrios",
-      "key": "G",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "G         D            G\nDios no rechaza la oración,\n                 C  F C\nOración es alimento.\n Am                     D\nNunca vi a un justo sin respuesta,\n                  G\nO quedar en sufrimiento.\n G\nBasta solamente esperar,\n                   C\nLo que Dios irá hacer.\n Am                      D\nCuando Él levanta sus manos,\n               G\nEs hora de vencer.\n\n           CORO\n\n G\n¡Oh alaba!, simplemente alaba\n                     C\nSí estás llorando alaba,\n\nEn la prueba alaba,\n D\nEstás sufriendo alaba,\n\nNo importa alaba,\n              G\nTu alabanza Él escuchará.\n\nG\nDios va al frente abriendo caminos\nEm\nQuebrando cadenas, sacando espinas\nC\nManda a sus ángeles contigo a luchar\nD\nÉl abre puertas nadie puede cerrar\nG\nÉl trabaja para los que confían\nEm\nCamina contigo de noche y de día\n\nC\nLevanta tus manos tu victoria llegó\nD                           G\nComienza a cantar y alaba a Dios\nEm            C\nAlaba a Dios, alaba a Dios,\nD\nAlaba a Dios.",
-      "fav": false,
-      "updatedAt": 1795720595630
-    },
-    {
-      "id": "wp_full_algo_esta_cayendo_aqu",
-      "title": "Algo esta cayendo aquí",
-      "artist": "Jose Luis Reyes",
-      "key": "G",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "G                    Am  D\n algo está cayendo aquí\n                     G  Em\nes tan fuerte sobre mí\n                 Am  D\nmis manos levantaré\n                 G  D\ny su gloria tocaré\n\ncoro:\n       G\nesta cayendo\n                 D\nsu gloria sobre mí\n          Am\nsanando heridas\n                C\nlevantando al caído\n                  D\nsu gloria está aquí\n                  G\nsu gloria está aquí",
-      "fav": false,
-      "updatedAt": 1795720595545
     },
     {
       "id": "wp_full_amamos_tu_presencia",
@@ -296,6 +324,34 @@
       "body": "[Intro]  Em  C  G  D\n\nEm                         C\nHoy puedo danzar con libertad\n\n        G                   D\nPorque soy su hijo, Porque soy su hijo\n\nEm                      C\nHoy puedo danzar con libertad\n\n        G                  D\nPorque soy amado,  Porque soy amado\n\n          Em                      C\nPodemos sentir Tu gozo, Podemos sentir Tu rio\n\n          G                            D\nHay sanidad en las aguas, queremos danzar\n\n          Em\nHay libertad en la casa de Dios\n\n          C\nHay libertad en la casa de Dios\n\n           G              D\nHay libertad,  Hay libertad\n\n[Solo]  Em  C  G  D\n\n       Em          C\nHay libertad en la casa\n        G         D\nHay libertad al danzar",
       "fav": false,
       "updatedAt": 1795720595590
+    },
+    {
+      "id": "wp_pd_006_asolasalhuertoyovo",
+      "title": "A Solas al Huerto Yo Voy",
+      "artist": "Himno Clásico · C. Austin Miles (1912)",
+      "key": "G",
+      "bpm": 70,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG                      C       G\nA solas al huerto yo voy,\nG                  D\nCuando duerme aún la floresta;\nD                  G\nY en quietud y paz con Jesús estoy,\nA                  D\nOyendo absorto allí su voz.\n\n[Coro]\nG                    D\nÉl conmigo está, puedo oír su voz,\nD                    G\nY que suyo, dice, seré;\nG           G7       C        Cm\nY el encanto que hallo en Él allí,\nG           D        G\nCon nadie tener podré.\n\n[Estrofa 2]\nG                     C       G\nTan dulce es la voz del Señor,\nG                  D\nQue las aves guardan silencio,\nD                   G\nY tan solo se oye esa voz de amor,\nA                   D\nQue inmensa paz al alma da.\n\n[Estrofa 3]\nG                     C       G\nCon Él encantado yo estoy,\nG                   D\nAunque en torno lleguen las sombras;\nD                   G\nMas me ordena ir, y a escuchar yo voy\nA                   D\nSu voz doquier la pena esté.",
+      "fav": false,
+      "updatedAt": 1796459559644
+    },
+    {
+      "id": "wp_full_a_te_sea_la_gloria",
+      "title": "A te sea La Gloria",
+      "artist": "Adoración",
+      "key": "B",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "Intro: BM7  B/E E  BM7  B/E E\n\nB                   F#  E    B\n   No existen mas motivos Señor\n               F#  E   G#m\nVenimos hoy rendidos a Ti.\n           D#m                  F#\nLa unica razon de nuestra\n           C#7\nadoracion hoy eres tu\n   C#m    D#m7    E    F#   G#m\nElevamos olor fragante para ti,\n      F#\n para ti.\n\nCORO:\n        B        F#/D# B/G#  C#m\nSolo a ti sea la glo - ria  Señor\n       E          F#    B\nLa alabanza y la adoracion\n       C#m                    Em\nToda rodilla se doble ante el\n         F#\nunico Rey y Dios.\n        B        F#/D# B/G#  C#m\nSolo a ti sea la glo - ria Señor\n       E          F#    B\nLa alabanza y la adoracion\n          C#m                Em\nQue toda lengua confiese que Tu\n         F#\neres el Señor.\n\nFinal: B  E  G#m F#  E  E  E  E  B\n\n{x_sccrd_tr}",
+      "fav": false,
+      "updatedAt": 1795720595685
     },
     {
       "id": "wp_full_babel",
@@ -408,6 +464,20 @@
       "body": "A          E\nMi Cristo, mi rey\nF#m     E     D\nnadie es como Tu\n A/C#    D      A/C#    D\ntoda mi vida quiero exaltar\n     A        G   D/F# E\nlas maravillas de tu amor\n\nA           E\nConsuelo, refugio\nF#m        E        D\ntorre de fuerza y poder\n\nA/C#    D      A/C#    D\ntodo mi ser, lo que yo soy\n   A       G   D/F# E\nnunca cese de adorar\n\nCoro:\n\n A       F#m        D       E\nCante al Señor toda la creacion\nA        F#m        D          E\nhonra y poder majestad sean al rey\nF#m      F#m/E     D\nmontes caeran y el mar rugira\n   E      D     E\nal sonar de Su Nombre\n\n A        F#m       D         E\nCanto con gozo al mirar tu poder\n A            F#m    D       E\npor siempre yo te amare y dire...\n F#m    F#m/E    D            E  A\nincomparables promesas me das Señor",
       "fav": false,
       "updatedAt": 1795720595560
+    },
+    {
+      "id": "wp_pd_021_cantaohbuencristia",
+      "title": "Canta, Oh Buen Cristiano",
+      "artist": "Himno Clásico · Dominio Público (1879)",
+      "key": "G",
+      "bpm": 94,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG                 C        G\nCanta, oh buen cristiano,\nG                 D\nDulce es el cantar;\nG                 C        G\nHace el camino llano,\nG        D        G\nLibra el pesar.\n\n[Coro]\nG        C        G\nCanta en las noches tristes,\nG                 D\nCanta en el sol y en luz;\nG                 C        G\nEl mal así resistes,\nG        D        G\nCanta de Jesús.\n\n[Estrofa 2]\nG                 C        G\nCanta, oh buen cristiano,\nG                 D\nTempla tu corazón;\nG                 C        G\nAlza a tu Soberano\nG        D        G\nTu feliz canción.\n\n[Estrofa 3]\nG                 C        G\nCanta, oh buen cristiano,\nG                 D\nDios tu socorro es;\nG                 C        G\nÉl sostendrá tu mano\nG        D        G\nHasta la vejez.",
+      "fav": false,
+      "updatedAt": 1796459559644
     },
     {
       "id": "wp_full_cantaremos_de_tu_gran_amor",
@@ -592,6 +662,20 @@
       "updatedAt": 1795824000000
     },
     {
+      "id": "wp_pd_025_cristomipilotose",
+      "title": "Cristo, Mi Piloto Sé",
+      "artist": "Himno Clásico · Edward Hopper (1871)",
+      "key": "G",
+      "bpm": 74,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG        C        G\nCristo, mi piloto sé\nC        G        D\nEn el tempestuoso mar;\nG        C        G\nFieras ondas mi bajel\nC        G        D        G\nVan a hacer zozobrar;\nD        G        D\nMas si Tú conmigo vas,\nG        C        D\nSalvo al puerto llegaré;\nG        C        G\nCarta y brújula hallo en Ti:\nC        G        D        G\n¡Cristo, mi piloto sé!\n\n[Estrofa 2]\nG        C        G\nComo a niño su mamá\nC        G        D\nSabe tierna sosegar,\nG        C        G\nAsí calmas con tu voz\nC        G        D        G\nEl furioso y bravo mar;\nD        G        D\nSoberano del azul,\nG        C        D\nObedécete el turbión;\nG        C        G\nGuía siempre mi bajel\nC        G        D        G\nA tu eterna salvación.",
+      "fav": false,
+      "updatedAt": 1796459559644
+    },
+    {
       "id": "wp_full_cristo_no_est_muerto",
       "title": "Cristo No Está Muerto",
       "artist": "Fernando Ramos",
@@ -604,20 +688,6 @@
       "body": "[Intro]\nC F\n\n[Verse]\n C\nCristo no está muerto (está vivo)\n F\nCristo no esta muerto (está vivo)\n C\nCristo no está muerto (está vivo)\n C                          C\nLo siento en mis manos, Lo siento en\nmis pies\n      F      C     G   C\nLo siento en todo mí ser\n\n C             C          F         C\nLa tengo, la tengo, la tengo, la tengo\n    G           G  F# F\nLa unción está so bre mi gloria a Dios\n           C      G\npor que la tengo\n\n C             C          F    F7     C\nLa tengo, la tengo, la tengo, la tengo\n    G           G  F# F\nLa unción está so bre mi gloria a Dios\n C               G\npor que la tengo\n\n[Solo]\nC  F  C\nG F C G\nG F# F\n\n               G           G  F# F\n         La unción está so bre mi   //\n  F                       G          C\ngloria a Dios por que la tengo//\n\nD   Dm\n\n    Dm\nHay muchas formas de alabar tu nombre\n           C            Dm\nY de exaltarte, oh Jehová\n           Bb       C          Dm\nHay muchas formas de magnificarte\n       Bb   C        Dm\nPero ahora lo haré así\nDm\nSacó mi vida del anonimato\n          C                 Dm\nMe dio corona y un vestido real\n          Bb       C          Dm\nAsí es Jehová, que exalta al pequeño\n\n               Bb       C\n///Por causa de Él yo me haré más\n Dm\nvil///\n\nDm\nRemolineando, remolineando\n        C         Dm\nCelebraré a Jehová\nDm\nRemolineando, remolineando\n             Bb       C          Dm\nMe haré más vil por causa de Jehová\nDm    C     Dm    Bb C\n*Lalalala es lo mismo que el coro.",
       "fav": false,
       "updatedAt": 1795720595600
-    },
-    {
-      "id": "wp_full_cuan_grande_es_dios",
-      "title": "Cuan Grande Es Dios",
-      "artist": "En Espiritu Y Verdad",
-      "key": "G",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "[Verso]\n\nG                          Em\nEl esplendor de un Rey, vestido en Majestad\n                  C\nLa Tierra alegre está\n                  D\nLa Tierra alegre está\n\nG                        Em\nCubierto está de luz, venció a la oscuridad\n               C\nY tiembla a Su voz\n             D\nTiembla a Su voz\n\n[Coro]\n\n     G\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D          G\nCuán grande es Dios\n\n[Verso]\n\nG                          Em\nEl esplendor de un Rey, vestido en Majestad\n                  C\nLa Tierra alegre está\n                  D\nLa Tierra alegre está\n\nG                        Em\nCubierto está de luz, venció a la oscuridad\n               C\nY tiembla a Su voz\n             D\nTiembla a Su voz\n\n[Coro]\n\n     G\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D         G\nCuán grande es Dios\n\n[Coro]\n\n     G\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D         G\nCuán grande es Dios\n\n[Verso]\n\nG\nDía a día El esta\n    Em\nel tiempo esta en El\n               C\nPrincipio y el fin\n               D\nPrincipio y el fin\n\n     G\nLa trinidad en Dios\n    Em\nEl Padre, Hijo Espiritu\n               C\nCordero y el León\n               D\nCordero y el León\n\n[Coro]\n\n     G\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D         G\nCuán grande es Dios\n\n[Puente]\n\nTu nombre sobre todo es\n        Em\nTú eres digno de alabar\n     C\nY mi ser dirá\n     D         G\nCuán grande es Dios\n\nY tu nombre sobre todo es\n        Em\nTú eres digno de alabar\n     C\nY mi ser dirá\n     D         G\nCuán grande es Dios\n\n[Coro]\n\n     G\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D         G\nCuán grande es Dios\n\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D         G\nCuán grande es Dios\n\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D         G\nCuán grande es Dios\n\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D         G\nCuán grande es Dios\n\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D         G\nCuán grande es Dios\n\n[Instrumental]\n\nG Em C D G\n\n[Outro]\n\n             C          G\nMi corazón entona la canción\n               D C                 G D\ncuán grande es el   cuán grande es el\n       c     C          G\nMi corazón entona la canción\n               D Am                G\ncuán grande es el   cuán grande es el",
-      "fav": false,
-      "updatedAt": 1795720595614
     },
     {
       "id": "wp_full_cuando_all_se_pase_lista",
@@ -648,18 +718,32 @@
       "updatedAt": 1795720595680
     },
     {
-      "id": "wp_full_cumplea_os_feliz",
-      "title": "Cumpleaños Feliz",
-      "artist": "Adoración",
-      "key": "C",
+      "id": "wp_pd_001_cuanfirmecimiento",
+      "title": "Cuán Firme Cimiento",
+      "artist": "Himno Clásico · Dominio Público (1787)",
+      "key": "G",
+      "bpm": 88,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG                 C        G\nCuán firme cimiento se ha dado a la fe,\nG               Em        D\nDe Dios en su eterna Palabra de amor;\nG                  C        G\n¿Qué más Él pudiera en su libro añadir,\nG         Em       D        G\nSi todo a sus hijos lo ha dicho el Señor?\n\n[Estrofa 2]\nG                C        G\nNo temas por nada, contigo Yo soy;\nG                 Em       D\nTu Dios Yo soy solo, tu ayuda seré;\nG                  C        G\nTu fuerza y firmeza en mi diestra estarán,\nG         Em       D        G\nY en ella sostén y poder te daré.\n\n[Estrofa 3]\nG                  C        G\nLa llama no puede dañar a tu ser,\nG                Em        D\nSi en medio del fuego te ordeno pasar;\nG                 C        G\nEl oro de tu alma más puro será,\nG         Em      D        G\nPues solo la escoria se habrá de quemar.",
+      "fav": false,
+      "updatedAt": 1796459559644
+    },
+    {
+      "id": "wp_full_cuan_grande_es_dios",
+      "title": "Cuan Grande Es Dios",
+      "artist": "En Espiritu Y Verdad",
+      "key": "G",
       "bpm": 120,
       "capo": 0,
       "tuning": "std",
       "setlist": "smartChord",
       "notes": "",
-      "body": "C             G\nCumpleaños feliz\n              C\nCumpleaños feliz\n              F\nTe deseamos todos\nC          G  C\nCumpleaños Feliz\n\nC                 G\nQue los cumpla feliz\n                    C\nQue los vuelva a cumplir\n                 F\nQue los siga cumpliendo\nC            G   C\nHasta el año diezmil",
+      "body": "[Verso]\n\nG                          Em\nEl esplendor de un Rey, vestido en Majestad\n                  C\nLa Tierra alegre está\n                  D\nLa Tierra alegre está\n\nG                        Em\nCubierto está de luz, venció a la oscuridad\n               C\nY tiembla a Su voz\n             D\nTiembla a Su voz\n\n[Coro]\n\n     G\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D          G\nCuán grande es Dios\n\n[Verso]\n\nG                          Em\nEl esplendor de un Rey, vestido en Majestad\n                  C\nLa Tierra alegre está\n                  D\nLa Tierra alegre está\n\nG                        Em\nCubierto está de luz, venció a la oscuridad\n               C\nY tiembla a Su voz\n             D\nTiembla a Su voz\n\n[Coro]\n\n     G\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D         G\nCuán grande es Dios\n\n[Coro]\n\n     G\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D         G\nCuán grande es Dios\n\n[Verso]\n\nG\nDía a día El esta\n    Em\nel tiempo esta en El\n               C\nPrincipio y el fin\n               D\nPrincipio y el fin\n\n     G\nLa trinidad en Dios\n    Em\nEl Padre, Hijo Espiritu\n               C\nCordero y el León\n               D\nCordero y el León\n\n[Coro]\n\n     G\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D         G\nCuán grande es Dios\n\n[Puente]\n\nTu nombre sobre todo es\n        Em\nTú eres digno de alabar\n     C\nY mi ser dirá\n     D         G\nCuán grande es Dios\n\nY tu nombre sobre todo es\n        Em\nTú eres digno de alabar\n     C\nY mi ser dirá\n     D         G\nCuán grande es Dios\n\n[Coro]\n\n     G\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D         G\nCuán grande es Dios\n\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D         G\nCuán grande es Dios\n\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D         G\nCuán grande es Dios\n\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D         G\nCuán grande es Dios\n\nCuán Grande es Dios\n              Em\nCántale, Cuán grande es Dios\n             C\nY todos lo verán\n     D         G\nCuán grande es Dios\n\n[Instrumental]\n\nG Em C D G\n\n[Outro]\n\n             C          G\nMi corazón entona la canción\n               D C                 G D\ncuán grande es el   cuán grande es el\n       c     C          G\nMi corazón entona la canción\n               D Am                G\ncuán grande es el   cuán grande es el",
       "fav": false,
-      "updatedAt": 1795720595644
+      "updatedAt": 1795720595614
     },
     {
       "id": "wp_full_cu_n_grande_es_l",
@@ -674,6 +758,20 @@
       "body": "[Intro]\n|G       |C       |G/D  D7 |G       |\n\n[Verso 1]\n   G               G7          C\nSeñor, mi Dios, al contemplar los cielos\n   G         D          G    D\nEl firmamento y las estrellas mil\n   G              G7        C\nAl oír tu voz en los potentes truenos\n   G         D           G\nY ver brillar el sol en su cenit\n\n[Coro]\n   G        C              G\nMi corazón entona la canción\n          Em   Am7    D7   G\n¡Cuán grande es Él! ¡Cuán grande es Él!\n   G        C              G\nMi corazón entona la canción\n          Em   Am7    D7   G\n¡Cuán grande es Él! ¡Cuán grande es Él!\n\n[Verso 2]\n   G              G7          C\nAl recorrer los montes y los valles\n   G          D          G    D\nY ver las bellas flores al pasar\n   G               G7         C\nAl escuchar el canto de las aves\n   G           D         G\nY el murmurar del claro manantial\n\n[Verso 3]\n   G               G7           C\nCuando recuerdo del amor divino\n   G          D             G   D\nQue desde el cielo al Salvador envió\n   G             G7          C\nAquel Jesús que por salvarme vino\n   G         D            G\nY en una cruz sufrió por mí y murió\n\n[Verso 4]\n   G               G7            C\nCuando el Señor me llame a su presencia\n   G          D            G    D\nAl dulce hogar, al cielo de esplendor\n   G             G7          C\nLe adoraré cantando la grandeza\n   G         D          G\nDe su poder y su infinito amor",
       "fav": false,
       "updatedAt": 1795824000000
+    },
+    {
+      "id": "wp_full_cumplea_os_feliz",
+      "title": "Cumpleaños Feliz",
+      "artist": "Adoración",
+      "key": "C",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "C             G\nCumpleaños feliz\n              C\nCumpleaños feliz\n              F\nTe deseamos todos\nC          G  C\nCumpleaños Feliz\n\nC                 G\nQue los cumpla feliz\n                    C\nQue los vuelva a cumplir\n                 F\nQue los siga cumpliendo\nC            G   C\nHasta el año diezmil",
+      "fav": false,
+      "updatedAt": 1795720595644
     },
     {
       "id": "wp_full_danny_berrios",
@@ -774,34 +872,6 @@
       "updatedAt": 1795720595429
     },
     {
-      "id": "wp_full_de_gloria_en_gloria",
-      "title": "De Gloria En Gloria",
-      "artist": "Marco Barrientos",
-      "key": "G",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "[Intro]\ne|----------------------------------------|\nB|--5-5-7-7-8-8---------------5-5-7-7-8-8-|\nG|------------------7-7-------------------|\nD|----------------------------------------|\nA|----------------------------------------|\nE|----------------------------------------|\n\n[Verso 1]\nC      G       Em                     D\nYo, quiero ver, Tu luz brillando en mi, a\ntravés de mi\nC      G       Em\nSer un altar, que todos puedan ver, que\nD\ntodos oigan que\n\n[Verso 2]\nD\nTu eres vida, la esperanza, perfecta\ngracia que, me a rescatado\nD\nTu eres vida, la esperanza, perfecta\ngracia que, me a rescatado\n\n[Coro]\nC5         G5\nYa no vivo yo, Cristo vive en mi\nE5            D5\nBarro quiero ser, en Tus manos\nC5         G5\nYa no vivo yo, Cristo vive en mi\nE5            D5\nBarro quiero ser, en Tus manos\n\n[Puente]\n C5        G5       E5         D5\nDe gloria en gloria, te veo Dios\n    C5        G5       E5         D5\nDe gloria en gloria, transformado soy por\nTu Espírit\n\n{x_sccrd_tr}",
-      "fav": false,
-      "updatedAt": 1795720595529
-    },
-    {
-      "id": "wp_full_de_tal_manera",
-      "title": "De Tal Manera",
-      "artist": "Jesús Adrián Romero",
-      "key": "C",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "C                 G\n   De tal manera me amo\n        F          C    G\n   que su vida no escatimo\n   C                         G\n   hasta el final El se entrego\n       F              G         C\n   y a la muerte fue porque me amo\n\n   C                 G\n   De tal manera me amo\n             F               C       G\n   que no hay forma en que podré pagar\n   C                       G\n   el precio de su grande amor\n        F              G      C\n   pero toda mi alma quiero dar.\n\n   Coro\n          Am       G    C\n   Por su amor yo viviré\n           Am      G     C\n   de su amor yo cantare\n             Am  G    F\n   con mi Jesús caminare\n   C              G         F\n   Por que El me amo a mi ...\n\n   G      Am       G    C\n   Por su amor yo viviré\n           Am      G     C\n   de su amor yo cantare\n             Am  G    F\n   con mi Jesús caminare\n   C              G            F  G\n   Por que El me murió por mi...  le\n      C  G  bis.\nseguiré\n\n* (aquí sube 1 tono)\n   C              G            F  G\n   Por que El me murió por mi...  le\n      A   G   D   A\nseguireeeeeee......\n\n   G       D             G    D         A\n   Señor.. seguiré heme aquí..   te amareee\n\n   A      Bm       A    D\n   Por su amor yo viviré\n           Bm      A     D\n   de su amor yo cantare\n             Bm  A    G\n   con mi Jesús caminare\n   D              A         G\n   Por que El me amo a mi ...\n\n   A      Bm       A    D\n   Por su amor yo viviré\n           Bm      A     D\n   de su amor yo cantare\n             Bm  A    G\n   con mi Jesús caminare\n   D              A            G  A\n   Por que El me murió por mi...  le\n      D\nseguiré.\n\n{x_sccrd_tr}",
-      "fav": false,
-      "updatedAt": 1795720595552
-    },
-    {
       "id": "wp_full_declaro_a_cristo",
       "title": "Declaro a Cristo",
       "artist": "Factor de Cambio",
@@ -816,6 +886,34 @@
       "updatedAt": 1795720595602
     },
     {
+      "id": "wp_full_de_gloria_en_gloria",
+      "title": "De Gloria En Gloria",
+      "artist": "Marco Barrientos",
+      "key": "G",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "[Intro]\ne|----------------------------------------|\nB|--5-5-7-7-8-8---------------5-5-7-7-8-8-|\nG|------------------7-7-------------------|\nD|----------------------------------------|\nA|----------------------------------------|\nE|----------------------------------------|\n\n[Verso 1]\nC      G       Em                     D\nYo, quiero ver, Tu luz brillando en mi, a\ntravés de mi\nC      G       Em\nSer un altar, que todos puedan ver, que\nD\ntodos oigan que\n\n[Verso 2]\nD\nTu eres vida, la esperanza, perfecta\ngracia que, me a rescatado\nD\nTu eres vida, la esperanza, perfecta\ngracia que, me a rescatado\n\n[Coro]\nC5         G5\nYa no vivo yo, Cristo vive en mi\nE5            D5\nBarro quiero ser, en Tus manos\nC5         G5\nYa no vivo yo, Cristo vive en mi\nE5            D5\nBarro quiero ser, en Tus manos\n\n[Puente]\n C5        G5       E5         D5\nDe gloria en gloria, te veo Dios\n    C5        G5       E5         D5\nDe gloria en gloria, transformado soy por\nTu Espírit\n\n{x_sccrd_tr}",
+      "fav": false,
+      "updatedAt": 1795720595529
+    },
+    {
+      "id": "wp_pd_018_depazinundadamisen",
+      "title": "De Paz Inundada Mi Senda Ya Esté",
+      "artist": "Himno Clásico · Horatio G. Spafford (1873)",
+      "key": "C",
+      "bpm": 74,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nC                 G        C\nDe paz inundada mi senda ya esté,\nAm       D        G\nO cúbrala un mar de aflicción,\nC                 F        D        G\nMi suerte cualquiera que sea, diré:\nC        F        G        C\nAlcancé, alcancé salvación.\n\n[Coro]\nC                 G\nAlcancé salvación,\nG                 C\nAlcancé, alcancé salvación.\n\n[Estrofa 2]\nC                 G        C\nYa venga la prueba o me tiente Satán,\nAm       D        G\nNo amengua mi fe ni mi amor;\nC                 F        D        G\nPues Cristo comprende mis luchas, mi afán,\nC        F        G        C\nY su sangre obrará en mi favor.\n\n[Estrofa 3]\nC                 G        C\nFeliz yo me siento al saber que Jesús\nAm       D        G\nLibróme de yugo opresor;\nC                 F        D        G\nQuitó mi pecado, clavólo en la cruz:\nC        F        G        C\nGloria demos al buen Salvador.",
+      "fav": false,
+      "updatedAt": 1796459559644
+    },
+    {
       "id": "wp_full_derramo_el_perfume",
       "title": "Derramo El Perfume",
       "artist": "Montesanto",
@@ -828,6 +926,20 @@
       "body": "[Intro]\nAm G C\n\n[Verse]\n              Am    G      C\nLlena mi habitación,hazlo ahora\n      Em                  F\nCerraré la puerta y, en lo secreto, me\n   G\nveras\n        Am         G      C\nNo vine hoy aquí por recompensas\n          Em               F\nVine por el placer de estar solo en Tu\n    G\npresencia\n    F          Dm            Am\nPues no hay lugar que se compare\n  C                          G\nDonde, a solas, pueda adorarte\n\nCoro\n               C\nDerramo el perfume\n                   G\nSin que me importe nada\n                     Am\nNo hay nada en este mundo\n                     F\nQue se iguale a tu mirada\n                  C\nPerfecta fue esa cruz\n                   G\nLa que me dio el acceso\n               Am\nPara poder hallarte\n               F\nEn mi lugar secreto\n\n[Verse]\n              Am    G      C\nLlena mi habitación,hazlo ahora\n      Em                  F\nCerraré la puerta y, en lo secreto, me\n   G\nveras\n        Am         G      C\nNo vine hoy aquí por recompensas\n          Em               F\nVine por el placer de estar solo en Tu\n    G\npresencia\n    F          Dm            Am\nPues no hay lugar que se compare\n  C                          G\nDonde, a solas, pueda adorarte\n        Dm      F            Am\nPues no hay lugar que se compare\n  C                          G\nDonde, a solas, pueda adorarte\n\nCoro\n               C\nDerramo el perfume\n                   G\nSin que me importe nada\n                     Am\nNo hay nada en este mundo\n                     F\nQue se iguale a tu mirada\n                  C\nPerfecta fue esa cruz\n                   G\nLa que me dio el acceso\n               Am\nPara poder hallarte\n               F\nEn mi lugar secreto\n   Dm   Em       F          Am\nPues no hay lugar que se compare\n  C                          G\nDonde, a solas, pueda adorarte\nDm   Em       F          Am\nPues no hay lugar que se compare\n  C                          G\nDonde, a solas, pueda adorarte\n\n[Instrumental]\n\nC G Am F\n\nCoro\n               C\nDerramo el perfume\n                   G\nSin que me importe nada\n                     Am\nNo hay nada en este mundo\n                     F\nQue se iguale a tu mirada\n                  C\nPerfecta fue esa cruz\n                   G\nLa que me dio el acceso\n               Am\nPara poder hallarte\n               F\nEn mi lugar secreto\n   Dm   Em       F          Am\nPues no hay lugar que se compare\n  C                          G\nDonde, a solas, pueda adorarte\nDm   Em       F          Am\nPues no hay lugar que se compare\n  C                          G\nDonde, a solas, pueda adorarte",
       "fav": false,
       "updatedAt": 1795720595487
+    },
+    {
+      "id": "wp_full_de_tal_manera",
+      "title": "De Tal Manera",
+      "artist": "Jesús Adrián Romero",
+      "key": "C",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "C                 G\n   De tal manera me amo\n        F          C    G\n   que su vida no escatimo\n   C                         G\n   hasta el final El se entrego\n       F              G         C\n   y a la muerte fue porque me amo\n\n   C                 G\n   De tal manera me amo\n             F               C       G\n   que no hay forma en que podré pagar\n   C                       G\n   el precio de su grande amor\n        F              G      C\n   pero toda mi alma quiero dar.\n\n   Coro\n          Am       G    C\n   Por su amor yo viviré\n           Am      G     C\n   de su amor yo cantare\n             Am  G    F\n   con mi Jesús caminare\n   C              G         F\n   Por que El me amo a mi ...\n\n   G      Am       G    C\n   Por su amor yo viviré\n           Am      G     C\n   de su amor yo cantare\n             Am  G    F\n   con mi Jesús caminare\n   C              G            F  G\n   Por que El me murió por mi...  le\n      C  G  bis.\nseguiré\n\n* (aquí sube 1 tono)\n   C              G            F  G\n   Por que El me murió por mi...  le\n      A   G   D   A\nseguireeeeeee......\n\n   G       D             G    D         A\n   Señor.. seguiré heme aquí..   te amareee\n\n   A      Bm       A    D\n   Por su amor yo viviré\n           Bm      A     D\n   de su amor yo cantare\n             Bm  A    G\n   con mi Jesús caminare\n   D              A         G\n   Por que El me amo a mi ...\n\n   A      Bm       A    D\n   Por su amor yo viviré\n           Bm      A     D\n   de su amor yo cantare\n             Bm  A    G\n   con mi Jesús caminare\n   D              A            G  A\n   Por que El me murió por mi...  le\n      D\nseguiré.\n\n{x_sccrd_tr}",
+      "fav": false,
+      "updatedAt": 1795720595552
     },
     {
       "id": "wp_full_diez_mil_razones",
@@ -970,6 +1082,20 @@
       "updatedAt": 1795824000000
     },
     {
+      "id": "wp_pd_002_dulceoracion",
+      "title": "Dulce Oración",
+      "artist": "Himno Clásico · William W. Walford (1845)",
+      "key": "D",
+      "bpm": 72,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nD                  G\nDulce oración, dulce oración,\nD                A\nDe toda influencia mundanal\nD                  G\nElevas tú mi corazón\nD           A        D\nAl tierno Padre celestial.\n\n[Coro]\nD                 G\n¡Oh cuántas veces tuve en ti\nD                  A\nAuxilio en ruda tentación!\nD                  G\nY cuántos bienes recibí\nD           A        D\nMediante ti, dulce oración.\n\n[Estrofa 2]\nD                  G\nDulce oración, dulce oración,\nD                A\nAl trono excelso de bondad\nD                   G\nTú llevarás mi petición\nD            A        D\nA Dios que escucha con piedad.\n\n[Estrofa 3]\nD                   G\nPor fe espero recibir\nD                  A\nLa gran divina bendición,\nD                    G\nY siempre a mi Señor servir\nD            A        D\nPor tu virtud, dulce oración.",
+      "fav": false,
+      "updatedAt": 1796459559644
+    },
+    {
       "id": "wp_full_el_amor_de_dios_es_maravilloso",
       "title": "El Amor De Dios Es Maravilloso",
       "artist": "Misc Praise Songs",
@@ -1012,6 +1138,20 @@
       "updatedAt": 1795720595474
     },
     {
+      "id": "wp_full_elevation_worship",
+      "title": "Elevation Worship",
+      "artist": "Como En El Cielo (Here As In Heaven)",
+      "key": "C",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "[Intro]\nF C F C F C\n\n[Verso 1]\nF            C            G\n La atmósfera cambiando está\nF           C       G\n Tú Espíritu está aquí\nF            C      G\n Es evidente tú mover\nF/A          C       G\n Tú Espíritu está aquí\nF             C            G\n La atmósfera cambiando está\nF            C       G\n Tú Espíritu está aquí\nF            C      G\n Es evidente tú mover\nF/A          C       G\n Tú Espíritu está aquí\n\n[Coro]\nF\nLlena este lugar\n                Am\nDerramando Tú amor\n                G\nTú amor me envuelve\nF\nHe venido por Ti\n                 Am\nA Tús brazos de amor\n                G\nTú amor me envuelve\n\n[Instrumento]\nF C\n\n[Verso 1]\nF                 C       G\n La atmósfera cambiando está\nF               C    G\n Tú Espíritu está aquí\nF           C      G\n Es evidente tú mover\nF/A           C     G\n Tú Espíritu está aquí\nF                  C       G\n La atmósfera cambiando está\nF              C     G\n Tú Espíritu está aquí\nF            C      G\n Es evidente tú mover\nF/A             C    G\n Tú Espíritu está aquí\n\n[Coro]\nF\nLlena este lugar\n               Am\nDerramando Tú amor\n                G\nTú amor me envuelve\nF\nHe venido por Ti\n                 Am\nA Tús brazos de amor\n                G\nTú amor me envuelve\nF\nLlena este lugar\n                Am\nDerramando Tú amor\n                G\nTú amor me envuelve\nF\nHe venido por Ti\n                 Am\nA Tús brazos de amor\n                G\nTú amor me envuelve\n\n[Instrumento]\nF G Am G\nF G Am G\n\n[Puente]\nF                     G   Am\n Que tú poder, descienda hoy\n             G\nVenga Tú reino\nF                       G   Am\n Que se haga aquí, Tú voluntad\n             G\nComo en el cielo\nF                     G   Am\n Que tú poder, descienda hoy\n             G\nVenga Tú reino\nF                       G   Am\n Que se haga aquí, Tú voluntad\n              G\nComo en el cielo\nF                     G  Am\nQue tú poder, descienda hoy\n            G\nVenga Tú reino\nF                      G   Am\nQue se haga aquí, Tú voluntad\n               G\nComo en el cielo\n\n[Instrumento]\nF Dm G Am G\nF Dm G Am G\nF Dm G Am G\n\n[Verso]\nF              C       G\n Milagros pueden suceder\nF/A             C    G\n Tú Espíritu está aquí\nF              C    G\n Es evidente tú mover\nF/A            C       G\n Tú Espíritu está aquí\nF             C       G\nMilagros pueden suceder\nF/A            C     G\n Tú Espíritu está aquí\nF             C     G\n Es evidente tú mover\nF/A             C   G  F\n Tú Espíritu está aquí",
+      "fav": false,
+      "updatedAt": 1795720595648
+    },
+    {
       "id": "wp_full_el_nos_ama",
       "title": "El Nos Ama",
       "artist": "Christine D'clario",
@@ -1038,20 +1178,6 @@
       "body": "I\nG       D    Em              Bm   Em\nVengo a ti Señor cámbiame, renuévame por\n    G      C         D Em G         D\nla gracia que encontré en ti ahora se que\nEm                 Bm     Em  G     D    C\nlas debilidades que hay en mi desvanecerán\nD                    C G Em\npor el poder de tu amor.\nCoro\nC    D                 C   G D G D C   D\nCúbreme, con tu amor rodéame      tómame,\n               G Am G Dm G C      D\ncerca quiero estar       y al esperar\n               C     G    D         Em\nnuevas fuerza yo tendré y me levantaré\n      D       C           D          C\ncomo las águilas por el poder de tu amor.\nII\nG       D     Em             Bm   Em\nYo te quiero ver cara a cara Oh! Señor y\n     G\nconocer\n  C        D Em       G      D   Em\nasí más de ti en mi, prepárame Señor\n              Bm   Em  G\npara hacer tu voluntad viviendo\nD     C  D                   C G Em\ncada día por el poder de tu amor.\n\nTu amigo de siempre jehiel\n\n{x_sccrd_tr}",
       "fav": false,
       "updatedAt": 1795720595559
-    },
-    {
-      "id": "wp_full_elevation_worship",
-      "title": "Elevation Worship",
-      "artist": "Como En El Cielo (Here As In Heaven)",
-      "key": "C",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "[Intro]\nF C F C F C\n\n[Verso 1]\nF            C            G\n La atmósfera cambiando está\nF           C       G\n Tú Espíritu está aquí\nF            C      G\n Es evidente tú mover\nF/A          C       G\n Tú Espíritu está aquí\nF             C            G\n La atmósfera cambiando está\nF            C       G\n Tú Espíritu está aquí\nF            C      G\n Es evidente tú mover\nF/A          C       G\n Tú Espíritu está aquí\n\n[Coro]\nF\nLlena este lugar\n                Am\nDerramando Tú amor\n                G\nTú amor me envuelve\nF\nHe venido por Ti\n                 Am\nA Tús brazos de amor\n                G\nTú amor me envuelve\n\n[Instrumento]\nF C\n\n[Verso 1]\nF                 C       G\n La atmósfera cambiando está\nF               C    G\n Tú Espíritu está aquí\nF           C      G\n Es evidente tú mover\nF/A           C     G\n Tú Espíritu está aquí\nF                  C       G\n La atmósfera cambiando está\nF              C     G\n Tú Espíritu está aquí\nF            C      G\n Es evidente tú mover\nF/A             C    G\n Tú Espíritu está aquí\n\n[Coro]\nF\nLlena este lugar\n               Am\nDerramando Tú amor\n                G\nTú amor me envuelve\nF\nHe venido por Ti\n                 Am\nA Tús brazos de amor\n                G\nTú amor me envuelve\nF\nLlena este lugar\n                Am\nDerramando Tú amor\n                G\nTú amor me envuelve\nF\nHe venido por Ti\n                 Am\nA Tús brazos de amor\n                G\nTú amor me envuelve\n\n[Instrumento]\nF G Am G\nF G Am G\n\n[Puente]\nF                     G   Am\n Que tú poder, descienda hoy\n             G\nVenga Tú reino\nF                       G   Am\n Que se haga aquí, Tú voluntad\n             G\nComo en el cielo\nF                     G   Am\n Que tú poder, descienda hoy\n             G\nVenga Tú reino\nF                       G   Am\n Que se haga aquí, Tú voluntad\n              G\nComo en el cielo\nF                     G  Am\nQue tú poder, descienda hoy\n            G\nVenga Tú reino\nF                      G   Am\nQue se haga aquí, Tú voluntad\n               G\nComo en el cielo\n\n[Instrumento]\nF Dm G Am G\nF Dm G Am G\nF Dm G Am G\n\n[Verso]\nF              C       G\n Milagros pueden suceder\nF/A             C    G\n Tú Espíritu está aquí\nF              C    G\n Es evidente tú mover\nF/A            C       G\n Tú Espíritu está aquí\nF             C       G\nMilagros pueden suceder\nF/A            C     G\n Tú Espíritu está aquí\nF             C     G\n Es evidente tú mover\nF/A             C   G  F\n Tú Espíritu está aquí",
-      "fav": false,
-      "updatedAt": 1795720595648
     },
     {
       "id": "wp_full_emir_sensini",
@@ -1152,6 +1278,20 @@
       "updatedAt": 1795720595564
     },
     {
+      "id": "wp_pd_024_enlamansiondocrist",
+      "title": "En la Mansión do Cristo Está",
+      "artist": "Himno Clásico · Dominio Público (s. XIX)",
+      "key": "G",
+      "bpm": 88,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG                 C        G\nEn la mansión do Cristo está,\nG                 D\nAllí no habrá tribulación;\nG                 C        G\nNingún pesar, ningún dolor,\nG        D        G\nQue me quebrante el corazón.\n\n[Coro]\nG                 C        G\nAllí no habrá tribulación,\nG                 D\nNingún pesar, ningún dolor;\nG                 C        G\nY cuando esté morando allá,\nG        D        G\nDiré que no hay tribulación.\n\n[Estrofa 2]\nG                 C        G\nSerá muy triste estarme aquí,\nG                 D\nMuy lejos, sí, del Salvador;\nG                 C        G\nPues moran ya con Él allí\nG        D        G\nLos redimidos por su amor.\n\n[Estrofa 3]\nG                 C        G\nPerfecto amor encontraré\nG                 D\nEn la mansión del Salvador;\nG                 C        G\nPerfecta paz allí tendré,\nG        D        G\nMejor que la que gozo hoy.",
+      "fav": false,
+      "updatedAt": 1796459559644
+    },
+    {
       "id": "wp_full_en_memoria_de_ti",
       "title": "En Memoria De Ti",
       "artist": "Un Corazón",
@@ -1236,18 +1376,18 @@
       "updatedAt": 1795720595635
     },
     {
-      "id": "wp_full_es_tiempo",
-      "title": "Es Tiempo",
-      "artist": "Hillsong United",
-      "key": "A",
+      "id": "wp_full_escucharte_hablar",
+      "title": "Escucharte Hablar",
+      "artist": "Marcos Witt",
+      "key": "G",
       "bpm": 120,
       "capo": 0,
       "tuning": "std",
       "setlist": "smartChord",
       "notes": "",
-      "body": "INTRODUCCION: F#5 E5 D5 E5 (pueden usar octavas)\ne------7-9---7-9-------------\nB-10-10----9-----7---10-9----\nG-------------------------9--x2\n\nSEGUNDA PARTE: D5-E5 C#5 D5 E5\nG-7---9--6-(4-6)-7---9-----------\nxD-------------------------------\nA-5---7--4-------5---7-----------x2\n\nTERCERA PARTE: /F#5 A5 D5 E5/ A5\ne-------------------------------------------\nB-12-(14)-10--9-12-14--9-12--14-10---9-12--(9)-10-10-\nG---------------------------------------------\nse queda en A\n\nB-10-10-10-------------------\n        A5\n/verso1: Amor inexplicable\n                    F#m\nTu Vida diste en la cruz\nD5                A5\nTuyo soy por siempre\n\ne-----------------------------------\nB---14--14---14---------------------\nG-11--11--------10-12-14------------\nD----------14-----------------------\n\nB-10-10-10--------------------\n\n       A5\nVerso2: Y En Tu Misericordia\n                      F#m\nMe diste vida diste amor\n\ne-----------------------------------\nB---14--14---14---------------------\nG-11--11--------10-12-14------------\nD----------14-----------------------\n\nD5          A5\n Tu gran Amor\n\ne------9-10-------9.10------9-10.\nB-9-10------10-12------9-10-----\nG------------------------------- rasgueo en D8\n\n              E5        F#m           E5-D5\nPrecoro: /Es tiempo de decidir por quien vivo\n    E5          F#m          D8\nTe seguiré, mi alabanza Te daré ¡Jesús!/\n\n          A5\nCoro: /por TI por Ti Lo entrego todo\nF#5                    D5   desliz: C#8-B8-A8\nSolo a Ti mi alabanza doy; toda mi alabanza doy\n   A5\nPor Ti por Ti es por Quien vivo\n    F#5                     D5                  A5\nTe alabaré con todo lo que soy;toda mi alabanza doy//\n\n      F#m D5 A5 (E) F#5\ne-----------------------------------\nB---14--14---14---------------------\nG-11--11--------10-12-14------------\nD----------14-----------------------\n\ne------------------------------\nB-14----15----14----10--9------\nG------------------------------x2\n         F#5\nPuente: /Tuyo soy Señor\nB5                D5          A5       E  E5\nVivo para darte gloria Dios gloria y honor/\n            /precoro + coro/\n\n F#m D5 A5 (E) F#5\ne---9---9---9------------------\nB-7---7---5---10-12-14---------\nG------------------------------\nFin en A\n\nACORDES 5:quintas 8:octavas\nD8  E---10------| C#8 E---9-------|\n    B---10------|     B---9-------|\n    G---7-------|     G---6-------|\n    D---7-------|     D---6-------|\n    xA-----------     xA-----------\n\nB8  E---7-------|  A8 E---5-------|\n    B---7-------|     B---5-------|\n    G---4-------|     G---2-------|\n    D---4-------|     D---2-------|\n    xA-----------     A---0--------\n\nBENDIONES Y QUE LES SIRVA. ESTOS SON LAS NOTAS ORIGINALES",
+      "body": "e|-----------------------------------------\nB|-----------------------------------------\nG|-12-14/16-14--12-11-12/14-14-------12-12-\nD|-----------------------------12-14-------\nA|-----------------------------------------\nE|-----------------------------------------\n------------|\n------------|\n12-------14-|\n---14-12----|\n------------|\n------------|\n\nG                  D\nQuiero escuchar tu dulce voz\n    C          Am            D\nrompiendo el silencio en mi ser\nG                  D\nse que me haria estremecer\n     C     Am        D\nme haria llorar o reir\n    C      Am       D\ncaeria rendido ante Tí\n\n  G            D\nY no podria estar ante Tí\n    C                      Am          D\nescuchandote hablar sin llorar como un niño\n  G            D\ny pasaria el tiempo asi\n        C\nsin querer nada mas\n     Am          D        G\nnada mas que escucharte hablar",
       "fav": false,
-      "updatedAt": 1795720595582
+      "updatedAt": 1795720595511
     },
     {
       "id": "wp_full_es_l",
@@ -1262,20 +1402,6 @@
       "body": "[Intro]\n\nEb F Gm7 Bb\nEb F Bb\n\n[Verse]\n\nBb                         Gm7\nEstoy preparando el camino\nGm7    Eb         Bb\nEnderezando las veredas\nBb\nCada vez más disminuyendo\nGm7     Eb              Bb\nPorque importa que Él crezca\n\n[Pre-Chorus]\n\nEb                 Gm7\nMi placer en Él está\n                       Bb\nYo no soy digno de desatar\n       F\nSus sandalias\n\nEb                     Gm7\nMi vida entera en Él está\n                      Bb\nY Yo camino con la certeza\n             F\nDe que volverá\n\n[Chorus]\n\n   Eb\nEs Él,\n    F                          Gm7\nPor Él que estoy gastando mi vida\n          Bb                       Eb\nPerdiendo todo por amor y con alegría\n             Fsus4 F\nDueño de mis días\n\n[Verse]\n\nBb                         Gm7\nEstoy preparando el camino\n      Fm          Eb\nEnderezando las veredas\nBb                        Gm7\nCada vez más disminuyendo\n         Fm                Eb\nPorque importa que Él crezca\n\n[Pre-Chorus]\n\nEb         Ebmaj7    Gm7\nMi placer en Él está\n                       Bb\nYo no soy digno de desatar\n       F\nsus sandalias\n\nEb                     Gm7\nMi vida entera en Él está\n                      Bb\nY Yo camino con la certeza\n            F\nDe que volverá\n\n[Chorus]\n\n   Ebmaj7\nEs Él,\n         F                     Gm7\nPor Él que estoy gastando mi vida\n           Dm                      Eb\nPerdiendo todo por amor y con alegría\n               F\nDueño de mis días\n\n[Bridge]\n\n        Bb\nÉl volverá, soberano en poder\n        Gm                        Fm\nÉl volverá, y el gobierno en Él está\n  Eb                    F\nVean, Él traerá en sus manos su recompensa",
       "fav": false,
       "updatedAt": 1795720595601
-    },
-    {
-      "id": "wp_full_escucharte_hablar",
-      "title": "Escucharte Hablar",
-      "artist": "Marcos Witt",
-      "key": "G",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "e|-----------------------------------------\nB|-----------------------------------------\nG|-12-14/16-14--12-11-12/14-14-------12-12-\nD|-----------------------------12-14-------\nA|-----------------------------------------\nE|-----------------------------------------\n------------|\n------------|\n12-------14-|\n---14-12----|\n------------|\n------------|\n\nG                  D\nQuiero escuchar tu dulce voz\n    C          Am            D\nrompiendo el silencio en mi ser\nG                  D\nse que me haria estremecer\n     C     Am        D\nme haria llorar o reir\n    C      Am       D\ncaeria rendido ante Tí\n\n  G            D\nY no podria estar ante Tí\n    C                      Am          D\nescuchandote hablar sin llorar como un niño\n  G            D\ny pasaria el tiempo asi\n        C\nsin querer nada mas\n     Am          D        G\nnada mas que escucharte hablar",
-      "fav": false,
-      "updatedAt": 1795720595511
     },
     {
       "id": "wp_full_esp_ritu_santo",
@@ -1304,6 +1430,20 @@
       "body": "Intro:     Cmaj7  |  D/C |  Bm7 |  Em\n           Cmaj7  |  D/C | Bm7  |  C/D\n\nG       D/F#  Em    C/G  G     D/F#\nEste es mi   deseo, honrarte a  ti\n\nEm         D/F#   G           Fmaj9 C  C/D\nCon  todo  mi   ser  te adoro a ti\n\nG           D/F#    Em          C/G G  D/F#\nCon  todas  mis    fuerzas  te  alabaré\n\nEm   D/F#  G       Fmaj9 C C/D\nMi adoración   eres tú\n\nCoro:\n\nG               D/F#                Am7\nHoy te rindo mi ser,  te doy mi corazón\n\nC/D\nYo vivo para ti\n\nG        D/F#     Am7\nEn cada palpitar, mientras halla aliento en mi\n\n     C/D    D       G\nDios has tu obra en mí.\n\nPuente:\n\nCmaj7          D/C         Bm7   Em\nRindo  mi  ser,   mi    corazón.",
       "fav": false,
       "updatedAt": 1795720595457
+    },
+    {
+      "id": "wp_full_es_tiempo",
+      "title": "Es Tiempo",
+      "artist": "Hillsong United",
+      "key": "A",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "INTRODUCCION: F#5 E5 D5 E5 (pueden usar octavas)\ne------7-9---7-9-------------\nB-10-10----9-----7---10-9----\nG-------------------------9--x2\n\nSEGUNDA PARTE: D5-E5 C#5 D5 E5\nG-7---9--6-(4-6)-7---9-----------\nxD-------------------------------\nA-5---7--4-------5---7-----------x2\n\nTERCERA PARTE: /F#5 A5 D5 E5/ A5\ne-------------------------------------------\nB-12-(14)-10--9-12-14--9-12--14-10---9-12--(9)-10-10-\nG---------------------------------------------\nse queda en A\n\nB-10-10-10-------------------\n        A5\n/verso1: Amor inexplicable\n                    F#m\nTu Vida diste en la cruz\nD5                A5\nTuyo soy por siempre\n\ne-----------------------------------\nB---14--14---14---------------------\nG-11--11--------10-12-14------------\nD----------14-----------------------\n\nB-10-10-10--------------------\n\n       A5\nVerso2: Y En Tu Misericordia\n                      F#m\nMe diste vida diste amor\n\ne-----------------------------------\nB---14--14---14---------------------\nG-11--11--------10-12-14------------\nD----------14-----------------------\n\nD5          A5\n Tu gran Amor\n\ne------9-10-------9.10------9-10.\nB-9-10------10-12------9-10-----\nG------------------------------- rasgueo en D8\n\n              E5        F#m           E5-D5\nPrecoro: /Es tiempo de decidir por quien vivo\n    E5          F#m          D8\nTe seguiré, mi alabanza Te daré ¡Jesús!/\n\n          A5\nCoro: /por TI por Ti Lo entrego todo\nF#5                    D5   desliz: C#8-B8-A8\nSolo a Ti mi alabanza doy; toda mi alabanza doy\n   A5\nPor Ti por Ti es por Quien vivo\n    F#5                     D5                  A5\nTe alabaré con todo lo que soy;toda mi alabanza doy//\n\n      F#m D5 A5 (E) F#5\ne-----------------------------------\nB---14--14---14---------------------\nG-11--11--------10-12-14------------\nD----------14-----------------------\n\ne------------------------------\nB-14----15----14----10--9------\nG------------------------------x2\n         F#5\nPuente: /Tuyo soy Señor\nB5                D5          A5       E  E5\nVivo para darte gloria Dios gloria y honor/\n            /precoro + coro/\n\n F#m D5 A5 (E) F#5\ne---9---9---9------------------\nB-7---7---5---10-12-14---------\nG------------------------------\nFin en A\n\nACORDES 5:quintas 8:octavas\nD8  E---10------| C#8 E---9-------|\n    B---10------|     B---9-------|\n    G---7-------|     G---6-------|\n    D---7-------|     D---6-------|\n    xA-----------     xA-----------\n\nB8  E---7-------|  A8 E---5-------|\n    B---7-------|     B---5-------|\n    G---4-------|     G---2-------|\n    D---4-------|     D---2-------|\n    xA-----------     A---0--------\n\nBENDIONES Y QUE LES SIRVA. ESTOS SON LAS NOTAS ORIGINALES",
+      "fav": false,
+      "updatedAt": 1795720595582
     },
     {
       "id": "wp_full_estoy_convencido",
@@ -1360,6 +1500,20 @@
       "body": "[Intro]\n|E       |B7      |E   A   |B7  E   |\n\n[Verso 1]\nE                  B7        E\nFirmes y adelante, huestes de la fe\nA         E         B7        E\nSin temor alguno, que Jesús nos ve\nB7                 E\nJefe soberano, Cristo al frente va\nA         E         B7         E\nY la regia enseña tremolando está\n\n[Coro]\nE                  B7        E\nFirmes y adelante, huestes de la fe\nA         E         B7        E\nSin temor alguno, que Jesús nos ve\n\n[Verso 2]\nE                  B7        E\nAl sagrado nombre de nuestro Adalid\nA         E         B7        E\nTiembla el enemigo y huye de la lid\nB7                 E\nNuestra es la victoria, dad a Dios loor\nA        E         B7         E\nY óigalo el averno lleno de pavor",
       "fav": false,
       "updatedAt": 1795824000000
+    },
+    {
+      "id": "wp_pd_003_fuentedelavidaeter",
+      "title": "Fuente de la Vida Eterna",
+      "artist": "Himno Clásico · Robert Robinson (1758)",
+      "key": "D",
+      "bpm": 82,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nD               A\nFuente de la vida eterna\nG        D      A      D\nY de toda bendición,\nD               A\nEnsalzar tu gracia tierna\nG        D      A      D\nDebe cada corazón.\n\n[Estrofa 2]\nD        G      D      Bm\nTu piedad inagotable,\nD        G      D      A\nAbundante en perdonar,\nD               A\nÚnico Ser adorable,\nG        D      A      D\nGloria a Ti debemos dar.\n\n[Estrofa 3]\nD                A\nDe los cánticos celestes\nG        D       A     D\nTe quisiéramos cantar,\nD                 A\nEntonados por las huestes\nG         D       A    D\nQue lograste rescatar.\n\n[Estrofa 4]\nD         G       D     Bm\nAlmas que a buscar viniste\nD         G       D     A\nPorque les tuviste amor,\nD                 A\nDe ellas te compadeciste\nG         D       A     D\nCon tiernísimo favor.",
+      "fav": false,
+      "updatedAt": 1796459559644
     },
     {
       "id": "wp_full_fuiste_a_la_cruz",
@@ -1460,20 +1614,6 @@
       "updatedAt": 1795720595490
     },
     {
-      "id": "wp_full_gracia_sublime_es",
-      "title": "Gracia sublime es",
-      "artist": "Adoración",
-      "key": "Bb",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "Alabanza y Adoración",
-      "notes": "",
-      "body": "© COPYRIGHT 2013 PHIL WICKHAM\n\nBPM 98 ?\n\nINTRO\nBb Eb\n\nVERSO 1\nBb\n  ¿Quién rompe el poder de el Pecado?\nEb\n  Su amor es fuerte y poderoso\nGm                  F                  Eb\n  El Rey de gloria,    El Rey de majestad\nBb\n  Conmueve el mundo con su estruendo\nEb\n  Y nos asombra con maravillas\nGm                  F                  Eb\n  El Rey de gloria,    El Rey de majestad\n\nCORO\n                Bb\nGracia sublime es\n                Eb\nPerfecto es su amor\n              Gm\nTomaste mi lugar\n                 F\nCargaste Tú mi cruz\n               Bb\nTu vida diste ahí\n               Eb\nY ahora libre Soy\nGm\nOh Jesús te adoro\nF\nPor lo que hiciste en mí\n\nINTRO\nBb Eb\n\nBb\n Pusiste en orden todo el caos\nEb\n  Nos adoptaste como tus Hijos\nGm                  F                  Eb\n  El Rey de gloria,   El Rey de majestad\nBb\n  El que gobierna con su justicia\nEb\n  Y resplandece con su belleza\nGm                  F                  Eb\n  El Rey de Gloria,   El Rey de majestad\n\nCORO\nGracia sublime es\n                Eb\nPerfecto es su amor\n              Gm\nTomaste mi lugar\n                 F\nCargaste Tú mi cruz\n               Bb\nTu vida diste ahí\n               Eb\nY ahora libre Soy\nGm\nOh Jesús te adoro\nF                          Eb\nPor lo que hiciste en mí\n\nPUENTE\n   Bb\n///Digno es el Cordero de Dios\nEb\nDigno es el Rey que la muerte venció///\n\nGm          Bb             Eb\nDigno es el Cordero de Dios\n\nEb\nDigno, Digno, Digno\n\nCORO\nGracia sublime es\n                Eb\nPerfecto es su amor\n              Gm\nTomaste mi lugar\n                 F\nCargaste Tú mi cruz\n               Bb\nTu vida diste ahí\n               Eb\nY ahora libre Soy\nGm\nOh Jesús te adoro\nF\nPor lo que hiciste en mí",
-      "fav": false,
-      "updatedAt": 1795697293426
-    },
-    {
       "id": "wp_full_gracias",
       "title": "Gracias",
       "artist": "Marcos Witt",
@@ -1500,6 +1640,20 @@
       "body": "Si Tienen Una Pregunta O Comentario Mandenme Un Mensaje A Mi Email\nY Espero Que Les Sea De Bendicion Y Les Ayude A Sacar Este Canto:]\n\nIntro:A-D-E-A  Pian Cover:C#-D-E-B-F#-E-G#x2-A-B-E\n\n  LA            RE   MI LA\nGracias por la Cruz Oh Dios\nLA              RE   MI  LA\nEl precio que pagaste por mí\n             F#m\nLlevando mí pecado ahí\nMI      RE       SIm   LA  MI\nSublime amor Tu gracia me Salvó\n  LA            RE   MI LA\nGracias por tu amor Dios\n             RE   MI  LA\nTus manos clavadas por mí\n             F#m\nMe has lavado Oh Señor\nMI      RE       SIm   LA  MI\nConozco hoy tu abrazo y tu perdón\nLA           MI\nDigno es el Señor\nSIm7  LA    RE\nEn su trono esta\nMI     RE   DO#  RE\nHoy te coronamos Rey\n  SIm    LA  MI\nY Reinas con poder\nLA       MI\nAltísimo Señor\nSIm   LA/DO#      RE\nJesús hijo de Dios\n       MI     RE      DO#  RE\nQue Al Amanecer En La Cruz Murio\nSIm         LA-MI-RE\nDigno es el Señor\nSIm         LA-MI-RE\nDigno es el Señor\nCuando Queda Cantando \"Digno Es El Senor\"Repite:Sim-La-Mi-Re",
       "fav": false,
       "updatedAt": 1795720595613
+    },
+    {
+      "id": "wp_full_gracia_sublime_es",
+      "title": "Gracia sublime es",
+      "artist": "Adoración",
+      "key": "Bb",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "Alabanza y Adoración",
+      "notes": "",
+      "body": "© COPYRIGHT 2013 PHIL WICKHAM\n\nBPM 98 ?\n\nINTRO\nBb Eb\n\nVERSO 1\nBb\n  ¿Quién rompe el poder de el Pecado?\nEb\n  Su amor es fuerte y poderoso\nGm                  F                  Eb\n  El Rey de gloria,    El Rey de majestad\nBb\n  Conmueve el mundo con su estruendo\nEb\n  Y nos asombra con maravillas\nGm                  F                  Eb\n  El Rey de gloria,    El Rey de majestad\n\nCORO\n                Bb\nGracia sublime es\n                Eb\nPerfecto es su amor\n              Gm\nTomaste mi lugar\n                 F\nCargaste Tú mi cruz\n               Bb\nTu vida diste ahí\n               Eb\nY ahora libre Soy\nGm\nOh Jesús te adoro\nF\nPor lo que hiciste en mí\n\nINTRO\nBb Eb\n\nBb\n Pusiste en orden todo el caos\nEb\n  Nos adoptaste como tus Hijos\nGm                  F                  Eb\n  El Rey de gloria,   El Rey de majestad\nBb\n  El que gobierna con su justicia\nEb\n  Y resplandece con su belleza\nGm                  F                  Eb\n  El Rey de Gloria,   El Rey de majestad\n\nCORO\nGracia sublime es\n                Eb\nPerfecto es su amor\n              Gm\nTomaste mi lugar\n                 F\nCargaste Tú mi cruz\n               Bb\nTu vida diste ahí\n               Eb\nY ahora libre Soy\nGm\nOh Jesús te adoro\nF                          Eb\nPor lo que hiciste en mí\n\nPUENTE\n   Bb\n///Digno es el Cordero de Dios\nEb\nDigno es el Rey que la muerte venció///\n\nGm          Bb             Eb\nDigno es el Cordero de Dios\n\nEb\nDigno, Digno, Digno\n\nCORO\nGracia sublime es\n                Eb\nPerfecto es su amor\n              Gm\nTomaste mi lugar\n                 F\nCargaste Tú mi cruz\n               Bb\nTu vida diste ahí\n               Eb\nY ahora libre Soy\nGm\nOh Jesús te adoro\nF\nPor lo que hiciste en mí",
+      "fav": false,
+      "updatedAt": 1795697293426
     },
     {
       "id": "wp_full_grande_es_tu_fidelidad",
@@ -1600,6 +1754,20 @@
       "updatedAt": 1795824000000
     },
     {
+      "id": "wp_full_hay_una_unci_n_aqu",
+      "title": "Hay Una Unción Aquí",
+      "artist": "Iglesia Rey De Reyes",
+      "key": "A",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "[Verse]\nEmaj9      F#m7   Badd9\nHay una unción aquí,\n B/A    Abm7 Cdim C#m7\nCayendo soobreeee mí,\n Fdim  F#m9     B13  E/Eb  Eadd9\nMudandome, Cambiando mi ser\n\nFdim     F#m7   Badd9\nHay una unción aquí,\n B/A    Abm7 Cdim C#m7\nCayendo soobreeee mí,\n Fdim  F#m9    B13  E/Eb Eadd9 D/F# E/G#\nMudandome, Cambiando mi ser\n\n[Chorus]\n              A                  B/A  B11\nMi espíritu y mi alma, Se están llenando,\n         Absus4       Ab7     C#m7\nCon el Poder de tu Espíritu Santo,\nFdim F#m7      B7    E/Eb Eadd9 D/F# E/G#\nMi vida nunca más, Será igual\n\n              A                  B/A  B11\nMi espíritu y mi alma, Se están llenando,\n         Absus4       Ab7     C#m7\nCon el Poder de tu Espíritu Santo,\nFdim F#m7      B7       E7sus4 Eadd9\nMi vida nunca más, Será igual.\n\n[Verse]\nEmaj9      F#m7   Badd9\nHay una unción aquí,\n B/A    Abm7 Cdim C#m7\nCayendo soobreeee mí,\n Fdim  F#m9     B13  E/Eb  Eadd9\nMudandome, Cambiando mi ser\n\nFdim     F#m7   Badd9\nHay una unción aquí,\n B/A    Abm7 Cdim C#m7\nCayendo soobreeee mí,\n Fdim  F#m9    B13  E/Eb Eadd9 D/F# E/G#\nMudandome, Cambiando mi ser\n\n[Chorus]\n              A                  B/A  B11\nMi espíritu y mi alma, Se están llenando,\n         Absus4       Ab7     C#m7\nCon el Poder de tu Espíritu Santo,\nFdim F#m7      B7    E/Eb Eadd9 D/F# E/G#\nMi vida nunca más, Será igual\n\n              A                  B/A  B11\nMi espíritu y mi alma, Se están llenando,\n         Absus4       Ab7     C#m7\nCon el Poder de tu Espíritu Santo,\nFdim F#m7      B7       E7sus4 Eadd9\nMi vida nunca más, Será igual.\n\n[Verse]\nEmaj9      F#m7   Badd9\nHay una unción aquí,\n B/A    Abm7 Cdim C#m7\nCayendo soobreeee mí,\n Fdim  F#m9     B13  E/Eb  Eadd9\nMudandome, Cambiando mi ser\n\nFdim     F#m7   Badd9\nHay una unción aquí,\n B/A    Abm7 Cdim C#m7\nCayendo soobreeee mí,\n Fdim  F#m9    B13  E/Eb Eadd9 D/F# E/G#\nMudandome, Cambiando mi ser\n\n[Chorus]\n              A                  B/A  B11\nMi espíritu y mi alma, Se están llenando,\n         Absus4       Ab7     C#m7\nCon el Poder de tu Espíritu Santo,\nFdim F#m7      B7    E/Eb Eadd9 D/F# E/G#\nMi vida nunca más, Será igual\n\n              A                  B/A  B11\nMi espíritu y mi alma, Se están llenando,\n         Absus4       Ab7     C#m7\nCon el Poder de tu Espíritu Santo,\nFdim F#m7      B7       E7sus4 Eadd9\nMi vida nunca más, Será igual.\n\n[Outro]\n   F#m7         B7   Cdim C#m7\nMi vida nunca más será igual\nFdim F#m9       B7  Cdim C#m7\nMi vida nunca más será igual\nFdim F#m9       B13   E/Eb Eadd9\nMi vida nunca más será igual\n\n{x_sccrd_tr}",
+      "fav": false,
+      "updatedAt": 1795720595561
+    },
+    {
       "id": "wp_full_hay_un_rey",
       "title": "Hay un rey",
       "artist": "Toma tu Lugar",
@@ -1626,20 +1794,6 @@
       "body": "Intro: Em - D - C - Am - Em\n\nEm.             D\nSobre el trono de Justicia\nC.       Am.        Em\nEternamente abra un Rey\n\nEm.             D\nEl volvera para gobernar\nC.        Am.      Em\nLas naciones en amor\n\n               Em\n//Que ruja el León\n                       D\nQue la tierra se estremezca\n        C.    Am.     Em\nAnte la majestad de JESÚS //\n\n        C              D\nHay un rey, Cristo mi rey\n               Bm7\nCristo ven gobierna mi hogar\n           Em7\nVenga tu reino en la ciudad\n\n   C                 D\nY todo ojo te verá, toda lengua cantará\n Em7               Bm7\nCristo es el rey, Cristo es el rey\n\nC       D     Em7          Bm7\nSanto, santo, santo Dios poderoso\n\n             Em                D\nNingun principado ni las potestades,\n             C                 Am\nni armas forjadas. Quien podra? Quien podra?\n              Em                  D\nNo han prevalecido, a caido el enmigo,\n                    C                Am\nel infierno fue vencido. Quien podra? Quien podra?\n\n{x_sccrd_tr}",
       "fav": false,
       "updatedAt": 1795720595469
-    },
-    {
-      "id": "wp_full_hay_una_unci_n_aqu",
-      "title": "Hay Una Unción Aquí",
-      "artist": "Iglesia Rey De Reyes",
-      "key": "A",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "[Verse]\nEmaj9      F#m7   Badd9\nHay una unción aquí,\n B/A    Abm7 Cdim C#m7\nCayendo soobreeee mí,\n Fdim  F#m9     B13  E/Eb  Eadd9\nMudandome, Cambiando mi ser\n\nFdim     F#m7   Badd9\nHay una unción aquí,\n B/A    Abm7 Cdim C#m7\nCayendo soobreeee mí,\n Fdim  F#m9    B13  E/Eb Eadd9 D/F# E/G#\nMudandome, Cambiando mi ser\n\n[Chorus]\n              A                  B/A  B11\nMi espíritu y mi alma, Se están llenando,\n         Absus4       Ab7     C#m7\nCon el Poder de tu Espíritu Santo,\nFdim F#m7      B7    E/Eb Eadd9 D/F# E/G#\nMi vida nunca más, Será igual\n\n              A                  B/A  B11\nMi espíritu y mi alma, Se están llenando,\n         Absus4       Ab7     C#m7\nCon el Poder de tu Espíritu Santo,\nFdim F#m7      B7       E7sus4 Eadd9\nMi vida nunca más, Será igual.\n\n[Verse]\nEmaj9      F#m7   Badd9\nHay una unción aquí,\n B/A    Abm7 Cdim C#m7\nCayendo soobreeee mí,\n Fdim  F#m9     B13  E/Eb  Eadd9\nMudandome, Cambiando mi ser\n\nFdim     F#m7   Badd9\nHay una unción aquí,\n B/A    Abm7 Cdim C#m7\nCayendo soobreeee mí,\n Fdim  F#m9    B13  E/Eb Eadd9 D/F# E/G#\nMudandome, Cambiando mi ser\n\n[Chorus]\n              A                  B/A  B11\nMi espíritu y mi alma, Se están llenando,\n         Absus4       Ab7     C#m7\nCon el Poder de tu Espíritu Santo,\nFdim F#m7      B7    E/Eb Eadd9 D/F# E/G#\nMi vida nunca más, Será igual\n\n              A                  B/A  B11\nMi espíritu y mi alma, Se están llenando,\n         Absus4       Ab7     C#m7\nCon el Poder de tu Espíritu Santo,\nFdim F#m7      B7       E7sus4 Eadd9\nMi vida nunca más, Será igual.\n\n[Verse]\nEmaj9      F#m7   Badd9\nHay una unción aquí,\n B/A    Abm7 Cdim C#m7\nCayendo soobreeee mí,\n Fdim  F#m9     B13  E/Eb  Eadd9\nMudandome, Cambiando mi ser\n\nFdim     F#m7   Badd9\nHay una unción aquí,\n B/A    Abm7 Cdim C#m7\nCayendo soobreeee mí,\n Fdim  F#m9    B13  E/Eb Eadd9 D/F# E/G#\nMudandome, Cambiando mi ser\n\n[Chorus]\n              A                  B/A  B11\nMi espíritu y mi alma, Se están llenando,\n         Absus4       Ab7     C#m7\nCon el Poder de tu Espíritu Santo,\nFdim F#m7      B7    E/Eb Eadd9 D/F# E/G#\nMi vida nunca más, Será igual\n\n              A                  B/A  B11\nMi espíritu y mi alma, Se están llenando,\n         Absus4       Ab7     C#m7\nCon el Poder de tu Espíritu Santo,\nFdim F#m7      B7       E7sus4 Eadd9\nMi vida nunca más, Será igual.\n\n[Outro]\n   F#m7         B7   Cdim C#m7\nMi vida nunca más será igual\nFdim F#m9       B7  Cdim C#m7\nMi vida nunca más será igual\nFdim F#m9       B13   E/Eb Eadd9\nMi vida nunca más será igual\n\n{x_sccrd_tr}",
-      "fav": false,
-      "updatedAt": 1795720595561
     },
     {
       "id": "wp_full_haz_llover",
@@ -1752,6 +1906,20 @@
       "body": "[Intro]\nC#m  E  F#m7  G#m7  x2\n\n[Verse 1]\nE\n  I see the King of glory\nC#m\nComing on the clouds with fire\n                 F#m                     B\nThe whole earth shakes, the whole earth shakes\n  C#m\nYeah\nE\n  I see His love and mercy\nC#m\nWashing over all our sin\n            F#m              B\nThe people sing, the people sing\n\n[Chorus]\n     E/G# A        B   C#m\nHo - sanna, Ho - san - na\n   A           C#m B\nHosanna in the Highest\n     E/G# A        B   C#m\nHo - sanna, Ho - san - na\n    A          B      C#m\nHosanna in the High - est\n\n[Verse 2]\nE\n  I see a generation\nC#m\nRising up to take their place\n               F#m                  B\nWith selfless faith, with selfless faith\nE\n  I see a near revival\nC#m\nStirring as we pray and seek\n              F#m                 B\nWe're on our knees, we're on our knees\n\n[Chorus]\n     E/G# A        B   C#m\nHo - sanna, Ho - san - na\n   A           C#m B\nHosanna in the Highest\n     E/G# A        B   C#m\nHo - sanna, Ho - san - na\n    A          B      C#m\nHosanna in the High - est\n\n[Instrumental]\nC#m  E  F#m7  G#m7  x2\n\n[Bridge]\n A                          B\nHeal my heart and make it clean\n E                       C#m\nOpen up my eyes to the things unseen\n A                        B                C#m\nShow me how to love like You have loved me\nA                               B\nBreak my heart for what breaks Yours\n E                        C#m\nEverything I am for Your Kingdom's cause\n A                         B          A\nAs I walk from earth in - to eterni - ty\n\n[Chorus]\n     E/G# A        B   C#m\nHo - sanna, Ho - san - na\n   A           C#m B\nHosanna in the Highest\n     E/G# A        B   C#m\nHo - sanna, Ho - san - na\n    A          B      E\nHosanna in the High - est\n\n     E/G# A        B   C#m\nHo - sanna, Ho - san - na\n   A           C#m B\nHosanna in the Highest\n     E/G# A        B   C#m\nHo - sanna, Ho - san - na\n    A          B      C#m\nHosanna in the High - est\n    A          B      E\nHosanna in the High - est",
       "fav": false,
       "updatedAt": 1795720595580
+    },
+    {
+      "id": "wp_pd_017_huboquienpormiscul",
+      "title": "Hubo Quien Por Mis Culpas",
+      "artist": "Himno Clásico · H. L. Gilmour (1898)",
+      "key": "G",
+      "bpm": 76,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG                 C        G\nHubo quien por mis culpas muriera en la cruz,\nG                 D\nAun indigno y vil como soy;\nG                 C        G\nSoy feliz, pues su sangre vertió mi Jesús,\nG        D        G\nY con ella mis culpas borró.\n\n[Coro]\nG                 C\nMis pecados llevó en la cruz do murió\nG                 D\nEl sublime, el tierno Jesús;\nG                 C\nLos desprecios sufrió y mi alma salvó,\nG        D        G\nÉl cambió mis tinieblas en luz.\n\n[Estrofa 2]\nG                 C        G\nÉl es tierno y amante cual nadie lo fue,\nG                 D\nPues convierte al infiel corazón;\nG                 C        G\nY por esa paciencia y ternura yo sé\nG        D        G\nQue soy libre de condenación.\n\n[Estrofa 3]\nG                 C        G\nEs mi anhelo constante a Cristo seguir,\nG                 D\nMi camino su ejemplo marcó;\nG                 C        G\nY por darme la vida Él quiso morir,\nG        D        G\nEn su cruz mi pecado clavó.",
+      "fav": false,
+      "updatedAt": 1796459559644
     },
     {
       "id": "wp_full_inagotable",
@@ -1922,6 +2090,20 @@
       "updatedAt": 1795720595479
     },
     {
+      "id": "wp_full_las_naciones_cantar_n",
+      "title": "Las Naciones Cantarán",
+      "artist": "Danilo Montero",
+      "key": "E",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "E                     A    B    E\nEstamos todos unidos adorándote Señor.\n                       A     B      E\nAlabanzas elevamos en tu presencia hoy.\n\n      C#m            B           A    B     E\nTe cantamos 'Eres digno de suprema exaltación.'\n       C#m          B         A                  G#7\nLas naciones cantarán 'Digno eres, Cordero de Gloria.\n\n           C#m  B  A  B7\nDigno eres Tú.'\n\n{x_sccrd_col}",
+      "fav": false,
+      "updatedAt": 1795720595633
+    },
+    {
       "id": "wp_full_la_sunamita",
       "title": "La Sunamita",
       "artist": "Montesanto",
@@ -1948,20 +2130,6 @@
       "body": "Intro:\nE|---------------------------------|\nB|----11-13-14---------------------|\nG|---------------------------------|\nD|---------------------------------|\nA|---------------------------------|\nE|---------------------------------|\n\nE|-------------16-13-13------------|\nB|----11-13-14----------13---------|\nG|---------------------------------|\nD|---------------------------------|\nA|---------------------------------|\nE|---------------------------------|\n\nVerso:\n\nBm                       G                      D    A\nSe abren los Cielos, se escucha un sonido celestial\nBm                   G                       D       A\nUnido a las voces, de un pueblo que te quiere adorar\nBm                      G                  D      A\nEl Espíritu de Dios, se mueve libre en este lugar\nBm                        G                 D         A\nEl Padre alegre está, al ver la novia a unirse adorar   (se escucha)\n\nCoro:\n\nBm              G\nLa tierra canta, el cielo adora\nD               A\n Y todos gritan   que Tú eres santo\n\nPuente:\n\nBm                         G\nAngeles se unen hoy, cantamos a una sola voz\nD      A\nSanto, santo\n\n{x_sccrd_tr}",
       "fav": false,
       "updatedAt": 1795720595667
-    },
-    {
-      "id": "wp_full_las_naciones_cantar_n",
-      "title": "Las Naciones Cantarán",
-      "artist": "Danilo Montero",
-      "key": "E",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "E                     A    B    E\nEstamos todos unidos adorándote Señor.\n                       A     B      E\nAlabanzas elevamos en tu presencia hoy.\n\n      C#m            B           A    B     E\nTe cantamos 'Eres digno de suprema exaltación.'\n       C#m          B         A                  G#7\nLas naciones cantarán 'Digno eres, Cordero de Gloria.\n\n           C#m  B  A  B7\nDigno eres Tú.'\n\n{x_sccrd_col}",
-      "fav": false,
-      "updatedAt": 1795720595633
     },
     {
       "id": "wp_full_levanto_mis_manos",
@@ -2020,6 +2188,20 @@
       "updatedAt": 1795720595478
     },
     {
+      "id": "wp_pd_019_lluviasdegracia",
+      "title": "Lluvias de Gracia",
+      "artist": "Himno Clásico · Daniel W. Whittle (1883)",
+      "key": "G",
+      "bpm": 92,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG                 C        G\nDios nos ha dado promesa:\nD                 G\n«Lluvias de gracia enviaré,\nG                 C        G\nDones que os den fortaleza;\nD                 G\nGran bendición os daré».\n\n[Coro]\nG                 C\nLluvias de gracia,\nD                 G\nLluvias pedimos, Señor;\nG                 C\nMándanos lluvias copiosas,\nG        D        G\nLluvias del Consolador.\n\n[Estrofa 2]\nG                 C        G\nCristo nos dio la promesa\nD                 G\nDel santo Consolador,\nG                 C        G\nDándonos paz y pureza,\nD                 G\nPara su gloria y honor.\n\n[Estrofa 3]\nG                 C        G\n¡Oh Dios, a todo creyente\nD                 G\nMuestra tu amor y poder!\nG                 C        G\nTú eres de gracia la fuente,\nD                 G\nLlena de paz nuestro ser.",
+      "fav": false,
+      "updatedAt": 1796459559644
+    },
+    {
       "id": "wp_full_lo_har_s_otra_vez",
       "title": "Lo harás otra vez",
       "artist": "Elevation Worship",
@@ -2076,6 +2258,34 @@
       "updatedAt": 1795720595684
     },
     {
+      "id": "wp_full_m_s_all_del_sol",
+      "title": "Más Allá Del Sol",
+      "artist": "Himno Clásico · Emiliano Ponce",
+      "key": "D",
+      "bpm": 96,
+      "capo": 0,
+      "tuning": "E A D G B E",
+      "setlist": "Himnos Clásicos",
+      "notes": "Dominio público · Letra completa y acordes alineados y verificados",
+      "body": "[Intro]\n|D       |G   D   |A7      |D       |\n\n[Verso 1]\nD                  A7\nAunque en esta vida no tengo riquezas\n                                D\nSé que allá en la gloria tengo una mansión\nD7                 G\nCual alma perdida entre las pobrezas\nD            A7          D\nDe mí, Jesucristo tuvo compasión\n\n[Coro]\nD7                 G\nMás allá del sol, más allá del sol\nA7                               D\nYo tengo un hogar, hogar, bello hogar, más allá del sol\nD7                 G\nMás allá del sol, más allá del sol\nA7                               D\nYo tengo un hogar, hogar, bello hogar, más allá del sol\n\n[Verso 2]\nD                  A7\nAsí por el mundo yo voy caminando\n                               D\nDe pruebas rodeado y de tentación\nD7                 G\nPero Jesucristo que me está llamando\nD            A7          D\nMe llevará salvo hasta su mansión",
+      "fav": false,
+      "updatedAt": 1795824000000
+    },
+    {
+      "id": "wp_pd_010_masblancoquelaniev",
+      "title": "Más Blanco Que la Nieve",
+      "artist": "Himno Clásico · James Nicholson (1872)",
+      "key": "G",
+      "bpm": 78,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG                 C        G\nYo quiero ser limpio, bendito Jesús;\nG                 Em       D\nDeseo por siempre andar en tu luz;\nG                 C        G\nTan solo en tu sangre limpieza tendré,\nG        D        G\nLavado y más blanco que nieve seré.\n\n[Coro]\nD                 G\nMás blanco sí que la nieve seré;\nC        G        D        G\nLavado en la sangre y limpio por fe.\n\n[Estrofa 2]\nG                 C        G\nQue en mi alma no pueda lo impuro quedar,\nG                 Em       D\nTu sangre mis manchas las puede quitar;\nG                 C        G\nPecados e ídolos desechos veré,\nG        D        G\nLavado y más blanco que nieve seré.\n\n[Estrofa 3]\nG                 C        G\nTú, Cristo, me ves que esperando yo estoy\nG                 Em       D\nQue vengas a darme tu espíritu hoy;\nG                 C        G\nAl que es contrito jamás dejarás;\nG        D        G\nLavado y más blanco que nieve me harás.",
+      "fav": false,
+      "updatedAt": 1796459559644
+    },
+    {
       "id": "wp_full_mateo_21_12",
       "title": "Mateo 21-12",
       "artist": "Emanuel Deliser",
@@ -2118,6 +2328,20 @@
       "updatedAt": 1795720595432
     },
     {
+      "id": "wp_full_miel_san_marcos",
+      "title": "Miel San Marcos",
+      "artist": "Me Gozare",
+      "key": "Am",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "Am\n//Cuando el Señor hiciere volver\n             G\nDe la cautividad\n        Dm              E\nseremos como los que sueñan//\n\n  Am\n//Mi boca llenará de risa,\n    G\nmis labios de alabanza,\n  Dm\nEntonces dirán las naciones:\n           E\nGrandes cosas ha hecho\n\nel Señor//\n\n          Am\n//Me gozaré, me gozaré,\n\nme gozaré,\n                 G\nme gozaré en Jehová.\n          Dm\nPues ha llevado todo mi dolor,\n             E\n me ha hecho libre//\n\n  Am\n//Así como David cantaba,\n G\nasí como David danzaba,\nDm\nasí como David fluía\n          E\nen su presencia//",
+      "fav": false,
+      "updatedAt": 1795720595502
+    },
+    {
       "id": "wp_full_mi_esperanza_esta_en_jesus",
       "title": "Mi esperanza esta en Jesus",
       "artist": "Betel Music",
@@ -2130,6 +2354,20 @@
       "body": "A             Esus\nCuán grande abismo entre nosotros\n           D    F#m         Esus\nCuán alto monte fallé escalar\n          A              Esus\nCon desespero volví al cielo\n         D        Esus    A\nY en la noche te hice llamar\n\n              D               A\nAllí en lo oscuro tu amor profundo\n           F#m             Esus\nCruzó la sombra y me alcanzó\n            A                Esus\nYa es consumado y el fin escrito\n        D       E       A   F#m  D\nMi esperanza está en Jesús\n\n          A                Esus\nQuien imagina piedad tan grande\n            D   F#m       Esus\nTan plena gracia al corazón\n          A              Esus\nEl Dios eterno dejó Su gloria\n         D       Esus   A\nDe mi pecado Él se vistió\n              D               A\nLa cruz ha hablado, soy perdonado\n          F#m          Esus\nEl Rey de Reyes me adoptó\n          A             Esus\nSeñor hermoso, te pertenezco\n        D       E       A\nMi esperanza está en Jesús\n\n     D   A           Esus      F#m\nOh Aleluya, sea al que me libertó\n      D  A      Esus          F#m\nAleluya, de la muerte me arrancó\n       D            A\nLas cadenas quebrantó\n         E               F#m\nY en su nombre hay salvación\n        D       Esus     A\nMi esperanza está en Jesús\n\n          A               Esus\nY tus promesas fueron selladas\n            D  F#m      Esus\nCuando tu cuerpo resucitó\n          A/C#               E\nDesde el silencio tu gran rugido\n             D         E        F#m\nQuebró el poder de la muerte en mi\n       D       E     A\nLa victoria esta en Tí\n\n        D       E        F#m7\nMi esperanza está en Jesús\n        D       E       A\nMi esperanza está en Jesús",
       "fav": false,
       "updatedAt": 1795720595661
+    },
+    {
+      "id": "wp_pd_008_mifeesperaenti",
+      "title": "Mi Fe Espera en Ti",
+      "artist": "Himno Clásico · Ray Palmer (1830)",
+      "key": "D",
+      "bpm": 76,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nD        A        Bm\nMi fe espera en Ti,\nG        D        A\nCordero, quien por mí\nD        G        A\nFuiste a la cruz;\nD        G        D\nEscucha mi oración,\nG        D        A\nDame tu bendición,\nD        G        D\nLlene mi corazón\nA        D\nTu santa luz.\n\n[Estrofa 2]\nD        A        Bm\nTu gracia en mi alma pon;\nG        D        A\nGuarde mi corazón\nD        G        A\nTu sumo amor.\nD        G        D\nTu sangre carmesí\nG        D        A\nDiste en la cruz por mí;\nD        G        D\nQue viva para Ti\nA        D\nCon fiel ardor.\n\n[Estrofa 3]\nD        A        Bm\nA ruda lid iré,\nG        D        A\nY pruebas hallaré;\nD        G        A\nMi guía sé;\nD        G        D\nLíbrame de ansiedad,\nG        D        A\nGuárdame en santidad,\nD        G        D\nY por la eternidad\nA        D\nTe alabaré.",
+      "fav": false,
+      "updatedAt": 1796459559644
     },
     {
       "id": "wp_full_mi_gozo",
@@ -2174,6 +2412,20 @@
       "updatedAt": 1795720595503
     },
     {
+      "id": "wp_full_mira_lo_que_hizo_dios",
+      "title": "Mira lo que hizo Dios",
+      "artist": "Marco Barrientos",
+      "key": "G",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "G13\nMira lo que hizo Dios\nG13\nMira lo que hizo Dios\nG13          F13   F#13\nSanó mi cuerpo\n G13        F13    F#13\nTocó mi mente\n G13  G13 G Amaj7  A#dim G/B C7\nMe salvó justo  a   tiempo   y yo le alabaré\nC7                   C13  B13  A#13\nEs el mismo de ayer\nA13\nLe alabaremos\nDaug9             G13   D13\nMira lo que hizo Dios.\n\nEspero que les guste, y alaben al señor con todo su corazón\n¡Dios les bendiga!. Por [email protected]\n Ah! diganle NOP a las drogas.",
+      "fav": false,
+      "updatedAt": 1795720595526
+    },
+    {
       "id": "wp_full_mi_roca",
       "title": "Mi Roca",
       "artist": "Hillsong En Español",
@@ -2202,34 +2454,6 @@
       "updatedAt": 1795720595550
     },
     {
-      "id": "wp_full_miel_san_marcos",
-      "title": "Miel San Marcos",
-      "artist": "Me Gozare",
-      "key": "Am",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "Am\n//Cuando el Señor hiciere volver\n             G\nDe la cautividad\n        Dm              E\nseremos como los que sueñan//\n\n  Am\n//Mi boca llenará de risa,\n    G\nmis labios de alabanza,\n  Dm\nEntonces dirán las naciones:\n           E\nGrandes cosas ha hecho\n\nel Señor//\n\n          Am\n//Me gozaré, me gozaré,\n\nme gozaré,\n                 G\nme gozaré en Jehová.\n          Dm\nPues ha llevado todo mi dolor,\n             E\n me ha hecho libre//\n\n  Am\n//Así como David cantaba,\n G\nasí como David danzaba,\nDm\nasí como David fluía\n          E\nen su presencia//",
-      "fav": false,
-      "updatedAt": 1795720595502
-    },
-    {
-      "id": "wp_full_mira_lo_que_hizo_dios",
-      "title": "Mira lo que hizo Dios",
-      "artist": "Marco Barrientos",
-      "key": "G",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "G13\nMira lo que hizo Dios\nG13\nMira lo que hizo Dios\nG13          F13   F#13\nSanó mi cuerpo\n G13        F13    F#13\nTocó mi mente\n G13  G13 G Amaj7  A#dim G/B C7\nMe salvó justo  a   tiempo   y yo le alabaré\nC7                   C13  B13  A#13\nEs el mismo de ayer\nA13\nLe alabaremos\nDaug9             G13   D13\nMira lo que hizo Dios.\n\nEspero que les guste, y alaben al señor con todo su corazón\n¡Dios les bendiga!. Por [email protected]\n Ah! diganle NOP a las drogas.",
-      "fav": false,
-      "updatedAt": 1795720595526
-    },
-    {
       "id": "wp_full_montesanto",
       "title": "Montesanto",
       "artist": "Derramo El Perfume",
@@ -2244,20 +2468,6 @@
       "updatedAt": 1795720595627
     },
     {
-      "id": "wp_full_m_s_all_del_sol",
-      "title": "Más Allá Del Sol",
-      "artist": "Himno Clásico · Emiliano Ponce",
-      "key": "D",
-      "bpm": 96,
-      "capo": 0,
-      "tuning": "E A D G B E",
-      "setlist": "Himnos Clásicos",
-      "notes": "Dominio público · Letra completa y acordes alineados y verificados",
-      "body": "[Intro]\n|D       |G   D   |A7      |D       |\n\n[Verso 1]\nD                  A7\nAunque en esta vida no tengo riquezas\n                                D\nSé que allá en la gloria tengo una mansión\nD7                 G\nCual alma perdida entre las pobrezas\nD            A7          D\nDe mí, Jesucristo tuvo compasión\n\n[Coro]\nD7                 G\nMás allá del sol, más allá del sol\nA7                               D\nYo tengo un hogar, hogar, bello hogar, más allá del sol\nD7                 G\nMás allá del sol, más allá del sol\nA7                               D\nYo tengo un hogar, hogar, bello hogar, más allá del sol\n\n[Verso 2]\nD                  A7\nAsí por el mundo yo voy caminando\n                               D\nDe pruebas rodeado y de tentación\nD7                 G\nPero Jesucristo que me está llamando\nD            A7          D\nMe llevará salvo hasta su mansión",
-      "fav": false,
-      "updatedAt": 1795824000000
-    },
-    {
       "id": "wp_full_nada_es_imposible",
       "title": "Nada es imposible",
       "artist": "Marco Barrientos",
@@ -2270,6 +2480,20 @@
       "body": "Nada es Imposible\n\nCoro\n Bb\n   Por Ti, todo lo puedo\n F                  Gm\n   Todo es posible, y la fuerza Tú me das\n D#\n   Nada es imposible\n Bb\n   Por Ti, los ojos se abren\n F                  Gm\n   Cadenas son rotas, y yo viviré por Fe\n D#\n   Nada es imposible\n\n  Interludio: D# - Bbm Cm D#\n\n Verso\n Bb    Cm             D#\n   No Viviré por lo que veo\n Gm     F             D#\n   No Viviré por lo que siento\n Gm         F        D#        (D-D#)\n   Yo se que aquí conmigo Estas\n Gm         F        Cm       D#add9\n   Yo se que Tu Eres Grande Dios\n\n Coro\n\n Intro\n\n Verso\n\n Coro\n\n Puente [---(X6)\n D#                  A#\n   Creo en Ti, creo en Ti\n Cm                    D#\n   Creo en Ti, creo en Ti, Cristo\n\n Coro\n\n Puente [---(X2)\n\n Termina [--- D#m\n\nCualquier duda mi twitter: @bryant_brown",
       "fav": false,
       "updatedAt": 1795720595525
+    },
+    {
+      "id": "wp_full_noche_de_paz",
+      "title": "Noche De Paz",
+      "artist": "Coros De Amor",
+      "key": "G",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "[Intro]\nG D C G D G x2\n\nG\nNoche de paz, noche de amor\nD               G\nTodo duerme en derredor\nC                      G\nEntre los astros que esparcen su luz\nC                     G\nBella anunciando al niñito Jesús\nD                      G\nBrilla la estrella de paz\nG            D7        G\nBrilla la estrella de paz.\n\nG\nNoche de paz, noche de amor\nD              G\nVed que bello resplandor\nC                      G\nLuce en el rostro del niño Jesús\nC                  G\nEn el pesebre del mundo la luz\nD                   G\nAstro de eterno fulgor\nG          D7       G\nAstro de eterno fulgor.\n\n[Instrumental]\nG Em D C D\n\nG\nNoche de paz (noche)\n\nNoche de amor\nD               G\nOye humilde el fiel pastor\nC                  G\nCoros celestes proclaman salud\nC                     G\nGracias y glorias en gran plenitud\nD                      G\nPor nuestro buen redentor\n             D         G\nPor nuestro buen redentor\nD                      G\nPor nuestro buen redentor\n             D         G\nPor nuestro buen redentor.",
+      "fav": false,
+      "updatedAt": 1795720595647
     },
     {
       "id": "wp_full_no_hay_lugar_m_s_alto",
@@ -2300,20 +2524,6 @@
       "updatedAt": 1795720595452
     },
     {
-      "id": "wp_full_noche_de_paz",
-      "title": "Noche De Paz",
-      "artist": "Coros De Amor",
-      "key": "G",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "[Intro]\nG D C G D G x2\n\nG\nNoche de paz, noche de amor\nD               G\nTodo duerme en derredor\nC                      G\nEntre los astros que esparcen su luz\nC                     G\nBella anunciando al niñito Jesús\nD                      G\nBrilla la estrella de paz\nG            D7        G\nBrilla la estrella de paz.\n\nG\nNoche de paz, noche de amor\nD              G\nVed que bello resplandor\nC                      G\nLuce en el rostro del niño Jesús\nC                  G\nEn el pesebre del mundo la luz\nD                   G\nAstro de eterno fulgor\nG          D7       G\nAstro de eterno fulgor.\n\n[Instrumental]\nG Em D C D\n\nG\nNoche de paz (noche)\n\nNoche de amor\nD               G\nOye humilde el fiel pastor\nC                  G\nCoros celestes proclaman salud\nC                     G\nGracias y glorias en gran plenitud\nD                      G\nPor nuestro buen redentor\n             D         G\nPor nuestro buen redentor\nD                      G\nPor nuestro buen redentor\n             D         G\nPor nuestro buen redentor.",
-      "fav": false,
-      "updatedAt": 1795720595647
-    },
-    {
       "id": "wp_full_oc_anos_donde_mis_pies_pueden_fallar",
       "title": "Océanos Donde Mis Pies Pueden Fallar",
       "artist": "Hillsong United",
@@ -2326,6 +2536,20 @@
       "body": "https://www.youtube.com/watch?v=2BJ0OA0nXPY\n\n[Intro]\nBm - A/C# - D - A - G\n\n[Verso 1]\nBm               A/C#   D\n  Tu voz me llama a las aguas\n         A               G\n  Donde mis pies pueden fallar\nBm                    A/C#    D\n  Y ahí te encuentro en lo incierto\n       A          G\n  Caminaré sobre el mar\n\n[Coro]\nG       D        A\n  A tu nombre clamaré\nG           D       A\n  En ti mis ojos fijaré,\n             G\n  en tempestad\n           D        A\n  Descansaré en tu poder\n             G     A/C#    Bm    A   D   A\n  Pues tuyo soy hasta el final\n  G\n\n[Verso 2]\nBm                   A/C#    D\n  Tu gracia abunda en la tormenta\n         A            G\n  Tu mano Dios, me guiará\nBm                   A/C#   D\n  Cuando hay temor en mi camino\n        A                G\n  Tú eres fiel y no cambiarás\n\n[Coro]\nG       D        A\n  A tu nombre clamaré\nG           D       A\n  En ti mis ojos fijaré,\n             G\n  en tempestad\n           D        A\n  Descansaré en tu poder\n             G     A/C#    Bm\n  Pues tuyo soy hasta el final\n\n[Puente]\nBm                     G\n  Que tu Espíritu me guíe sin fronteras\n         D                    A\n  Más allá de las barreras a donde tú\nme llames\nG                     D\n  Tú me llevas más alla de lo soñado\n          A                         Em\n  Donde puedo estar confiado, Al estar en\ntu presencia\n\nBm            A/C#    D\n  Que tu Espíritu me guíe sin fronteras\n         A                   Em\n  Más allá de las barreras a donde tú\nme llames\nBm            A/C#    D\n  Tú me llevas más alla de lo soñado\n          A                       Em\n  Donde puedo estar confiado al estar en\ntu presencia\n\nBm    A/C# D      A      Em      x2\n\n[Coro]\nG       D        A\n  A tu nombre clamaré\nG           D       A\n  En ti mis ojos fijaré,\nG          D        A\n  Descansaré en tu poder\n             G     A/C#   Bm\n  Pues tuyo soy hasta el final",
       "fav": false,
       "updatedAt": 1795720595579
+    },
+    {
+      "id": "wp_pd_005_ohcuandulceesfiare",
+      "title": "Oh, Cuán Dulce Es Fiar en Cristo",
+      "artist": "Himno Clásico · Louisa M. R. Stead (1882)",
+      "key": "G",
+      "bpm": 84,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG                  C        G\n¡Oh, cuán dulce es fiar en Cristo,\nG                D\nY entregarse todo a Él,\nG                 C        G\nEsperar en sus promesas,\nG        D        G\nY en sus sendas serle fiel!\n\n[Coro]\nG         C      G        D\nJesucristo, Jesucristo,\nG         C      D\nYa tu amor probaste en mí;\nG         C      G        Em\nJesucristo, Jesucristo,\nG         D      G\nSiempre quiero fiar en Ti.\n\n[Estrofa 2]\nG                 C        G\nEs muy dulce fiar en Cristo\nG                 D\nY cumplir su voluntad,\nG                 C        G\nNo dudando su palabra,\nG        D        G\nQue es la luz y la verdad.\n\n[Estrofa 3]\nG                 C        G\nSiempre es grato fiar en Cristo,\nG                 D\nCuando busca el corazón\nG                 C        G\nLos tesoros celestiales\nG        D        G\nDe la paz y del perdón.",
+      "fav": false,
+      "updatedAt": 1796459559644
     },
     {
       "id": "wp_full_oh_profundo_inmenso_amor",
@@ -2356,6 +2580,34 @@
       "updatedAt": 1795824000000
     },
     {
+      "id": "wp_pd_022_ohquesalvadoresmic",
+      "title": "Oh, Qué Salvador Es Mi Cristo Jesús",
+      "artist": "Himno Clásico · Fanny J. Crosby (1880)",
+      "key": "D",
+      "bpm": 76,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nD                 G        D\n¡Oh, qué Salvador es mi Cristo Jesús,\nD                 A\nMaravilloso es para mí!\nD                 G        D\nEsconde mi alma en la hendidura de la Roca,\nD        A        D\nDo ríos de gozo yo vi.\n\n[Coro]\nD                 G\nEsconde mi alma en la hendidura de la Roca\nD                 A\nQue sombra en tierra seca da;\nD                 G        D\nEsconde mi vida en las profundidades de su amor,\nD        A        D\nY con su mano me cubrirá.\n\n[Estrofa 2]\nD                 G        D\n¡Oh, qué Salvador es mi Cristo Jesús!\nD                 A\nÉl quita mi carga y dolor;\nD                 G        D\nMe guarda seguro y no temeré,\nD        A        D\nMe da cada día vigor.",
+      "fav": false,
+      "updatedAt": 1796459559644
+    },
+    {
+      "id": "wp_pd_015_ohsantisimofelicis",
+      "title": "Oh, Santísimo, Felicísimo",
+      "artist": "Himno Clásico · Johann D. Falk (1816)",
+      "key": "D",
+      "bpm": 82,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nD        A        D        G\n¡Oh, santísimo, felicísimo,\nD        A        D\nGrato tiempo de Navidad!\nD        A        D        G\nAl mundo perdido Cristo le ha nacido:\nD        G        A        D\n¡Alegría, alegría, cristiandad!\n\n[Estrofa 2]\nD        A        D        G\n¡Oh, santísimo, felicísimo,\nD        A        D\nGrato tiempo de Navidad!\nD        A        D        G\nCoros celestiales oyen los mortales:\nD        G        A        D\n¡Alegría, alegría, cristiandad!\n\n[Estrofa 3]\nD        A        D        G\n¡Oh, santísimo, felicísimo,\nD        A        D\nGrato tiempo de Navidad!\nD        A        D        G\nPríncipe del cielo, danos tu consuelo:\nD        G        A        D\n¡Alegría, alegría, cristiandad!",
+      "fav": false,
+      "updatedAt": 1796459559644
+    },
+    {
       "id": "wp_full_oh_se_or_quiero_que_ardas_en_mi_ser",
       "title": "Oh Señor quiero que ardas en mi ser",
       "artist": "Ebenezer",
@@ -2382,6 +2634,34 @@
       "body": "[297]    ¡Oh,  sí,  quiero verle!\n\n                1ra estrofa\n    C\nVoy feliz al dulce  hogar,\n    F       C\npor fe en Jesús, y luchando\n         G          C\na traer almas A la luz;\n  C                    F\ndardos encendidos mil vienen\n       C   C          C\ncontra mi, mas yo sé, por la fe,\n G      C\nVenceré aquí.\n\n        Coro\n     C\n¡Oh, si, quiero verle,\n F         C\nver al salvador, quiero\n               C\nver su rostro lleno de\n G       C\nAmor! En aquel gran día\n F        C        C\nyo he decantar, ya paso\n C        G        C\ntodo afán Todo mi pesar.\n\n        2da estrofa\n    C                    F\nEn las olas del turbión Cristo\n    C\nguardara, mi barquilla y guiara\n G.               C        C\nhasta el Pueblo allá; yo tranquilo\n             F            C   C\npuedo estar, mi piloto es el, es mi\n    C           G       C\nrey,tengo fe,Sé que venceré.\n\n     3ra estrofa\n    C                 F\nEn servir al salvador por los\n       C\nvalles voy, donde muchas sombras\n     G            C\nhay, mas Seguro estoy;\n C\nmuchos triunfos obtendré,\n F      C\nnunca faltara, mi Jesús,\n      C         G       C\nes la luz, el me sostendrá.",
       "fav": false,
       "updatedAt": 1795720595562
+    },
+    {
+      "id": "wp_pd_012_ohyoquieroandarcon",
+      "title": "Oh, Yo Quiero Andar con Cristo",
+      "artist": "Himno Clásico · Charles F. Weigle (1906)",
+      "key": "G",
+      "bpm": 86,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG                 C        G\n¡Oh, yo quiero andar con Cristo!\nG                 D\nQuiero oír su tierna voz,\nG                 C        G\nMeditar en su Palabra,\nG        D        G\nSiempre andar de Él en pos.\n\n[Coro]\nG                 C        G\n¡Oh, sí, quiero andar con Cristo!\nG                 D\n¡Oh, sí, quiero vivir con Cristo!\nG                 C        G\n¡Oh, sí, quiero morir con Cristo!\nG        D        G\nQuiero serle un testigo fiel.\n\n[Estrofa 2]\nG                 C        G\n¡Oh, yo quiero andar con Cristo!\nG                 D\nÉl vivió en santidad;\nG                 C        G\nEn la Biblia yo lo leo,\nG        D        G\nY yo sé que es la verdad.\n\n[Estrofa 3]\nG                 C        G\n¡Oh, yo quiero andar con Cristo!\nG                 D\nDe mi senda Él es la luz;\nG                 C        G\nDejaré el perverso mundo\nG        D        G\nY cargaré aquí mi cruz.",
+      "fav": false,
+      "updatedAt": 1796459559644
+    },
+    {
+      "id": "wp_pd_014_oidunsonenaltaesfe",
+      "title": "Oíd un Son en Alta Esfera",
+      "artist": "Himno Clásico · Charles Wesley (1739)",
+      "key": "G",
+      "bpm": 96,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG                 D        G\nOíd un son en alta esfera:\nG        C        D        G\n«¡En los cielos gloria a Dios!\nG                 D        Em\n¡Al mortal paz en la tierra!»\nA                 D\nCanta la celeste voz.\nG                 C        G\nCon los cielos alabemos\nG                 C        D\nAl eterno Rey; cantemos\nC        Am       D        Em\nA Jesús, que es nuestro bien,\nC        G        D        G\nCon el coro de Belén;\nC        Am       D        Em\nCanta la celeste voz:\nC        G        D        G\n«¡En los cielos gloria a Dios!»\n\n[Estrofa 2]\nG                 D        G\nEl Señor de los señores,\nG        C        D        G\nEl Ungido celestial,\nG                 D        Em\nA salvar los pecadores\nA                 D\nBajó al seno virginal.\nG                 C        G\nLoor al Verbo encarnado,\nG                 C        D\nEn humanidad velado;\nC        Am       D        Em\nGloria al Santo de Israel,\nC        G        D        G\nCuyo nombre es Emanuel;\nC        Am       D        Em\nCanta la celeste voz:\nC        G        D        G\n«¡En los cielos gloria a Dios!»",
+      "fav": false,
+      "updatedAt": 1796459559644
     },
     {
       "id": "wp_full_pablo_y_silas",
@@ -2426,6 +2706,20 @@
       "updatedAt": 1795720595464
     },
     {
+      "id": "wp_pd_011_pecadorvenaldulcej",
+      "title": "Pecador, Ven al Dulce Jesús",
+      "artist": "Himno Clásico · George F. Root (1870)",
+      "key": "G",
+      "bpm": 88,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG                 C        G\nPecador, ven al dulce Jesús,\nG                 D\nY feliz para siempre serás;\nG                 C        G\nSi en verdad le quisieres tener,\nG        D        G\nAl divino Señor hallarás.\n\n[Coro]\nG        C        G\nVen a Él, ven a Él,\nG                 D\nQue te espera tu buen Salvador;\nG        C        G\nVen a Él, ven a Él,\nG        D        G\nQue te espera tu buen Salvador.\n\n[Estrofa 2]\nG                 C        G\nSi cual hijo que necio pecó\nG                 D\nVas buscando a sus pies compasión,\nG                 C        G\nTierno Padre en Jesús hallarás,\nG        D        G\nY tendrás en sus brazos perdón.\n\n[Estrofa 3]\nG                 C        G\nOvejuela que huyó del redil,\nG                 D\n¡He aquí tu benigno Señor!\nG                 C        G\nEn los hombros llevada serás\nG        D        G\nDe tan dulce y amante Pastor.",
+      "fav": false,
+      "updatedAt": 1796459559644
+    },
+    {
       "id": "wp_full_poderoso_dios",
       "title": "Poderoso Dios",
       "artist": "Marcos Witt",
@@ -2466,6 +2760,20 @@
       "body": "[Intro]\nA F#m E D A\n\n[Verso]\n          A\nHe encontrado a un hombre que me ama\n         F#m\nEn Sus ojos yo encuentro esperanza\n         E\nHa encendido un fuego en mí\n         D                A\nQue no puedo apagar, jamás\n\n[Verso 2]\n          A\nY cuando pongo mi oído en su pecho\n         F#m\nEscucho el latido del cielo\n         E\nSé que pronto volverá\n       D           A\nSu promesa cumplirá\n\n[Pre-Coro]\n        E  F#m        D\nMi corazón arde para Ti\n        E      F#m        D\nTodo mi ser anhela más de Ti\n        E            D\nMi corazón arde para Ti\n        E      F#m        D\nY todo mi ser anhela más de Ti\n\n[Coro]\nA\nTú eres mi primer amor\n  E           F#m\nY sólo en tus brazos quiero estar\n               E\nNo hay mejor lugar\n            D           A\nQue en los brazos de Papá\n\n[Instrumental]\nF#m E\n\n[Puente]\nF#m                E\nMi corazón entonará esta canción\nF#m\nToda gloria al Padre\nF#m                     E\nCon todo en mí declararé\n              F#m\nQue tuyo soy, Abba Padre\n\n[Tag]\nF#m            E/G#  A\nAbba Padre, Abba Padre, Abba Padre\nF#m            E/G#  A\nAbba Padre, Abba Padre, Abba Padre\n\n[Coro]\nA\nTú eres mi primer amor\n  E           F#m\nY sólo en tus brazos quiero estar\n               E\nNo hay mejor lugar\n            D           A\nQue en los brazos de Papá\n\n{x_sccrd_tr}",
       "fav": false,
       "updatedAt": 1795720595434
+    },
+    {
+      "id": "wp_full_queremos_ver",
+      "title": "Queremos Ver",
+      "artist": "Marco Barrientos",
+      "key": "E",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "E            B          C#m\nQueremos a Cristo proclamar\n              A          E\nComo un estandarte levantar\n             B           C#m\nQue toda la gente pueda ver\n                A            E\nQue el es el camino al Cielo//\n\n             B              C#m\nQueremos ver, queremos ver\n       A           E\nA Jesucristo como Rey\n\n        B             C#m\nPaso a paso hacia el frente\n        B       C#m\nPoco a poco a ganar\n        B            C#m\nLa oración las fortalezas\n       A        G     F#     B\nTodas caen y caen y caen Y caen\n\n{x_sccrd_tr}",
+      "fav": false,
+      "updatedAt": 1795720595523
     },
     {
       "id": "wp_full_que_se_abra_el_cielo",
@@ -2510,20 +2818,6 @@
       "updatedAt": 1795720595615
     },
     {
-      "id": "wp_full_queremos_ver",
-      "title": "Queremos Ver",
-      "artist": "Marco Barrientos",
-      "key": "E",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "E            B          C#m\nQueremos a Cristo proclamar\n              A          E\nComo un estandarte levantar\n             B           C#m\nQue toda la gente pueda ver\n                A            E\nQue el es el camino al Cielo//\n\n             B              C#m\nQueremos ver, queremos ver\n       A           E\nA Jesucristo como Rey\n\n        B             C#m\nPaso a paso hacia el frente\n        B       C#m\nPoco a poco a ganar\n        B            C#m\nLa oración las fortalezas\n       A        G     F#     B\nTodas caen y caen y caen Y caen\n\n{x_sccrd_tr}",
-      "fav": false,
-      "updatedAt": 1795720595523
-    },
-    {
       "id": "wp_full_quien_podr",
       "title": "Quien Podrá",
       "artist": "Averly Morillo",
@@ -2536,6 +2830,20 @@
       "body": "G        C             G\n Me veras llegar en una nube\nG           C          G\n rodeada de gloria y majestad.\nG         C        D\n Me unire, me unire\nG        C        G\n Con los ancianos adorar\n C     D\n Santo, vestido en gloria\n B   Em        D\n Santo, la creacion te canta\n C     D           Em\n Santo, te esperare sin manchas\n D                   C\n con vestiduras blancas.\n        Em                D\n Ningun principado ni las potestades,\n              C        Am\n ni armas forjadas. Quien podra? Quien podra?\n        Em                        D\n No han prevalecido, a caido el enmigo,\n    C                 Am\n el infierno fue vencido. Quien podra? Quien podra?\nEm                              D\n El es digno de desatar los sellos\n                            C\n quien podra contra su reino,\n                          Am\n quien podra contra su reino.\n\n{x_sccrd_tr}",
       "fav": false,
       "updatedAt": 1795720595673
+    },
+    {
+      "id": "wp_full_qui_n_podr",
+      "title": "Quién Podrá",
+      "artist": "Averly Morillo",
+      "key": "A",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "Tono: A\n\n[Intro]\n\nA  A  A/C#  D  A\n\n[Primera Parte]\n\n A         A            A\n Te veré llegar en una nube\n A/C#           D          A\n Rodeado en gloria y majestad\nA/C#  D   E     F#m\n Me uniré, me uniré\n A        D        A\n Con los ancianos adorar\n\n[Coro]\n\nD   E\nSanto, vestido en gloria\n\nC#   F#m         E\nSanto,    la creación te canta\nD   E                 F#m\nSanto, te esperare sin manchas\n    E          D\nCon vestiduras blancas\n\n[Puente]\n\n             F#m             E\nNingún principado, ni las potestades\n             D                 A\nNi armas forjadas. ¿Quién podrá?\n   Bm\n¿Quién podrá?\n              F#m\nNo han prevalecido, ha caído el\n   E\nenemigo\n                   D\nEl infierno has vencido. ¿¿Quién\n     A     Bm\npodrá? ¿Quién podrá?\n\nF#m  E  D   A   Bm\nF#m  E  D   A   Bm\n\n[Puente]\n\n F#m                      E\nEres digno de desatar los sellos\n                        D\n¿Quién podrá contra tu reino?\n                 A      Bm\n¿Quién podrá contra tu reino?",
+      "fav": false,
+      "updatedAt": 1795720595672
     },
     {
       "id": "wp_full_quieres_ser_salvo",
@@ -2564,20 +2872,6 @@
       "body": "F                   C\nQuiero escuchar tu Dulce voz\n   Bb             Gm          C\nrompiendo el silencio en mi ser\nF                 C\nse que me harías estremecer\n   Bb       Gm       C\nme harías llorar o reir\n    Bb        Gm          C\ny caería rendido ante ti...\n\nCoro:\n\n   F             C\n/Y no podría estar ante ti\n  Bb             Gm\nescuchandote hablar\n   Bb             C\nsin llorar como un niño\n   F            C\ny pasaría el tiempo así\n  Bb             Gm\nsin querer nada más,\n     Bb             C\nnada más que escucharte hablar/\n\n______________________________\nAhora vienen las notas:\nF:  112331\nC:  010230\nBb: 133311\nGm: 333553\n____________________________\n\nQUE TODA LA GLORIA Y LA ALBANZA SEA PARA EL GRANDE,\nEL PRINCIPAL.... JESUS",
       "fav": false,
       "updatedAt": 1795720595507
-    },
-    {
-      "id": "wp_full_qui_n_podr",
-      "title": "Quién Podrá",
-      "artist": "Averly Morillo",
-      "key": "A",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "Tono: A\n\n[Intro]\n\nA  A  A/C#  D  A\n\n[Primera Parte]\n\n A         A            A\n Te veré llegar en una nube\n A/C#           D          A\n Rodeado en gloria y majestad\nA/C#  D   E     F#m\n Me uniré, me uniré\n A        D        A\n Con los ancianos adorar\n\n[Coro]\n\nD   E\nSanto, vestido en gloria\n\nC#   F#m         E\nSanto,    la creación te canta\nD   E                 F#m\nSanto, te esperare sin manchas\n    E          D\nCon vestiduras blancas\n\n[Puente]\n\n             F#m             E\nNingún principado, ni las potestades\n             D                 A\nNi armas forjadas. ¿Quién podrá?\n   Bm\n¿Quién podrá?\n              F#m\nNo han prevalecido, ha caído el\n   E\nenemigo\n                   D\nEl infierno has vencido. ¿¿Quién\n     A     Bm\npodrá? ¿Quién podrá?\n\nF#m  E  D   A   Bm\nF#m  E  D   A   Bm\n\n[Puente]\n\n F#m                      E\nEres digno de desatar los sellos\n                        D\n¿Quién podrá contra tu reino?\n                 A      Bm\n¿Quién podrá contra tu reino?",
-      "fav": false,
-      "updatedAt": 1795720595672
     },
     {
       "id": "wp_full_remolineando",
@@ -2704,6 +2998,20 @@
       "body": "C          F\nCristo rompe las cadenas,\n       G           C\nlas cadenas del pecado.\n        C7          F\nCristo rompe las cadenas,\n       G       C\ny nos da la libertad.\n\n           C\nComo es posible que yo\n           F\nviva sin Jesús.\n           G                   C\nEl es mi vida, mi camino y mi luz.\n            C\nEl me ha librado del infierno\n           F\ny de la muerte.\n           G\nComo es posible que yo\n           C\nviva sin Jesús.",
       "fav": false,
       "updatedAt": 1795720595482
+    },
+    {
+      "id": "wp_pd_023_sagradoeselamor",
+      "title": "Sagrado Es el Amor",
+      "artist": "Himno Clásico · John Fawcett (1782)",
+      "key": "G",
+      "bpm": 78,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG        D        G\nSagrado es el amor\nC        G        D\nQue nos ha unido aquí,\nG        C        G        Em\nA los que oímos del Señor\nG        D        G\nLa voz que llama así.\n\n[Estrofa 2]\nG        D        G\nA nuestro Padre Dios\nC        G        D\nRoguemos con fervor,\nG        C        G        Em\nAlúmbrele a cada cual\nG        D        G\nSu luz y santo amor.\n\n[Estrofa 3]\nG        D        G\nNos vamos a ausentar,\nC        G        D\nMas nuestra firme unión\nG        C        G        Em\nJamás podráse quebrantar\nG        D        G\nPor la separación.",
+      "fav": false,
+      "updatedAt": 1796459559644
     },
     {
       "id": "wp_full_salmo_23",
@@ -2916,20 +3224,6 @@
       "updatedAt": 1795720595607
     },
     {
-      "id": "wp_full_su_hijo_dio",
-      "title": "Su Hijo Dio",
-      "artist": "Hillsong United",
-      "key": "D#",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "Fm C# A# D# Fm\nCuando miro al mundo sé que en ti\nC# A# Fm\nel futuro, seguro está.\nC# A# D# Fm\nPodemos ver tu gran amor,\nC# A# C#\nNos creaste, a tu imagen.\n\nFm G# D#\nJesús vino a darnos salvación,\nC# C#\nLlevó mi pecado y mi dolor,\nFm A#m\nAhora justo soy en Él.\n\nG# D# Fm C#\nDios a su hijo dio, Jesús mi\nredentor,\nFm D# Cm C#\nMe salvó, nuevo soy, viviré por Él.\n(intro)\n\nFm C# A# D# Fm\nEn ti he encontrado libertad,\nC# A# Fm\npues tu vida, diste por mí.\nC# A# D# Fm\nEn tu palabra quiero andar,\nC# A# C#\nMi padre, tu luz brilla en mí.",
-      "fav": false,
-      "updatedAt": 1795720595577
-    },
-    {
       "id": "wp_full_sublime_gracia",
       "title": "Sublime Gracia",
       "artist": "Blest",
@@ -2956,6 +3250,20 @@
       "body": "[Intro]\n|G       |G/B  C  |G       |D       |\n\n[Verso 1]\n   G              C       G\nSublime gracia del Señor\n                    D\nQue a un infeliz salvó\n   G            C      G\nFui ciego mas hoy veo ya\n   Em       D      G\nPerdido y Él me halló\n\n[Verso 2]\n   G              C       G\nSu gracia me enseñó a temer\n                    D\nMis dudas ahuyentó\n   G               C       G\n¡Oh cuán precioso fue a mi ser\n   Em        D      G\nCuando Él me transformó!\n\n[Verso 3]\n   G              C       G\nEn los peligros o aflicción\n                    D\nQue yo he tenido aquí\n   G              C       G\nSu gracia siempre me libró\n   Em      D       G\nY me guiará feliz\n\n[Verso 4]\n   G              C       G\nY cuando en Sion por siglos mil\n                    D\nBrillando esté cual sol\n   G              C       G\nYo cantaré por siempre allí\n   Em      D      G\nSu amor que me salvó",
       "fav": false,
       "updatedAt": 1795824000000
+    },
+    {
+      "id": "wp_full_su_hijo_dio",
+      "title": "Su Hijo Dio",
+      "artist": "Hillsong United",
+      "key": "D#",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "Fm C# A# D# Fm\nCuando miro al mundo sé que en ti\nC# A# Fm\nel futuro, seguro está.\nC# A# D# Fm\nPodemos ver tu gran amor,\nC# A# C#\nNos creaste, a tu imagen.\n\nFm G# D#\nJesús vino a darnos salvación,\nC# C#\nLlevó mi pecado y mi dolor,\nFm A#m\nAhora justo soy en Él.\n\nG# D# Fm C#\nDios a su hijo dio, Jesús mi\nredentor,\nFm D# Cm C#\nMe salvó, nuevo soy, viviré por Él.\n(intro)\n\nFm C# A# D# Fm\nEn ti he encontrado libertad,\nC# A# Fm\npues tu vida, diste por mí.\nC# A# D# Fm\nEn tu palabra quiero andar,\nC# A# C#\nMi padre, tu luz brilla en mí.",
+      "fav": false,
+      "updatedAt": 1795720595577
     },
     {
       "id": "wp_full_sum_rgeme",
@@ -3070,6 +3378,20 @@
       "updatedAt": 1795720595520
     },
     {
+      "id": "wp_pd_004_teloamosohdios",
+      "title": "Te Loamos, Oh Dios",
+      "artist": "Himno Clásico · William P. Mackay (1863)",
+      "key": "G",
+      "bpm": 96,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG                 C        G\nTe loamos, oh Dios, con unánime voz,\nG                 Em       D\nQue en Cristo tu Hijo nos diste perdón.\n\n[Coro]\nG                 C        G\n¡Aleluya! Te alabamos, ¡cuán grande es tu amor!\nG                 D        G\n¡Aleluya! Te adoramos, bendito Señor.\n\n[Estrofa 2]\nG                 C        G\nTe loamos, Jesús, quien tu trono de luz\nG                 Em       D\nHas dejado por darnos salud en la cruz.\n\n[Estrofa 3]\nG                 C        G\nTe damos loor, Santo Consolador,\nG                 Em       D\nQue nos llenas de gozo y santo valor.",
+      "fav": false,
+      "updatedAt": 1796459559644
+    },
+    {
       "id": "wp_full_todas_las_promesas",
       "title": "Todas Las Promesas",
       "artist": "Himno Clásico · R. Kelso Carter",
@@ -3084,6 +3406,20 @@
       "updatedAt": 1795824000000
     },
     {
+      "id": "wp_pd_016_todaslaspromesasde",
+      "title": "Todas las Promesas del Señor Jesús",
+      "artist": "Himno Clásico · R. Kelso Carter (1886)",
+      "key": "G",
+      "bpm": 96,
+      "capo": 0,
+      "tuning": "standard",
+      "setlist": "HIMNOS",
+      "notes": "Dominio público",
+      "body": "[Estrofa 1]\nG\nTodas las promesas del Señor Jesús\nC                          G\nSon apoyo poderoso de mi fe;\nG\nMientras luche aquí buscando yo su luz,\nD                          G\nSiempre en sus promesas confiaré.\n\n[Coro]\nG                 C\nGrandes, fieles,\nD                          G\nLas promesas que el Señor Jesús ha dado;\nG                 C\nGrandes, fieles,\nG                 D        G\nEn ellas para siempre confiaré.\n\n[Estrofa 2]\nG\nTodas sus promesas para el hombre fiel,\nC                          G\nEl Señor en sus bondades cumplirá,\nG\nY confiado sé que para siempre en Él\nD                          G\nPaz eterna mi alma gozará.\n\n[Estrofa 3]\nG\nTodas las promesas del Señor serán\nC                          G\nGozo y fuerza en nuestra vida terrenal;\nG\nEllas en la dura lid nos sostendrán,\nD                          G\nY podremos triunfar sobre el mal.",
+      "fav": false,
+      "updatedAt": 1796459559644
+    },
+    {
       "id": "wp_full_todo_a_cristo",
       "title": "Todo a Cristo",
       "artist": "Marcos Witt",
@@ -3096,6 +3432,34 @@
       "body": "G              D\nTodo a Cristo, yo me entrego\n\nC      D      C     G\ncon el fin de serle fiel,\n\npara siempre\n\nD              C     D    C      G\nquiero amarle y agradarle solo a El.\n\nCORO\n\nG             Am  D             G\nYo me rindo a El, yo me rindo a El,\n\nG              C         Am\ntodo a Cristo, yo me entrego\n\nC      D      G\nquiero serle fiel.\n\nZAQUEO CUMES,,\n\n ESCRIBANME PARA AYUDARLOS EN ALGO MAS,\nzaccumes@gmail.com",
       "fav": false,
       "updatedAt": 1795720595504
+    },
+    {
+      "id": "wp_full_t_malo",
+      "title": "Tómalo",
+      "artist": "Hillsong United",
+      "key": "B",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "[Intro]\nB  D#m B  D#m B\n\n[Verso 1]\n    B                       D#m B\nDe todo lugar los perdidos vendrán\n\nEn libertad a ti clamarán\n                           D#m   B\nLlevaste la cruz, moriste vivo estás\n                     D#m      B\nMi Dios, a ti mi vida te daré\n\nD#m B\n\n[Verso 2]\n                    D#m        B\nEnviaste a Jesús por mi salvación\n\nPor la eternidad en ti tengo perdón\n                    D#m         G#m\nBusqué la verdad y te encontré a ti\n           E\nMi Dios, a ti mi vida te daré\n\n[Coro]\nB           F#\n Jesús, por ti yo viviré\n       G#m               E\nDe ti nunca me avergonzaré\nB       F#\n Te doy todo lo que soy\nC#     N.C.\nToma, tómalo, toma, tómalo\n\nB  D#m B\n\n[Verse 3]\n                    D#m        B\nEnviaste a Jesús por mi salvación\n\nPor la eternidad en ti tengo perdón\n                    D#m         G#m\nBusqué la verdad y te encontré a ti\n           E\nMi Dios, a ti mi vida te daré\n\n[Coro]\nB           F#\n Jesús, por ti yo viviré\n       G#m               E\nDe ti nunca me avergonzaré\nB       F#\n Te doy todo lo que soy\nC#m    N.C.\nToma, tómalo, toma, tómalo\n\nB           F#\n Jesús, por ti yo viviré\n       G#m               E\nDe ti nunca me avergonzaré\nB       F#\n Te doy todo lo que soy\nC#     N.C.                B B B B\nToma, tómalo, toma, tómalo\n\n[Puente]\nC#m          F#        E\nEres el que vista al ciego das\nC#m                 F#\nBrillas en la oscuridad\n   C#m            F#   E               B B\nLa salvación del mundo en tus manos está\nB B\n\nC#m          F#       E\nEres el que vista al ciego das\nC#m              F#\nBrillas en la oscuridad\n    C#m           F#   E               B B\nLa salvación del mundo en tus manos está\nB B\n\nB / / / B / / /\n\n[Coro]\nB\n Jesús, por ti yo viviré\n                       E\nDe ti nunca me avergonzaré\nB\n Te doy todo lo que soy\nE\nToma, tómalo, toma, tómalo\n\nB           F#\n Jesús, por ti yo viviré\n       G#m             E\nDe ti nunca me avergonzaré\nB        F#\n Te doy todo lo que soy\nC#     N.C.    C#    B\nToma, tómalo, toma, tómalo\n\n           F#\nJesús, por ti yo viviré\n       G#m               E\nDe ti nunca me avergonzaré\nB        F#\n Te doy todo lo que soy\nC#\nToma, tómalo, toma\n        G#m          B\nTómalo, toma, tómalo",
+      "fav": false,
+      "updatedAt": 1795720595576
+    },
+    {
+      "id": "wp_full_t_eres_rey",
+      "title": "Tú Eres Rey",
+      "artist": "Barak",
+      "key": "E",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "[Intro]\nC#m A E B/D#\n\n[Verso 1]\nC#m                        A\nOh perfecto inigualable Dios\n                E\nAmor inexplicable\n             B/D#\nTu reino inigualable\nC#m                    A\nAsombroso coronado estás\n                E\nEn trono de victoria\n                   B/D#\nVestido estás de gloria\n\n[Pre-Coro]\n        C#m\nPor los siglos de los siglos\n    A\nTu reino se establecerá\n           E\nDigno de gloria, digno de honor\n         B/D#\nDigno de toda adoración\n\n[Coro]\n        C#m\nTú eres rey\n        A\nTú eres rey\n        E   B/D#\nTú eres rey\n\n[Verso 1]\nC#m                        A\nOh perfecto inigualable Dios\n                E\nAmor inexplicable\n             B/D#\nTu reino inigualable\nC#m                    A\nAsombroso coronado estás\n                E\nEn trono de victoria\n                   B/D#\nVestido estás de gloria\n\n[Pre-Coro]\n        C#m\nPor los siglos de los siglos\n    A\nTu reino se establecerá\n           E\nDigno de gloria, digno de honor\n         B/D#\nDigno de toda adoración\n\n[Coro]\n        C#m\nTú eres rey\n        A\nTú eres rey\n        E   B/D#\nTú eres rey\n\n[Puente]\nC#m\nHoy perfumamos tu trono\nA\nHoy perfumamos tu trono\nE\nHoy perfumamos tu trono\nB/D#\nRecibe alabanza\n\n[Pre-Coro]\n        C#m\nPor los siglos de los siglos\n    A\nTu reino se establecerá\n           E\nDigno de gloria, digno de honor\n         B/D#\nDigno de toda adoración\n\n[Coro]\n        C#m\nTú eres rey\n        A\nTú eres rey\n        E   B/D#\nTú eres rey",
+      "fav": false,
+      "updatedAt": 1795720595663
     },
     {
       "id": "wp_full_tu_hijo_soy",
@@ -3154,48 +3518,6 @@
       "updatedAt": 1795720595671
     },
     {
-      "id": "wp_full_t_malo",
-      "title": "Tómalo",
-      "artist": "Hillsong United",
-      "key": "B",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "[Intro]\nB  D#m B  D#m B\n\n[Verso 1]\n    B                       D#m B\nDe todo lugar los perdidos vendrán\n\nEn libertad a ti clamarán\n                           D#m   B\nLlevaste la cruz, moriste vivo estás\n                     D#m      B\nMi Dios, a ti mi vida te daré\n\nD#m B\n\n[Verso 2]\n                    D#m        B\nEnviaste a Jesús por mi salvación\n\nPor la eternidad en ti tengo perdón\n                    D#m         G#m\nBusqué la verdad y te encontré a ti\n           E\nMi Dios, a ti mi vida te daré\n\n[Coro]\nB           F#\n Jesús, por ti yo viviré\n       G#m               E\nDe ti nunca me avergonzaré\nB       F#\n Te doy todo lo que soy\nC#     N.C.\nToma, tómalo, toma, tómalo\n\nB  D#m B\n\n[Verse 3]\n                    D#m        B\nEnviaste a Jesús por mi salvación\n\nPor la eternidad en ti tengo perdón\n                    D#m         G#m\nBusqué la verdad y te encontré a ti\n           E\nMi Dios, a ti mi vida te daré\n\n[Coro]\nB           F#\n Jesús, por ti yo viviré\n       G#m               E\nDe ti nunca me avergonzaré\nB       F#\n Te doy todo lo que soy\nC#m    N.C.\nToma, tómalo, toma, tómalo\n\nB           F#\n Jesús, por ti yo viviré\n       G#m               E\nDe ti nunca me avergonzaré\nB       F#\n Te doy todo lo que soy\nC#     N.C.                B B B B\nToma, tómalo, toma, tómalo\n\n[Puente]\nC#m          F#        E\nEres el que vista al ciego das\nC#m                 F#\nBrillas en la oscuridad\n   C#m            F#   E               B B\nLa salvación del mundo en tus manos está\nB B\n\nC#m          F#       E\nEres el que vista al ciego das\nC#m              F#\nBrillas en la oscuridad\n    C#m           F#   E               B B\nLa salvación del mundo en tus manos está\nB B\n\nB / / / B / / /\n\n[Coro]\nB\n Jesús, por ti yo viviré\n                       E\nDe ti nunca me avergonzaré\nB\n Te doy todo lo que soy\nE\nToma, tómalo, toma, tómalo\n\nB           F#\n Jesús, por ti yo viviré\n       G#m             E\nDe ti nunca me avergonzaré\nB        F#\n Te doy todo lo que soy\nC#     N.C.    C#    B\nToma, tómalo, toma, tómalo\n\n           F#\nJesús, por ti yo viviré\n       G#m               E\nDe ti nunca me avergonzaré\nB        F#\n Te doy todo lo que soy\nC#\nToma, tómalo, toma\n        G#m          B\nTómalo, toma, tómalo",
-      "fav": false,
-      "updatedAt": 1795720595576
-    },
-    {
-      "id": "wp_full_t_eres_rey",
-      "title": "Tú Eres Rey",
-      "artist": "Barak",
-      "key": "E",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "[Intro]\nC#m A E B/D#\n\n[Verso 1]\nC#m                        A\nOh perfecto inigualable Dios\n                E\nAmor inexplicable\n             B/D#\nTu reino inigualable\nC#m                    A\nAsombroso coronado estás\n                E\nEn trono de victoria\n                   B/D#\nVestido estás de gloria\n\n[Pre-Coro]\n        C#m\nPor los siglos de los siglos\n    A\nTu reino se establecerá\n           E\nDigno de gloria, digno de honor\n         B/D#\nDigno de toda adoración\n\n[Coro]\n        C#m\nTú eres rey\n        A\nTú eres rey\n        E   B/D#\nTú eres rey\n\n[Verso 1]\nC#m                        A\nOh perfecto inigualable Dios\n                E\nAmor inexplicable\n             B/D#\nTu reino inigualable\nC#m                    A\nAsombroso coronado estás\n                E\nEn trono de victoria\n                   B/D#\nVestido estás de gloria\n\n[Pre-Coro]\n        C#m\nPor los siglos de los siglos\n    A\nTu reino se establecerá\n           E\nDigno de gloria, digno de honor\n         B/D#\nDigno de toda adoración\n\n[Coro]\n        C#m\nTú eres rey\n        A\nTú eres rey\n        E   B/D#\nTú eres rey\n\n[Puente]\nC#m\nHoy perfumamos tu trono\nA\nHoy perfumamos tu trono\nE\nHoy perfumamos tu trono\nB/D#\nRecibe alabanza\n\n[Pre-Coro]\n        C#m\nPor los siglos de los siglos\n    A\nTu reino se establecerá\n           E\nDigno de gloria, digno de honor\n         B/D#\nDigno de toda adoración\n\n[Coro]\n        C#m\nTú eres rey\n        A\nTú eres rey\n        E   B/D#\nTú eres rey",
-      "fav": false,
-      "updatedAt": 1795720595663
-    },
-    {
-      "id": "wp_full_un_destello_de_tu_gloria",
-      "title": "Un Destello De Tu Gloria",
-      "artist": "Jesús Adrián Romero",
-      "key": "E",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "E                     G#m7        C#m\n//Por un momento en tu presencia  Oh Oh\n                        A\npor un instante de tu amor\n E                     G#m7      C#m\npor un destello de tu gloria  Oh Oh\n                     A\npor un minuto nada mas\n        E            B\ntodo daria no importaria\n        C#m\nlo que tenga que pasar\n         A                 B\nlo que tenga que esperar//\n\nCoro:\n      A          E              G#\nTengo hambre de Ti, de tu presencia\n         C#m              A\nde tu fragancia, de tu poder\n             E             G#\nhambre que duele, que debilita\n         C#m      A\nque desespera por ti\n\n                  E     G#           C#m\n//Tengo hambre de ti Oh Oh hambre de ti\n       A\nSeñor.......//\n\n{x_sccrd_tr}",
-      "fav": false,
-      "updatedAt": 1795720595547
-    },
-    {
       "id": "wp_full_uncion",
       "title": "Uncion",
       "artist": "Adoración",
@@ -3222,6 +3544,20 @@
       "body": "[Intro]\nCm Ab Cm G\n\n[Verso]\n      Cm\nYo No Se Que Tenia Daniel\n             Eb\nQue Cuando Hablaba Leones Callaban\n      Ab\nYo No Se Que Tenia Elias\n            G\nQue Profetizaba Y Fuego Caía\n      Cm\nYo No Se Que Tenia Moises\n                  Eb\nQue Al Bajar Del Monte El Resplandecía\n      Ab\nYo No Se Que Tenia Samuel\n                G\nQue La Voz Del Padre El Reconocía\n\n[Coro]\n               Cm\nPero Hay Una Unción En El Aire\n                    Ab\nY Lo Que Me Cueste Quiero Entregarte\n           Eb\nHoy Derramaras Tu Espirutu\n              G\nY Tus Hijos Profetizaran\n\n[Verso]\n      Cm\nYo No Se Que Tenia Daniel\n             Eb\nQue Cuando Hablaba Leones Callaban\n      Ab\nYo No Se Que Tenia Elias\n            G\nQue Profetizaba Y Fuego Caía\n      Cm\nYo No Se Que Tenia Moises\n                  Eb\nQue Al Bajar Del Monte El Resplandecía\n      Ab\nYo No Se Que Tenia Samuel\n                G\nQue La Voz Del Padre El Reconocía\n\n[Coro]\n               Cm\nPero Hay Una Unción En El Aire\n                    Ab\nY Lo Que Me Cueste Quiero Entregarte\n           Eb\nHoy Derramaras Tu Espirutu\n              G\nY Tus Hijos Profetizaran\n\n[Puente]\n         Cm\nYo Veo Señales, Yo Veo Milagros\n         Ab\nYo Veo Tinieblas Hoy Retroceder\n        Eb              G\nY Ese Poder Esta Sobre Mi\n              Cm               Ab\nEsa Unción Llego, La Puedo Sentir\n         Eb             G\nY Ese Poder Esta Sobre Mi\n\n[Instrumental]\nCm Ab Eb G\n\n[Puente 2]\n              Cm\nEsa uncion llego\n             Ab\nLa puedo sentir\n         Eb              G\nY ese poder, esta sobre mi\n\n[Puente 2]\n               Cm\nEsa uncion llego\n             Ab\nLa puedo sentir\n         Eb              G\nY ese poder, esta sobre mi\n\n[Puente]\n         Cm\nYo Veo Señales, Yo Veo Milagros\n         Ab\nYo Veo Tinieblas Hoy Retroceder\n        Eb              G\nY Ese Poder Esta Sobre Mi\n              Cm               Ab\nEsa Unción Llego, La Puedo Sentir\n         Eb             G\nY Ese Poder Esta Sobre Mi\n\n[Instrumental]\nCm Ab Eb G\n\n[Puente 3]\n            Cm\nEl fuego llego, me consumio, no soy el\n Eb\nmismo\n           Ab               G\nNo soy el mismo, no soy el mismo",
       "fav": false,
       "updatedAt": 1795720595428
+    },
+    {
+      "id": "wp_full_un_destello_de_tu_gloria",
+      "title": "Un Destello De Tu Gloria",
+      "artist": "Jesús Adrián Romero",
+      "key": "E",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "E                     G#m7        C#m\n//Por un momento en tu presencia  Oh Oh\n                        A\npor un instante de tu amor\n E                     G#m7      C#m\npor un destello de tu gloria  Oh Oh\n                     A\npor un minuto nada mas\n        E            B\ntodo daria no importaria\n        C#m\nlo que tenga que pasar\n         A                 B\nlo que tenga que esperar//\n\nCoro:\n      A          E              G#\nTengo hambre de Ti, de tu presencia\n         C#m              A\nde tu fragancia, de tu poder\n             E             G#\nhambre que duele, que debilita\n         C#m      A\nque desespera por ti\n\n                  E     G#           C#m\n//Tengo hambre de ti Oh Oh hambre de ti\n       A\nSeñor.......//\n\n{x_sccrd_tr}",
+      "fav": false,
+      "updatedAt": 1795720595547
     },
     {
       "id": "wp_full_va_a_haber_un_avivamiento",
@@ -3392,20 +3728,6 @@
       "updatedAt": 1795720595470
     },
     {
-      "id": "wp_full_ya_no_soy_esclavo",
-      "title": "Ya No Soy Esclavo",
-      "artist": "Julio Melgar",
-      "key": "A#",
-      "bpm": 120,
-      "capo": 0,
-      "tuning": "std",
-      "setlist": "smartChord",
-      "notes": "",
-      "body": "[Verse]\n       Bb              Bb\nMe envuelves hoy con una canción\n    Eb  F       Bb\nMelodi­a de tu amor\n         Bb             Bb\nCantas libertad en mi adversidad\n    Eb       F      Bb\nHasta que huya el temor\n\n[Chorus]\n       Eb       F           Bb\nYa no soy un esclavo del temor\n    Gm   F      Bb\nYo soy hijo de Dios\n       Eb       F           Bb\nYa no soy un esclavo del temor\n    Gm   F      Bb\nYo soy hijo de Dios\n       Eb       F           Bb\nYa no soy un esclavo del temor\n    Gm   F      Gm\nYo soy hijo de Dios\n\n[Interlude]\nGm F Bb Eb\nGm F Bb Eb\n\n[Verse]\n            Bb            Dm\nDesde el vientre fui­ escogido en ti\nEb     F     Bb\nMe llamo el amor\n      Bb          Dm\nDe nuevo naci­ recibido en ti\n    Eb       F     Bb\nTu sangre en mi fluyo\n\n[Chorus]\n      Eb       F           Bb\nYa no soy un esclavo del temor\n    Gm   F      Bb\nYo soy hijo de Dios\n       Eb       F           Bb\nYa no soy un esclavo del temor\n    Gm   F      Bb\nYo soy hijo de Dios\n      Eb       F           Bb\nYa no soy un esclavo del temor\n    Gm   F      Bb\nYo soy hijo de Dios\n       Eb       F           Bb\nYa no soy un esclavo del temor\n    Gm   F      Bb\nYo soy hijo de Dios\n\n[Interlude 2]\nGm F Bb Eb\nGm F Bb Eb\n\n[Brigde]\nGm   F     Bb   Eb\n  Estoy rodeado\nGm         F        Bb   Eb\n  Por los brazos del padre\nGm   F     Bb   Eb\n  Estoy rodeado\n       Gm  F     Bb    Eb\nPor canciones de libertad\nGm       F    Bb  Eb\n  Fuimos liberados\nGm   F   Bb  Eb\n  De ataduras\nGm          F           Bb    Eb\n  Somos los hijos y las hijas\n     Gm   F  Bb   Eb\nCantaremos   libres\n\n[Interlude]\nGm  F    Bb     Eb\nOh ooh, oh ooh oooh\nGm  F    Bb     Eb\nOh ooh, oh ooh ooooh\nGm  F    Bb     Eb\nOh ooh, oh ooh oooh\nGm  F    Bb     Eb\nOh ooh, oh ooh ooooh\nGm  F    Bb     Eb\nOh ooh, oh ooh oooh\nGm  F    Bb     Eb\nOh ooh, oh ooh ooooh\n\n[Bridge]\nGm            F           Bb    Eb\n  Abriste el mar para que yo camine\nGm           F            Bb    Eb\n  Tu amor ahogo todo el temor\nGm        F            Bb    Eb\n  Me rescataste y hoy yo cantare\n    Gm   F      Bb    Bb\nYo soy hijo de Dios\nGm            F           Bb    Eb\n  Abriste el mar para que yo camine\nGm           F            Bb    Eb\n  Tu amor ahogo todo el temor\nGm        F            Bb    Eb\n  Me rescataste y hoy yo cantare\n    Gm   F      Bb    Bb\nYo soy hijo de Dios\n    Gm   F      Bb    Bb\nYo soy hijo de Dios\n    Gm   F      Bb    Bb\nYo soy hijo de Dios\n\n[Interlude 3]\nGm F Bb Eb\nGm F Bb Eb\n\n[Bridge]\n        Gm      F         Bb    Eb\nYo solo se que yo soy su hijo\n            Gm   F               Bb   Eb\nY El es mi padre   y mi padre me ama\n        Gm      F         Bb    Eb\nYo solo se que yo soy su hijo\n            Gm   F               Bb   Eb\nY El es mi padre   y mi padre me ama\n        Gm      F         Bb    Eb\nYo solo se que yo soy su hijo\n            Gm   F               Bb   Eb\nY El es mi padre   y mi padre me ama\n        Gm      F         Bb    Eb\nYo solo se que yo soy su hijo\n            Gm   F               Bb   Eb\nY El es mi padre   y mi padre me ama\n        Gm      F         Bb    Eb\nYo solo se que yo soy su hijo\n            Gm   F               Bb   Eb\nY El es mi padre y mi padre me ama Me ama,\nme ama!\n        Gm      F         Bb    Eb\nYo solo se que yo soy su hijo\n            Gm   F               Bb\nY El es mi padre   y mi padre me ama",
-      "fav": false,
-      "updatedAt": 1795720595539
-    },
-    {
       "id": "wp_full_yahweh_se_manifestar",
       "title": "Yahweh Se Manifestará",
       "artist": "Oasis Ministry",
@@ -3418,6 +3740,20 @@
       "body": "[Intro]\n\n   C      D      B7sus4\nYahweh, rafa, elohim\n    Em     C       D\nShaddai, jireh, Adonai\n            Em\nSe manifestará\n\n   C      D      B7sus4\nYahweh, rafa, elohim\n    Em     C       D\nShaddai, jireh, Adonai\n            Em\nSe manifestará\n\n[Verso 1]\n\nEm                           Bm7\nSe siente tu gloria en este lugar\n                   C\nAlgo grande va a pasar\n                      D\nSe activa lo sobrenatural\n\n[Verso 2]\n\n  Em                          Bm7\nSe siente tu gloria en este lugar\n                   C\nAlgo grande va a pasar\n                      D\nSe activa lo sobrenatural\n\n[Coro 1]\n\n   C      D      B7sus4\nYahweh, rafa, elohim\n    Em     C       D\nShaddai, jireh, Adonai\n            Em\nSe manifestará\n\n[Verso 3]\n\n  Em                          Bm7\nSe siente tu gloria en este lugar\n                   C\nAlgo grande va a pasar\n                      D\nSe activa lo sobrenatural\n\n[Coro 2]\n\n   C      D      B7sus4\nYahweh, rafa, elohim\n    Em     C       D\nShaddai, jireh, Adonai\n            Em\nSe manifestará\n\n   C      D      B7sus4\nYahweh, rafa, elohim\n    Em     C       D\nShaddai, jireh, Adonai\n            Em\nSe manifestará\n\n[Puente]\n\n Em\nSi le adoras él se manifestara\nD\n Si le llamas él se manifiesta\nC                              Bm7\n Si le buscas él se manifestaraá\n\n Em\nSi le adoras él se manifestara\nD\n Si le llamas él se manifiesta\nC                              Bm7\n Si le buscas él se manifestaraá\n\n[Puete 2]\n\n   Em\nYahweh se manifestará\n  D\nJireh se manifestará\n  C\nRafa se manifestará,\n                Bm7\nSe manifestaraaaaá\n\n   Em\nYahweh se manifestará\n  D/F#\nJireh se manifestará\n  C\nRafa se manifestará,\n                Bm7\nSe manifestaraaaaá\n\n[Puente Final]\n\n Em\nSi le adoras él se manifestara\nD\n Si le llamas él se manifiesta\nC                              Bm7\n Si le buscas él se manifestaraá\n\n Em\nSi le adoras él se manifestara\nD\n Si le llamas él se manifiesta\nC                              Bm7\n Si le buscas él se manifestaraá",
       "fav": false,
       "updatedAt": 1795720595475
+    },
+    {
+      "id": "wp_full_ya_no_soy_esclavo",
+      "title": "Ya No Soy Esclavo",
+      "artist": "Julio Melgar",
+      "key": "A#",
+      "bpm": 120,
+      "capo": 0,
+      "tuning": "std",
+      "setlist": "smartChord",
+      "notes": "",
+      "body": "[Verse]\n       Bb              Bb\nMe envuelves hoy con una canción\n    Eb  F       Bb\nMelodi­a de tu amor\n         Bb             Bb\nCantas libertad en mi adversidad\n    Eb       F      Bb\nHasta que huya el temor\n\n[Chorus]\n       Eb       F           Bb\nYa no soy un esclavo del temor\n    Gm   F      Bb\nYo soy hijo de Dios\n       Eb       F           Bb\nYa no soy un esclavo del temor\n    Gm   F      Bb\nYo soy hijo de Dios\n       Eb       F           Bb\nYa no soy un esclavo del temor\n    Gm   F      Gm\nYo soy hijo de Dios\n\n[Interlude]\nGm F Bb Eb\nGm F Bb Eb\n\n[Verse]\n            Bb            Dm\nDesde el vientre fui­ escogido en ti\nEb     F     Bb\nMe llamo el amor\n      Bb          Dm\nDe nuevo naci­ recibido en ti\n    Eb       F     Bb\nTu sangre en mi fluyo\n\n[Chorus]\n      Eb       F           Bb\nYa no soy un esclavo del temor\n    Gm   F      Bb\nYo soy hijo de Dios\n       Eb       F           Bb\nYa no soy un esclavo del temor\n    Gm   F      Bb\nYo soy hijo de Dios\n      Eb       F           Bb\nYa no soy un esclavo del temor\n    Gm   F      Bb\nYo soy hijo de Dios\n       Eb       F           Bb\nYa no soy un esclavo del temor\n    Gm   F      Bb\nYo soy hijo de Dios\n\n[Interlude 2]\nGm F Bb Eb\nGm F Bb Eb\n\n[Brigde]\nGm   F     Bb   Eb\n  Estoy rodeado\nGm         F        Bb   Eb\n  Por los brazos del padre\nGm   F     Bb   Eb\n  Estoy rodeado\n       Gm  F     Bb    Eb\nPor canciones de libertad\nGm       F    Bb  Eb\n  Fuimos liberados\nGm   F   Bb  Eb\n  De ataduras\nGm          F           Bb    Eb\n  Somos los hijos y las hijas\n     Gm   F  Bb   Eb\nCantaremos   libres\n\n[Interlude]\nGm  F    Bb     Eb\nOh ooh, oh ooh oooh\nGm  F    Bb     Eb\nOh ooh, oh ooh ooooh\nGm  F    Bb     Eb\nOh ooh, oh ooh oooh\nGm  F    Bb     Eb\nOh ooh, oh ooh ooooh\nGm  F    Bb     Eb\nOh ooh, oh ooh oooh\nGm  F    Bb     Eb\nOh ooh, oh ooh ooooh\n\n[Bridge]\nGm            F           Bb    Eb\n  Abriste el mar para que yo camine\nGm           F            Bb    Eb\n  Tu amor ahogo todo el temor\nGm        F            Bb    Eb\n  Me rescataste y hoy yo cantare\n    Gm   F      Bb    Bb\nYo soy hijo de Dios\nGm            F           Bb    Eb\n  Abriste el mar para que yo camine\nGm           F            Bb    Eb\n  Tu amor ahogo todo el temor\nGm        F            Bb    Eb\n  Me rescataste y hoy yo cantare\n    Gm   F      Bb    Bb\nYo soy hijo de Dios\n    Gm   F      Bb    Bb\nYo soy hijo de Dios\n    Gm   F      Bb    Bb\nYo soy hijo de Dios\n\n[Interlude 3]\nGm F Bb Eb\nGm F Bb Eb\n\n[Bridge]\n        Gm      F         Bb    Eb\nYo solo se que yo soy su hijo\n            Gm   F               Bb   Eb\nY El es mi padre   y mi padre me ama\n        Gm      F         Bb    Eb\nYo solo se que yo soy su hijo\n            Gm   F               Bb   Eb\nY El es mi padre   y mi padre me ama\n        Gm      F         Bb    Eb\nYo solo se que yo soy su hijo\n            Gm   F               Bb   Eb\nY El es mi padre   y mi padre me ama\n        Gm      F         Bb    Eb\nYo solo se que yo soy su hijo\n            Gm   F               Bb   Eb\nY El es mi padre   y mi padre me ama\n        Gm      F         Bb    Eb\nYo solo se que yo soy su hijo\n            Gm   F               Bb   Eb\nY El es mi padre y mi padre me ama Me ama,\nme ama!\n        Gm      F         Bb    Eb\nYo solo se que yo soy su hijo\n            Gm   F               Bb\nY El es mi padre   y mi padre me ama",
+      "fav": false,
+      "updatedAt": 1795720595539
     },
     {
       "id": "wp_full_yo_ir",
