@@ -524,8 +524,9 @@ body.light-mode .os-pop-menu { background: #ffffff; border-color: rgba(15, 23, 4
 }
 /* ==================== UNIFIED OVERLAY Z-INDEX ARCHITECTURE ==================== */
 #ovTeamChat, #ovEventDetail, #ovStudio, #ovNotifs, #ovProfileEdit, #ovConnections, #ovRoles, #ovPads, #ovMvaveRig { z-index: 90; }
+#ovTeamDetails { z-index: 96; }
 #ovGroupInfo { z-index: 97; }
-#ovMemberProfile, #ovMsgInfo { z-index: 98; }
+#ovMemberProfile, #ovMsgInfo, #ovTeamSub { z-index: 98; }
 #ovSongViewer { z-index: 99; }
 #ovRoles { z-index: 100; }
 #ovSongViewer .os-sv-dock { z-index: 101; }
@@ -3115,3 +3116,119 @@ body.light-mode #ovMemberProfile {
   padding: 11px 16px;
 }
 .mi-reader-row + .mi-reader-row { border-top: 1px solid var(--border); }
+
+/* ==================== ONSTAGE TEAM DETAILS HUB (DETALLES DEL EQUIPO) ==================== */
+.td-sec-head {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13.5px; font-weight: 700; color: var(--fg); padding: 2px 2px 0;
+}
+.td-count-pill {
+  font-size: 12px; font-weight: 700; color: var(--muted);
+  background: var(--s2); border: 1px solid var(--border);
+  padding: 2px 9px; border-radius: 999px;
+}
+.td-code-box {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 13px 15px; border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 65%, var(--s1));
+  border: 1px solid var(--border);
+}
+.td-code-val {
+  font-family: var(--mono); font-size: 17px; font-weight: 800; letter-spacing: 0.06em; color: var(--fg);
+}
+.td-link-btn {
+  width: 100%; height: 46px; border-radius: 13px;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 68%, transparent);
+  background: transparent; color: var(--accent);
+  font-size: 14.5px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+.td-link-btn:active { background: color-mix(in srgb, var(--accent) 14%, transparent); transform: scale(0.985); }
+.td-search-wrap {
+  display: flex; align-items: center; gap: 9px;
+  padding: 0 13px; height: 44px; border-radius: 13px;
+  background: color-mix(in srgb, var(--bg) 70%, var(--s1));
+  border: 1px solid var(--border);
+}
+.td-search-wrap input {
+  flex: 1; min-width: 0; border: none; background: transparent; color: var(--fg);
+  font-size: 14.5px; outline: none;
+}
+.td-add-row {
+  width: 100%; border: none; background: var(--s1); border: 1px solid var(--border);
+  border-radius: 15px; padding: 14px 16px; color: var(--accent);
+  font-size: 15px; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; gap: 10px; text-align: left;
+}
+.td-add-row:active { opacity: 0.85; }
+.td-tpl-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+}
+.td-tpl-card {
+  background: var(--s1); border: 1px solid var(--border); border-radius: 18px;
+  padding: 14px; min-height: 128px; display: flex; flex-direction: column;
+  justify-content: space-between; gap: 12px;
+}
+.td-tpl-top {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.td-tpl-iconbtn {
+  width: 32px; height: 32px; border-radius: 50%; border: none;
+  background: transparent; color: var(--muted); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 18px;
+}
+.td-tpl-iconbtn:active { background: var(--s2); color: var(--fg); }
+.td-storage-bar {
+  width: 100%; height: 8px; border-radius: 999px;
+  background: var(--s2); overflow: hidden; display: flex; gap: 2px;
+}
+.td-storage-seg { height: 100%; border-radius: 999px; min-width: 6px; }
+.td-storage-seg.songs { background: #1d9bf0; }
+.td-storage-seg.chat { background: #9f3a3e; }
+.td-legend-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.td-role-radio {
+  width: 100%; padding: 15px 16px; border-radius: 15px;
+  background: var(--s1); border: 1.5px solid var(--border);
+  color: var(--fg); font-size: 15.5px; font-weight: 600; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.td-role-radio.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--s1));
+}
+.td-radio-dot {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid var(--muted); display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 900; color: transparent; flex-shrink: 0;
+}
+.td-role-radio.active .td-radio-dot {
+  background: var(--accent); border-color: var(--accent); color: #fff;
+}
+.td-empty-box {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; gap: 12px; padding: 72px 24px;
+}
+.td-clear-inp-wrap {
+  display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 52px;
+  border-radius: 14px; background: var(--s1); border: 1px solid var(--border);
+}
+.td-clear-inp-wrap input {
+  flex: 1; min-width: 0; border: none; background: transparent; color: var(--fg);
+  font-size: 16px; font-weight: 600; outline: none;
+}
+.td-ico-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.td-ico-opt {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 10px 2px; border-radius: 14px; background: var(--s1);
+  border: 1.5px solid var(--border); color: var(--fg); cursor: pointer;
+  font-size: 10.5px; font-weight: 600;
+}
+.td-ico-opt span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.td-ico-opt.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--s1)); color: var(--accent); }
+.td-color-row { display: flex; flex-wrap: wrap; gap: 11px; }
+.td-color-dot {
+  width: 36px; height: 36px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.15);
+  cursor: pointer; transition: transform 0.12s;
+}
+.td-color-dot.active { transform: scale(1.14); border-color: var(--fg); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg) 25%, transparent); }

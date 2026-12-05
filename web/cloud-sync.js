@@ -37,8 +37,76 @@ window.LiveStageCloud = (() => {
   }
   function onEvent(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
+  const RESERVED_HANDLES = new Set([
+    "admin", "administrator", "root", "system", "support", "soporte",
+    "livestage", "livestagelabs", "oficial", "official", "moderator", "mod",
+  ]);
   function normHandle(s) {
-    return String(s || "").toLowerCase().replace(/^@+/, "").replace(/[^a-z0-9._-]/g, "").slice(0, 24);
+    return String(s || "").toLowerCase().trim().replace(/^@+/, "").replace(/[^a-z0-9._-]/g, "").replace(/^\.+|\.+$/g, "").replace(/\.{2,}/g, ".").slice(0, 24);
+  }
+  function validateHandle(raw) {
+    const clean = normHandle(raw);
+    if (clean.length < 3) return { ok: false, clean, error: "El @usuario debe tener al menos 3 caracteres (letras, números, . _ -)." };
+    if (RESERVED_HANDLES.has(clean)) return { ok: false, clean, error: `El nombre @${clean} está reservado. Elegí otro.` };
+    return { ok: true, clean };
+  }
+  function sanitizePublicUser(data, uid, myUid) {
+    const d = data && typeof data === "object" ? data : {};
+    const id = uid || d.uid || "";
+    const isSelf = !!id && id === myUid;
+    const displayName = d.displayName || d.username || "Músico";
+    const username = d.username || normHandle(displayName) || "musico";
+    const out = {
+      uid: id,
+      displayName,
+      username,
+      usernameLower: String(d.usernameLower || username).toLowerCase(),
+      instrument: d.instrument || "Músico",
+      photoURL: d.photoURL || "",
+      photoData: d.photoData || "",
+      avatarId: d.avatarId || "",
+      role: d.role || "member",
+    };
+    // Privacy: NEVER expose another user's email address in search or hydrated profiles
+    if (isSelf && d.email) out.email = d.email;
+    return out;
+  }
+  async function isUsernameAvailable(rawHandle, excludeUid = "") {
+    const v = validateHandle(rawHandle);
+    if (!v.ok) return { available: false, clean: v.clean, error: v.error };
+    const target = v.clean.toLowerCase();
+    // Always check local directory first (works offline / local mode)
+    const socL = loadLocalSocial();
+    const takenL = (socL.directory || []).some((u) => u && u.uid !== excludeUid && normHandle(u.username) === target);
+    if (takenL) return { available: false, clean: v.clean, error: `El nombre de usuario @${v.clean} ya está en uso. Elegí otro.` };
+    if (fbReady && fbDb) {
+      try {
+        const snap = await fbDb.collection("users").where("usernameLower", "==", target).limit(2).get();
+        const taken = snap.docs.some((d) => d.id !== excludeUid);
+        if (taken) return { available: false, clean: v.clean, error: `El nombre de usuario @${v.clean} ya está en uso. Elegí otro.` };
+        return { available: true, clean: v.clean };
+      } catch (_) {
+        // If offline or rules disallow pre-auth read, fail open softly on pre-check
+        return { available: true, clean: v.clean };
+      }
+    }
+    const soc = loadLocalSocial();
+    const takenLocal = (soc.directory || []).some((u) => u && u.uid !== excludeUid && normHandle(u.username) === target);
+    if (takenLocal) return { available: false, clean: v.clean, error: `El nombre de usuario @${v.clean} ya está en uso. Elegí otro.` };
+    return { available: true, clean: v.clean };
+  }
+  async function pickUniqueHandle(desired, excludeUid = "") {
+    let base = normHandle(desired);
+    if (base.length < 3 || RESERVED_HANDLES.has(base)) base = `musico_${String(excludeUid || "").slice(0, 5) || Math.floor(1000 + Math.random() * 9000)}`;
+    const first = await isUsernameAvailable(base, excludeUid);
+    if (first.available) return first.clean;
+    for (let i = 0; i < 6; i++) {
+      const suf = String(Math.floor(100 + Math.random() * 900));
+      const cand = `${base.slice(0, 20)}_${suf}`;
+      const chk = await isUsernameAvailable(cand, excludeUid);
+      if (chk.available) return chk.clean;
+    }
+    return `${base.slice(0, 17)}_${String(excludeUid || Date.now().toString(36)).slice(0, 6)}`;
   }
   function genCode(prefix = "STAGE") {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -197,15 +265,18 @@ window.LiveStageCloud = (() => {
             if (googlePhoto && prof.photoURL !== googlePhoto) { prof.photoURL = googlePhoto; patch.photoURL = googlePhoto; }
             if (!prof.usernameLower && prof.username) { prof.usernameLower = String(prof.username).toLowerCase(); patch.usernameLower = prof.usernameLower; }
             if (!prof.email && u.email) { prof.email = u.email; patch.email = u.email; }
+            if (u.email && prof.emailLower !== emailLower) { prof.emailLower = emailLower; patch.emailLower = emailLower; }
             if (Object.keys(patch).length) ref.set(patch, { merge: true }).catch(() => {});
           } else {
-            const baseUser = normHandle((u.email || u.displayName || "musico").split("@")[0]) || `user_${u.uid.slice(0, 6)}`;
+            const rawSeed = (u.email || u.displayName || "musico").split("@")[0];
+            const baseUser = await pickUniqueHandle(rawSeed, u.uid);
             prof = {
               uid: u.uid,
               displayName: u.displayName || baseUser,
               username: baseUser,
               usernameLower: baseUser.toLowerCase(),
               email: u.email || "",
+              emailLower,
               photoURL: googlePhoto,
               instrument: "Guitarra",
               role: isAutoAdmin ? "admin" : "member",
@@ -281,11 +352,14 @@ window.LiveStageCloud = (() => {
     const em = String(email || "").trim();
     const pw = String(password || "");
     if (!em || pw.length < 6) throw new Error("Ingresá un correo válido y una contraseña de al menos 6 caracteres.");
+    const desiredHandle = normHandle(username || em.split("@")[0]);
+    const hCheck = await isUsernameAvailable(desiredHandle, "");
+    if (!hCheck.available) throw new Error(hCheck.error || "Ese nombre de usuario no está disponible.");
     try {
       const cred = await fbAuth.createUserWithEmailAndPassword(em, pw);
       const u = cred.user;
       const cleanName = String(displayName || em.split("@")[0]).trim() || "Músico";
-      const cleanUser = normHandle(username || em.split("@")[0]) || `user_${u.uid.slice(0, 6)}`;
+      const cleanUser = hCheck.clean || `user_${u.uid.slice(0, 6)}`;
       const isAutoAdmin = ADMIN_EMAIL_HINTS.some((h) => em.toLowerCase().includes(h));
       try { await u.updateProfile({ displayName: cleanName }); } catch (_) {}
       const prof = {
@@ -294,6 +368,7 @@ window.LiveStageCloud = (() => {
         username: cleanUser,
         usernameLower: cleanUser.toLowerCase(),
         email: em,
+        emailLower: em.toLowerCase(),
         photoURL: "",
         instrument: instrument || "Guitarra",
         role: isAutoAdmin ? "admin" : "member",
@@ -411,13 +486,18 @@ window.LiveStageCloud = (() => {
 
   async function signOutGoogle() {
     if (fbReady && fbAuth) await fbAuth.signOut();
+    // Privacy: wipe cached session profile & user cache on logout so no email/UID leaks
+    _userProfileCache.clear();
+    try { localStorage.removeItem(LS.PROFILE); } catch (_) {}
     currentUser = loadProfileLocal();
     emit("auth", currentUser);
   }
 
   async function updateMyProfile({ displayName, username, instrument, photoData, avatarId }) {
-    const cleanU = normHandle(username || currentUser?.username || "musico");
-    if (cleanU.length < 3) throw new Error("El @usuario debe tener al menos 3 caracteres (letras, números, _ o .).");
+    const myUid = currentUser?.uid || "local_me";
+    const hCheck = await isUsernameAvailable(username || currentUser?.username || "musico", myUid);
+    if (!hCheck.available) throw new Error(hCheck.error || "El @usuario no está disponible.");
+    const cleanU = hCheck.clean;
     const patch = {
       displayName: String(displayName || currentUser?.displayName || "Músico").trim().slice(0, 40),
       username: cleanU,
@@ -428,8 +508,27 @@ window.LiveStageCloud = (() => {
     if (avatarId !== undefined) patch.avatarId = String(avatarId || "");
     currentUser = { ...(currentUser || loadProfileLocal()), ...patch };
     localStorage.setItem(LS.PROFILE, JSON.stringify(currentUser));
+    _userProfileCache.delete(myUid);
+
     if (fbReady && fbDb && currentUser.mode === "firebase") {
       await fbDb.collection("users").doc(currentUser.uid).set(patch, { merge: true });
+      // Keep memberInfo synchronized across groups where this user belongs
+      try {
+        const gSnap = await fbDb.collection("groups").where("members", "array-contains", currentUser.uid).get();
+        await Promise.all(gSnap.docs.map((d) => d.ref.update({
+          [`memberInfo.${currentUser.uid}.displayName`]: patch.displayName,
+          [`memberInfo.${currentUser.uid}.username`]: patch.username,
+          [`memberInfo.${currentUser.uid}.instrument`]: patch.instrument,
+        }).catch(() => {})));
+      } catch (_) {}
+    } else {
+      const soc = loadLocalSocial();
+      (soc.groups || []).forEach((g) => {
+        if (g?.memberInfo?.[myUid]) {
+          g.memberInfo[myUid] = { ...g.memberInfo[myUid], displayName: patch.displayName, username: patch.username, instrument: patch.instrument };
+        }
+      });
+      saveLocalSocial(soc);
     }
     emit("auth", currentUser);
     return currentUser;
@@ -595,55 +694,56 @@ window.LiveStageCloud = (() => {
       .trim();
   }
 
-  /* ---------------- USER DIRECTORY, FRIEND REQUESTS & DIRECT SHARES ---------------- */
-  async function searchUsers(query) {
-    const rawQ = normSearch(query);
-    const handleQ = normHandle(query);
-    const tokens = rawQ.split(/\s+/).filter(Boolean);
+  /* ---------------- USER DIRECTORY (EXACT @USERNAME PRIVACY SEARCH), FRIEND REQUESTS & DIRECT SHARES ---------------- */
+  async function searchUsers(query, opts = {}) {
+    const rawTrim = String(query || "").trim();
     const myUid = currentUser?.uid || "local_me";
+    if (!rawTrim) return [];
 
-    const matchAndRank = (list) => {
-      const others = list.filter((u) => u && u.uid && u.uid !== myUid);
-      if (!tokens.length) return others.slice(0, 40);
-      const scored = [];
-      for (const u of others) {
-        const dn = normSearch(u.displayName || "");
-        const un = normSearch(u.username || u.usernameLower || "");
-        const em = normSearch(String(u.email || "").split("@")[0]);
-        const ins = normSearch(u.instrument || "");
-        const hay = `${dn} ${un} ${em} ${ins}`;
-        const allHit = tokens.every((t) => hay.includes(t)) || (handleQ && (un.includes(handleQ) || dn.replace(/\s+/g, "").includes(handleQ)));
-        if (!allHit) continue;
-        let score = 1;
-        if (dn === rawQ || un === rawQ || un === handleQ) score = 100;
-        else if (dn.startsWith(rawQ) || un.startsWith(rawQ) || (handleQ && un.startsWith(handleQ))) score = 60;
-        else if (dn.includes(rawQ) || un.includes(rawQ)) score = 30;
-        scored.push({ u, score });
-      }
-      scored.sort((a, b) => b.score - a.score || String(a.u.displayName || "").localeCompare(String(b.u.displayName || "")));
-      return scored.slice(0, 40).map((x) => x.u);
-    };
+    const allowExactEmail = !!opts.allowExactEmail;
+    const isExactEmailQuery = allowExactEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawTrim);
+    const emailLowerQ = isExactEmailQuery ? rawTrim.toLowerCase() : "";
+    const handleQ = isExactEmailQuery ? "" : normHandle(rawTrim);
+
+    // Privacy gate: require exact @username (>=3 chars) or exact email (only when allowed)
+    if (!isExactEmailQuery && handleQ.length < 3) return [];
 
     if (fbReady && fbDb && currentUser?.mode === "firebase") {
       try {
-        const snap = await fbDb.collection("users").limit(200).get();
-        const docs = snap.docs.map((d) => {
-          const data = d.data() || {};
-          const fallbackName = data.displayName || (data.email ? String(data.email).split("@")[0] : "") || data.username || "Músico";
-          const fallbackUser = data.username || normHandle(fallbackName) || "musico";
-          return { ...data, uid: d.id, displayName: fallbackName, username: fallbackUser };
-        });
-        return matchAndRank(docs);
+        let snap;
+        if (isExactEmailQuery) {
+          snap = await fbDb.collection("users").where("emailLower", "==", emailLowerQ).limit(2).get();
+          if (snap.empty) {
+            snap = await fbDb.collection("users").where("email", "==", rawTrim).limit(2).get();
+          }
+        } else {
+          snap = await fbDb.collection("users").where("usernameLower", "==", handleQ).limit(2).get();
+          if (snap.empty) {
+            // Backwards compatibility for legacy docs created before usernameLower existed
+            snap = await fbDb.collection("users").where("username", "==", handleQ).limit(2).get();
+          }
+        }
+        return snap.docs
+          .filter((d) => d.id !== myUid)
+          .map((d) => sanitizePublicUser(d.data() || {}, d.id, myUid));
       } catch (e) {
-        throw new Error("No se pudo buscar usuarios en la nube: " + (e.message || "revisá tu conexión"));
+        throw new Error("No se pudo buscar en la nube: " + (e.message || "revisá tu conexión"));
       }
     }
+
     const soc = loadLocalSocial();
-    return matchAndRank(soc.directory || []);
+    return (soc.directory || [])
+      .filter((u) => {
+        if (!u || !u.uid || u.uid === myUid) return false;
+        if (isExactEmailQuery) return String(u.email || "").toLowerCase() === emailLowerQ;
+        return normHandle(u.username || u.usernameLower || "") === handleQ;
+      })
+      .map((u) => sanitizePublicUser(u, u.uid, myUid));
   }
 
   const _userProfileCache = new Map();
   async function hydrateUserProfiles(uids) {
+    const myUid = currentUser?.uid || "local_me";
     const clean = Array.from(new Set((uids || []).filter((u) => u && u !== "local_me")));
     const result = new Map();
     if (!clean.length) return result;
@@ -660,7 +760,7 @@ window.LiveStageCloud = (() => {
           try {
             const snap = await fbDb.collection("users").doc(uid).get();
             if (snap.exists) {
-              const d = { ...snap.data(), uid };
+              const d = sanitizePublicUser(snap.data() || {}, uid, myUid);
               _userProfileCache.set(uid, { ts: now, data: d });
               result.set(uid, d);
             }
@@ -670,7 +770,11 @@ window.LiveStageCloud = (() => {
         const dir = loadLocalSocial().directory || [];
         for (const uid of missing) {
           const d = dir.find((x) => x.uid === uid);
-          if (d) { _userProfileCache.set(uid, { ts: now, data: d }); result.set(uid, d); }
+          if (d) {
+            const pub = sanitizePublicUser(d, uid, myUid);
+            _userProfileCache.set(uid, { ts: now, data: pub });
+            result.set(uid, pub);
+          }
         }
       }
     }
@@ -921,12 +1025,13 @@ window.LiveStageCloud = (() => {
   }
 
   /* ---------------- WORSHIP BAND GROUPS, ROLES (ADMIN / MEMBER / GUEST), EVENTS & NOTES ---------------- */
+  const VALID_GROUP_ROLES = new Set(["admin", "editor", "scheduler", "member", "guest"]);
   function getGroupRole(group, uid = null) {
     if (!group) return "guest";
     const u = uid || currentUser?.uid || "local_me";
     if (group.ownerUid && group.ownerUid === u) return "admin";
     const r = group.roles && group.roles[u];
-    if (r === "admin" || r === "member" || r === "guest") return r;
+    if (VALID_GROUP_ROLES.has(r)) return r;
     if (Array.isArray(group.members) && group.members.includes(u)) return "member";
     return "guest";
   }
@@ -1155,7 +1260,7 @@ window.LiveStageCloud = (() => {
     if (getGroupRole(group) !== "admin") {
       throw new Error("Solo los administradores del grupo pueden invitar personas nuevas.");
     }
-    const cleanRole = role === "guest" || role === "admin" ? role : "member";
+    const cleanRole = VALID_GROUP_ROLES.has(role) ? role : "member";
     const inv = {
       id: "gi_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
       groupId: group.id, groupName: group.name, inviteCode: group.inviteCode,
@@ -1205,7 +1310,7 @@ window.LiveStageCloud = (() => {
   }
 
   async function setGroupMemberRole(groupId, targetUid, newRole) {
-    const cleanRole = (newRole === "admin" || newRole === "guest") ? newRole : "member";
+    const cleanRole = VALID_GROUP_ROLES.has(newRole) ? newRole : "member";
     const ctx = await _loadGroupDoc(groupId);
     if (!ctx) throw new Error("Grupo no encontrado.");
     if (getGroupRole(ctx.data) !== "admin") throw new Error("Solo los administradores pueden cambiar roles.");
@@ -1216,6 +1321,37 @@ window.LiveStageCloud = (() => {
       ctx.data.roles = { ...(ctx.data.roles || {}), [targetUid]: cleanRole };
       saveLocalSocial(ctx.soc);
     }
+  }
+
+  async function setGroupAppearance(groupId, { color, iconId, photoData } = {}) {
+    const ctx = await _loadGroupDoc(groupId);
+    if (!ctx) throw new Error("Equipo no encontrado.");
+    if (getGroupRole(ctx.data) !== "admin") throw new Error("Solo los administradores pueden cambiar la foto del equipo.");
+    const photo = String(photoData || "");
+    if (photo.length > 400000) throw new Error("La imagen es demasiado pesada.");
+    const patch = {
+      avatarColor: String(color || "").slice(0, 20),
+      avatarIcon: String(iconId || "").slice(0, 24),
+      avatarPhoto: photo,
+    };
+    if (ctx.ref) await ctx.ref.update(patch);
+    else { Object.assign(ctx.data, patch); saveLocalSocial(ctx.soc); }
+    return patch;
+  }
+
+  async function renameGroup(groupId, newName) {
+    const clean = String(newName || "").trim().slice(0, 48);
+    if (clean.length < 2) throw new Error("El nombre del equipo debe tener al menos 2 caracteres.");
+    const ctx = await _loadGroupDoc(groupId);
+    if (!ctx) throw new Error("Equipo no encontrado.");
+    if (getGroupRole(ctx.data) !== "admin") throw new Error("Solo los administradores pueden cambiar el nombre del equipo.");
+    if (ctx.ref) {
+      await ctx.ref.update({ name: clean });
+    } else {
+      ctx.data.name = clean;
+      saveLocalSocial(ctx.soc);
+    }
+    return clean;
   }
 
   async function removeGroupMember(groupId, targetUid) {
@@ -1621,7 +1757,7 @@ window.LiveStageCloud = (() => {
   }
 
   return {
-    DEFAULT_OTA_REPO, LS, onEvent, normHandle,
+    DEFAULT_OTA_REPO, LS, onEvent, normHandle, validateHandle, isUsernameAvailable,
     getUser: () => currentUser || loadProfileLocal(),
     isFirebaseActive: () => fbReady && currentUser?.mode === "firebase",
     hasFirebaseConfig: () => !!getFirebaseConfig(),
@@ -1632,7 +1768,7 @@ window.LiveStageCloud = (() => {
     proposeSongToMasterCatalog, listCatalogSubmissions, reviewCatalogSubmission,
     searchUsers, listFriendRequestsAndFriends, sendFriendRequest, deleteGroupMessage, deleteDirectMessage, editGroupMessage, editDirectMessage, pinGroupMessage, respondFriendRequest,
     shareSongWithFriend, listDirectShares, dismissDirectShare,
-    getGroupRole, listMyGroupsAndInvites, createGroup, joinGroupByCode, inviteUserToGroup, respondGroupInvite,
+    getGroupRole, listMyGroupsAndInvites, createGroup, renameGroup, setGroupAppearance, joinGroupByCode, inviteUserToGroup, respondGroupInvite,
     setGroupMemberRole, removeGroupMember, setGroupApprovalMode, respondGroupJoinRequest,
     saveGroupEvent, deleteGroupEvent,
     postGroupNote, toggleGroupReaction, voteGroupPoll, markGroupNotesRead, addSongToGroup, removeSongFromGroup,

@@ -532,8 +532,9 @@ body.light-mode .os-pop-menu { background: #ffffff; border-color: rgba(15, 23, 4
 }
 /* ==================== UNIFIED OVERLAY Z-INDEX ARCHITECTURE ==================== */
 #ovTeamChat, #ovEventDetail, #ovStudio, #ovNotifs, #ovProfileEdit, #ovConnections, #ovRoles, #ovPads, #ovMvaveRig { z-index: 90; }
+#ovTeamDetails { z-index: 96; }
 #ovGroupInfo { z-index: 97; }
-#ovMemberProfile, #ovMsgInfo { z-index: 98; }
+#ovMemberProfile, #ovMsgInfo, #ovTeamSub { z-index: 98; }
 #ovSongViewer { z-index: 99; }
 #ovRoles { z-index: 100; }
 #ovSongViewer .os-sv-dock { z-index: 101; }
@@ -3124,6 +3125,122 @@ body.light-mode #ovMemberProfile {
 }
 .mi-reader-row + .mi-reader-row { border-top: 1px solid var(--border); }
 
+/* ==================== ONSTAGE TEAM DETAILS HUB (DETALLES DEL EQUIPO) ==================== */
+.td-sec-head {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13.5px; font-weight: 700; color: var(--fg); padding: 2px 2px 0;
+}
+.td-count-pill {
+  font-size: 12px; font-weight: 700; color: var(--muted);
+  background: var(--s2); border: 1px solid var(--border);
+  padding: 2px 9px; border-radius: 999px;
+}
+.td-code-box {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 13px 15px; border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 65%, var(--s1));
+  border: 1px solid var(--border);
+}
+.td-code-val {
+  font-family: var(--mono); font-size: 17px; font-weight: 800; letter-spacing: 0.06em; color: var(--fg);
+}
+.td-link-btn {
+  width: 100%; height: 46px; border-radius: 13px;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 68%, transparent);
+  background: transparent; color: var(--accent);
+  font-size: 14.5px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+.td-link-btn:active { background: color-mix(in srgb, var(--accent) 14%, transparent); transform: scale(0.985); }
+.td-search-wrap {
+  display: flex; align-items: center; gap: 9px;
+  padding: 0 13px; height: 44px; border-radius: 13px;
+  background: color-mix(in srgb, var(--bg) 70%, var(--s1));
+  border: 1px solid var(--border);
+}
+.td-search-wrap input {
+  flex: 1; min-width: 0; border: none; background: transparent; color: var(--fg);
+  font-size: 14.5px; outline: none;
+}
+.td-add-row {
+  width: 100%; border: none; background: var(--s1); border: 1px solid var(--border);
+  border-radius: 15px; padding: 14px 16px; color: var(--accent);
+  font-size: 15px; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; gap: 10px; text-align: left;
+}
+.td-add-row:active { opacity: 0.85; }
+.td-tpl-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+}
+.td-tpl-card {
+  background: var(--s1); border: 1px solid var(--border); border-radius: 18px;
+  padding: 14px; min-height: 128px; display: flex; flex-direction: column;
+  justify-content: space-between; gap: 12px;
+}
+.td-tpl-top {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.td-tpl-iconbtn {
+  width: 32px; height: 32px; border-radius: 50%; border: none;
+  background: transparent; color: var(--muted); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 18px;
+}
+.td-tpl-iconbtn:active { background: var(--s2); color: var(--fg); }
+.td-storage-bar {
+  width: 100%; height: 8px; border-radius: 999px;
+  background: var(--s2); overflow: hidden; display: flex; gap: 2px;
+}
+.td-storage-seg { height: 100%; border-radius: 999px; min-width: 6px; }
+.td-storage-seg.songs { background: #1d9bf0; }
+.td-storage-seg.chat { background: #9f3a3e; }
+.td-legend-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.td-role-radio {
+  width: 100%; padding: 15px 16px; border-radius: 15px;
+  background: var(--s1); border: 1.5px solid var(--border);
+  color: var(--fg); font-size: 15.5px; font-weight: 600; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.td-role-radio.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--s1));
+}
+.td-radio-dot {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid var(--muted); display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 900; color: transparent; flex-shrink: 0;
+}
+.td-role-radio.active .td-radio-dot {
+  background: var(--accent); border-color: var(--accent); color: #fff;
+}
+.td-empty-box {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; gap: 12px; padding: 72px 24px;
+}
+.td-clear-inp-wrap {
+  display: flex; align-items: center; gap: 8px; padding: 0 14px; height: 52px;
+  border-radius: 14px; background: var(--s1); border: 1px solid var(--border);
+}
+.td-clear-inp-wrap input {
+  flex: 1; min-width: 0; border: none; background: transparent; color: var(--fg);
+  font-size: 16px; font-weight: 600; outline: none;
+}
+.td-ico-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.td-ico-opt {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 10px 2px; border-radius: 14px; background: var(--s1);
+  border: 1.5px solid var(--border); color: var(--fg); cursor: pointer;
+  font-size: 10.5px; font-weight: 600;
+}
+.td-ico-opt span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.td-ico-opt.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--s1)); color: var(--accent); }
+.td-color-row { display: flex; flex-wrap: wrap; gap: 11px; }
+.td-color-dot {
+  width: 36px; height: 36px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.15);
+  cursor: pointer; transition: transform 0.12s;
+}
+.td-color-dot.active { transform: scale(1.14); border-color: var(--fg); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg) 25%, transparent); }
+
 </style>
 </head>
 <body data-accent="onstage-blue">
@@ -4169,6 +4286,32 @@ body.light-mode #ovMemberProfile {
       <span></span>
     </div>
     <div class="os-ov-body" id="miScreenBody" style="gap:14px;"></div>
+  </div>
+
+  <!-- ==================== FULLSCREEN OVERLAY: DETALLES DEL EQUIPO (ONSTAGE SETTINGS) ==================== -->
+  <div class="os-overlay hidden" id="ovTeamDetails">
+    <div class="os-ov-head">
+      <div class="os-row" style="gap:6px;min-width:0;flex:1;">
+        <button type="button" class="os-circle-btn" id="tdOvBack" style="background:transparent;" aria-label="Volver">
+          <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <strong style="font-size:17px;">Detalles del equipo</strong>
+      </div>
+      <span></span>
+    </div>
+    <div class="os-ov-body" id="tdScreenBody" style="gap:16px;padding-bottom:36px;"></div>
+  </div>
+
+  <!-- ==================== FULLSCREEN OVERLAY: SUB-PANTALLAS DE EQUIPO (NOMBRE / INVITAR / PLANTILLAS / TEMAS / ARTISTAS) ==================== -->
+  <div class="os-overlay hidden" id="ovTeamSub">
+    <div class="os-ov-head" id="tsOvHead">
+      <button type="button" class="os-circle-btn" id="tsOvBack" style="background:transparent;" aria-label="Volver">
+        <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <strong style="font-size:17px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="tsOvTitle">Equipo</strong>
+      <div id="tsOvRight" style="flex-shrink:0;"></div>
+    </div>
+    <div class="os-ov-body" id="tsScreenBody" style="gap:14px;padding-bottom:36px;"></div>
   </div>
 
   <!-- ==================== OVERLAY: EVENT / SETLIST DETAIL ==================== -->
@@ -8180,12 +8323,14 @@ body.light-mode #ovMemberProfile {
     return g.roles?.[myUid] || "member";
   }
   function roleLabelEs(r) {
-    if (r === "admin") return "Admin";
+    if (r === "admin") return "Administrador";
+    if (r === "editor") return "Editor";
+    if (r === "scheduler") return "Programador";
     if (r === "guest") return "Invitado";
     return "Miembro";
   }
   function roleBadgeHtml(r) {
-    const col = r === "admin" ? "var(--accent)" : (r === "guest" ? "var(--muted)" : "var(--ok)");
+    const col = r === "admin" ? "var(--accent)" : (r === "editor" ? "#38bdf8" : (r === "scheduler" ? "#a78bfa" : (r === "guest" ? "var(--muted)" : "var(--ok)")));
     return `<span style="font-size:10.5px;font-weight:800;letter-spacing:0.04em;padding:2px 8px;border-radius:999px;border:1px solid ${col};color:${col};text-transform:uppercase;flex-shrink:0;">${roleLabelEs(r)}</span>`;
   }
   function getAllVisibleEvents() {
@@ -8707,11 +8852,13 @@ body.light-mode #ovMemberProfile {
       const tm = fmtChatTime(lastNote?.createdAt || g.createdAt);
       const role = getMyGroupRole(g);
       const pendCnt = role === "admin" ? (g.pendingRequests || []).length : 0;
+      const grpBg = g.avatarColor || "linear-gradient(135deg,#eab308,#ca8a04)";
+      const grpAv = (g.avatarPhoto || g.avatarIcon || g.avatarColor)
+        ? `<div class="wa-row-av group-av" style="background:${grpBg};overflow:hidden;">${groupAvatarInner(g, 48)}</div>`
+        : `<div class="wa-row-av group-av"><svg class="os-ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>`;
       return `
         <button type="button" class="wa-chat-row" style="animation-delay:${Math.min(gi * 30, 180)}ms;" data-openchat="${esc(g.id)}">
-          <div class="wa-row-av group-av">
-            <svg class="os-ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          </div>
+          ${grpAv}
           <div class="wa-row-body">
             <div class="wa-row-top">
               <span class="wa-row-name">${esc(g.name)}</span>
@@ -8865,21 +9012,28 @@ body.light-mode #ovMemberProfile {
   let _userSearchSeq = 0;
   function openUserSearchModal() {
     openModal(`
-      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="usCl">✕</button><strong>Buscar músicos</strong><span></span></div>
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="usCl">✕</button><strong>Buscar por @usuario</strong><span></span></div>
       <div class="os-row" style="gap:8px;">
-        <input type="search" class="os-input" id="usQuery" placeholder="Nombre o @usuario..." style="flex:1;">
+        <input type="search" class="os-input" id="usQuery" placeholder="Escribí el @usuario exacto..." autocomplete="off" autocapitalize="none" style="flex:1;">
         <button type="button" class="os-btn os-btn-primary os-btn-sm" id="usGo">Buscar</button>
       </div>
-      <div id="usResults" style="display:flex;flex-direction:column;gap:8px;max-height:50dvh;overflow-y:auto;"></div>
+      <div id="usResults" style="display:flex;flex-direction:column;gap:8px;max-height:50dvh;overflow-y:auto;">
+        <div class="os-muted" style="font-size:12.5px;line-height:1.45;padding:6px 2px;">Por privacidad, solo se muestran resultados si escribís el <strong>nombre de usuario exacto</strong> de la persona (ej. <code>@nombre_usuario</code>).</div>
+      </div>
     `, (box) => {
       const qEl = box.querySelector("#usQuery");
       const out = box.querySelector("#usResults");
       const run = async () => {
         const seq = ++_userSearchSeq;
         const q = (qEl.value || "").trim();
-        out.innerHTML = `<div class="os-muted" style="font-size:12.5px;">Buscando músicos...</div>`;
+        const clean = CL.normHandle(q);
+        if (!q || clean.length < 3) {
+          out.innerHTML = `<div class="os-muted" style="font-size:12.5px;line-height:1.45;padding:6px 2px;">Escribí el <strong>@usuario exacto</strong> (mínimo 3 caracteres) para buscar a alguien conocido.</div>`;
+          return;
+        }
+        out.innerHTML = `<div class="os-muted" style="font-size:12.5px;">Buscando @${esc(clean)}...</div>`;
         try {
-          const users = await CL.searchUsers(q);
+          const users = await CL.searchUsers(clean);
           if (seq !== _userSearchSeq) return;
           const fSet = new Set(S.friends.map((f) => f.uid));
           const oSet = new Set(S.outgoingReqs.map((r) => r.toUid));
@@ -8896,12 +9050,11 @@ body.light-mode #ovMemberProfile {
                     : `<button type="button" class="os-btn os-btn-primary os-btn-sm" data-addfr="${esc(u.uid)}" style="flex-shrink:0;">＋ Agregar</button>`)}
               </div>
             `;
-          }).join("") : `<div class="os-muted">No se encontraron músicos${q ? ` para "${esc(q)}"` : ""}.</div>`;
+          }).join("") : `<div class="os-muted" style="font-size:12.5px;line-height:1.45;">No se encontró ninguna cuenta con <strong>@${esc(clean)}</strong>. Revisá que el nombre de usuario sea exacto.</div>`;
           out.querySelectorAll("[data-addfr]").forEach((b) => b.onclick = () => {
             if (b.disabled) return;
             const u = users.find((x) => x.uid === b.dataset.addfr);
             if (!u) return;
-            // Optimistic UI: mark sent immediately
             b.disabled = true; b.textContent = "✓ Enviada";
             haptic();
             if (!S.outgoingReqs.some((r) => r.toUid === u.uid)) {
@@ -8918,13 +9071,12 @@ body.light-mode #ovMemberProfile {
           });
         } catch (e) {
           if (seq !== _userSearchSeq) return;
-          out.innerHTML = `<div class="os-muted" style="color:var(--danger);">${esc(e.message || "No se pudo buscar usuarios")}</div>`;
+          out.innerHTML = `<div class="os-muted" style="color:var(--danger);">${esc(e.message || "No se pudo buscar")}</div>`;
         }
       };
       box.querySelector("#usCl").onclick = closeModal;
       box.querySelector("#usGo").onclick = run;
       qEl.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
-      run();
       setTimeout(() => qEl.focus(), 100);
     });
   }
@@ -9454,8 +9606,8 @@ body.light-mode #ovMemberProfile {
       $("tcSub").textContent = fr.instrument ? `${fr.instrument} · Chat privado` : "Chat privado";
     } else {
       const mc = (g.members || []).length || 1;
-      $("tcAvatar").style.background = "linear-gradient(135deg,#eab308,#ca8a04)";
-      $("tcAvatar").textContent = initials(g.name);
+      $("tcAvatar").style.background = g.avatarColor || "linear-gradient(135deg,#eab308,#ca8a04)";
+      $("tcAvatar").innerHTML = groupAvatarInner(g, 40);
       $("tcTitle").textContent = g.name;
       $("tcSub").textContent = `${mc} ${mc === 1 ? "integrante" : "integrantes"} · Tocá para ver info`;
     }
@@ -10314,57 +10466,7 @@ body.light-mode #ovMemberProfile {
   function openGroupInviteSheet(gid) {
     const g = S.groups.find((x) => x.id === gid);
     if (!g) return;
-    const memberUids = Array.from(new Set([...(g.members || []), ...Object.keys(g.memberInfo || {})]));
-    openModal(`
-      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="giInvCl">✕</button><strong>Añadir o invitar</strong><span></span></div>
-      <div class="gi-inv-box" style="margin-top:4px;">
-        <div class="gi-inv-bar">
-          <input type="search" class="os-input" id="giInvQ" placeholder="Nombre o @usuario...">
-          <select class="os-select" id="giInvRole">
-            <option value="member">Miembro</option>
-            <option value="guest">Invitado</option>
-            <option value="admin">Admin</option>
-          </select>
-        </div>
-        <div class="gi-inv-list" id="giInvList" style="margin-top:8px;">
-          <div class="os-muted" style="font-size:12px;">Cargando músicos...</div>
-        </div>
-      </div>
-    `, (box) => {
-      box.querySelector("#giInvCl").onclick = closeModal;
-      const invQ = box.querySelector("#giInvQ");
-      const invList = box.querySelector("#giInvList");
-      const invRole = box.querySelector("#giInvRole");
-      let invTimer = 0;
-      const loadInvUsers = async () => {
-        if (!invList) return;
-        try {
-          const users = (await CL.searchUsers(invQ?.value || "")).filter((u) => !memberUids.includes(u.uid));
-          invList.innerHTML = users.slice(0, 15).map((u) => {
-            const isFr = S.friends.some((f) => f.uid === u.uid);
-            return `
-            <div class="os-between" style="padding:6px 0;">
-              <div class="os-row" style="gap:9px;min-width:0;flex:1;">${avatarHtml(u, "os-avatar os-avatar-sm", u.displayName || u.username)}<div style="min-width:0;flex:1;"><strong style="display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(u.displayName)}</strong>${isFr ? "" : `<span class="os-muted" style="font-size:11.5px;">@${esc(u.username)}</span>`}</div></div>
-              <button type="button" class="os-btn os-btn-primary os-btn-sm" data-inv="${esc(u.uid)}" style="flex-shrink:0;">Invitar</button>
-            </div>`;
-          }).join("") || `<div class="os-muted" style="font-size:12px;">Sin músicos nuevos para invitar.</div>`;
-          invList.querySelectorAll("[data-inv]").forEach((b) => b.onclick = async () => {
-            const u = users.find((x) => x.uid === b.dataset.inv);
-            if (!u) return;
-            const chosenRole = invRole?.value || "member";
-            try {
-              await CL.inviteUserToGroup(g, u, chosenRole);
-              toast(`✓ Invitación enviada a ${u.displayName} como ${roleLabelEs(chosenRole)}`);
-              b.disabled = true; b.textContent = "Enviada";
-            } catch (e) { toast(e.message, true); }
-          });
-        } catch (e) {
-          invList.innerHTML = `<div class="os-muted" style="color:var(--danger);font-size:12px;">${esc(e.message || "Error buscando")}</div>`;
-        }
-      };
-      invQ?.addEventListener("input", () => { clearTimeout(invTimer); invTimer = setTimeout(loadInvUsers, 220); });
-      loadInvUsers();
-    });
+    openTeamInviteSub(g);
   }
 
   function openMemberRoleSheet(gid, uid) {
@@ -10376,9 +10478,11 @@ body.light-mode #ovMemberProfile {
       <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="mrCl">✕</button><strong>${esc(info.displayName || info.username)}</strong><span></span></div>
       <div class="os-muted" style="font-size:12.5px;text-align:center;">Elegí los permisos de ${esc(S.friends.some((f) => f.uid === uid) ? (info.displayName || "este integrante") : "@" + (info.username || "musico"))} en ${esc(g.name)}</div>
       <div class="os-group">
-        <button type="button" class="os-row-item" data-setr="admin"><span><strong>Admin</strong><span class="os-muted" style="display:block;font-size:11.5px;">Todos los permisos, edita eventos grupales, añade y gestiona miembros</span></span><span style="color:var(--accent);font-weight:800;">${curRole === "admin" ? "✓" : ""}</span></button>
-        <button type="button" class="os-row-item" data-setr="member"><span><strong>Miembro</strong><span class="os-muted" style="display:block;font-size:11.5px;">Escribe mensajes, envía e importa canciones (sin permisos de Admin)</span></span><span style="color:var(--ok);font-weight:800;">${curRole === "member" ? "✓" : ""}</span></button>
-        <button type="button" class="os-row-item" data-setr="guest"><span><strong>Invitado</strong><span class="os-muted" style="display:block;font-size:11.5px;">Solo lectura de lo que se escribe y manda en el grupo</span></span><span style="color:var(--muted);font-weight:800;">${curRole === "guest" ? "✓" : ""}</span></button>
+        <button type="button" class="os-row-item" data-setr="admin"><span><strong>Administrador</strong><span class="os-muted" style="display:block;font-size:11.5px;">Control total del equipo, miembros, eventos y configuración</span></span><span style="color:var(--accent);font-weight:800;">${curRole === "admin" ? "✓" : ""}</span></button>
+        <button type="button" class="os-row-item" data-setr="editor"><span><strong>Editor</strong><span class="os-muted" style="display:block;font-size:11.5px;">Edita canciones, repertorio, temas y artistas del equipo</span></span><span style="color:#38bdf8;font-weight:800;">${curRole === "editor" ? "✓" : ""}</span></button>
+        <button type="button" class="os-row-item" data-setr="scheduler"><span><strong>Programador</strong><span class="os-muted" style="display:block;font-size:11.5px;">Crea y organiza eventos, horarios y asignaciones</span></span><span style="color:#a78bfa;font-weight:800;">${curRole === "scheduler" ? "✓" : ""}</span></button>
+        <button type="button" class="os-row-item" data-setr="member"><span><strong>Miembro</strong><span class="os-muted" style="display:block;font-size:11.5px;">Participa en chats, eventos e importa canciones del equipo</span></span><span style="color:var(--ok);font-weight:800;">${curRole === "member" ? "✓" : ""}</span></button>
+        <button type="button" class="os-row-item" data-setr="guest"><span><strong>Invitado</strong><span class="os-muted" style="display:block;font-size:11.5px;">Solo lectura de lo compartido en el equipo</span></span><span style="color:var(--muted);font-weight:800;">${curRole === "guest" ? "✓" : ""}</span></button>
       </div>
       <button type="button" class="os-btn os-btn-danger" id="mrKick" style="width:100%;">Quitar del grupo</button>
     `, (mb) => {
@@ -10423,7 +10527,8 @@ body.light-mode #ovMemberProfile {
       uid: resolvedUid,
       displayName: isSelf ? (myUser?.displayName || baseInfo.displayName || "Vos") : (baseInfo.displayName || friendMatch?.displayName || resolvedUid || "Músico"),
       username: isSelf ? (myUser?.username || baseInfo.username || "musico") : (baseInfo.username || friendMatch?.username || ""),
-      email: isSelf ? (myUser?.email || baseInfo.email || "") : (baseInfo.email || friendMatch?.email || ""),
+      // Privacy: only display email on your own profile, never for other users
+      email: isSelf ? (myUser?.email || "") : "",
       instrument: isSelf ? (myUser?.instrument || baseInfo.instrument || "") : (baseInfo.instrument || friendMatch?.instrument || ""),
       photoData: isSelf ? (myUser?.photoData || baseInfo.photoData) : (baseInfo.photoData || friendMatch?.photoData),
       photoURL: isSelf ? (myUser?.photoURL || baseInfo.photoURL) : (baseInfo.photoURL || friendMatch?.photoURL),
@@ -10580,7 +10685,7 @@ body.light-mode #ovMemberProfile {
 
     $("giScreenBody").innerHTML = `
       <div class="gi-hero-center">
-        <div class="gi-big-avatar" style="background:linear-gradient(145deg, #d8a600, #bc8a00);">${esc(initials(g.name || "GR"))}</div>
+        <div class="gi-big-avatar" style="background:${g.avatarColor || "linear-gradient(145deg, #d8a600, #bc8a00)"};">${groupAvatarInner(g, 96)}</div>
         <div class="gi-hero-name">${esc(g.name)}</div>
         <button type="button" class="gi-code-chip" id="giCopyCodeBtn" title="Copiar código de invitación">
           <span>Código · ${esc(g.inviteCode || "—")}</span>
@@ -11535,7 +11640,12 @@ body.light-mode #ovMemberProfile {
     $("setHandlePill").textContent = u.username || "musico";
     $("setTeamName").textContent = team.name;
     $("setTeamMembers").textContent = `${mc} ${mc === 1 ? "Miembro" : "Miembros"}`;
-    applyAvatarEl($("setTeamInitials"), u, u.displayName || "LS");
+    const stAv = $("setTeamInitials");
+    if (stAv) {
+      stAv.style.background = team.avatarColor || "linear-gradient(135deg,#eab308,#ca8a04)";
+      stAv.style.color = "#fff";
+      stAv.innerHTML = groupAvatarInner(team, 36);
+    }
     $("setCloudBadge").textContent = isFb ? "NUBE" : "LOCAL";
     $("setCloudBadge").style.color = isFb ? "var(--ok)" : "var(--muted)";
     $("setCloudSub").textContent = isFb ? (u.email || "Conectado a live-stage-e29de") : "live-stage-e29de · Correo, contraseña o respaldo";
@@ -11643,9 +11753,919 @@ body.light-mode #ovMemberProfile {
     });
   });
 
+  /* ==================== DETALLES DEL EQUIPO (ONSTAGE SETTINGS HUB + SUB-SCREENS) ==================== */
+  const LS_TEAM_META = "ls_team_meta_v1";
+  const DEFAULT_WORSHIP_THEMES = [
+    "REDENCIÓN", "NAVIDAD", "ORACIÓN", "ESPÍRITU SANTO", "LIBERTAD",
+    "MISERICORDIA", "SALVACIÓN", "PODER", "ACCIÓN DE GRACIAS", "ESPERANZA",
+    "AMOR", "CONFIANZA", "ALABANZA", "FE", "RESURRECCIÓN", "SANTIDAD",
+    "ADORACIÓN", "GRACIA",
+  ];
+  function loadTeamMetaStore() {
+    try { return JSON.parse(localStorage.getItem(LS_TEAM_META) || "{}") || {}; } catch { return {}; }
+  }
+  function saveTeamMetaStore(store) {
+    try { localStorage.setItem(LS_TEAM_META, JSON.stringify(store)); } catch {}
+  }
+  function getTeamMeta(gid) {
+    const store = loadTeamMetaStore();
+    const cur = store[gid] || {};
+    return {
+      groupTemplates: Array.isArray(cur.groupTemplates) ? cur.groupTemplates : [
+        { id: "gt_band", name: "Band", positions: ["Guitarra Eléctrica"] },
+        { id: "gt_vocals", name: "Vocals", positions: ["Voz Principal"] },
+      ],
+      eventTemplates: Array.isArray(cur.eventTemplates) ? cur.eventTemplates : [],
+      themes: Array.isArray(cur.themes) && cur.themes.length ? cur.themes : [...DEFAULT_WORSHIP_THEMES],
+      customArtists: Array.isArray(cur.customArtists) ? cur.customArtists : [],
+      hiddenArtists: Array.isArray(cur.hiddenArtists) ? cur.hiddenArtists : [],
+    };
+  }
+  function setTeamMeta(gid, patch) {
+    const store = loadTeamMetaStore();
+    store[gid] = { ...getTeamMeta(gid), ...patch };
+    saveTeamMetaStore(store);
+  }
+  function fmtBytesEs(bytes) {
+    const b = Math.max(0, Number(bytes) || 0);
+    if (b < 1024) return `${Math.round(b)} B`;
+    if (b < 1048576) return `${(b / 1024).toFixed(1)} KB`;
+    return `${(b / 1048576).toFixed(2)} MB`;
+  }
+  function openTeamSubOverlay({ title, closeIcon = "back", rightHtml = "", bodyHtml = "", onBind = null }) {
+    $("tsOvTitle").textContent = title || "Equipo";
+    const backBtn = $("tsOvBack");
+    backBtn.style.background = closeIcon === "close" ? "var(--s1)" : "transparent";
+    backBtn.innerHTML = closeIcon === "close"
+      ? `<svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
+      : `<svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>`;
+    $("tsOvRight").innerHTML = rightHtml;
+    $("tsScreenBody").innerHTML = bodyHtml;
+    openElAnim($("ovTeamSub"));
+    if (typeof onBind === "function") onBind($("tsScreenBody"), $("tsOvRight"));
+  }
+  $("tsOvBack")?.addEventListener("click", () => closeElAnim($("ovTeamSub")));
+
+  const GROUP_COLORS = ["#d4a514", "#1d9bf0", "#10b981", "#8b5cf6", "#ec4899", "#ef4444", "#f97316", "#06b6d4", "#64748b", "#111827"];
+  const GROUP_ICONS = [
+    { id: "", label: "Iniciales", svg: "" },
+    { id: "cross", label: "Cruz", svg: '<path d="M12 3v18M6 9h12" stroke-width="2.6"/>' },
+    { id: "guitar", label: "Guitarra", svg: '<path d="M19 3l2 2-6 6"/><circle cx="9" cy="15" r="5"/><circle cx="9" cy="15" r="1.4"/><path d="M13 11l2 2"/>' },
+    { id: "mic", label: "Micrófono", svg: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>' },
+    { id: "piano", label: "Piano", svg: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v9M12 5v9M16 5v9M6.5 5v6M10.5 5v6M14.5 5v6"/>' },
+    { id: "drum", label: "Batería", svg: '<ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M4 9v7c0 1.7 3.6 3 8 3s8-1.3 8-3V9M7 3l3 5M17 3l-3 5"/>' },
+    { id: "note", label: "Música", svg: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>' },
+    { id: "dove", label: "Paloma", svg: '<path d="M3 13c4 0 6-2 8-6 1 3 3 5 7 5l3-2-1 4c-2 4-6 6-11 6l-3 2 1-4c-2-1-3-3-4-5z"/>' },
+    { id: "flame", label: "Fuego", svg: '<path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-3 3-5 5-5 8 0 4 3 7 7 7z"/>' },
+    { id: "heart", label: "Corazón", svg: '<path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/>' },
+  ];
+  function groupAvatarInner(g, size = 96) {
+    if (g?.avatarPhoto) return `<img src="${esc(g.avatarPhoto)}" alt="" style="width:100%;height:100%;object-fit:cover;">`;
+    const ic = GROUP_ICONS.find((x) => x.id && x.id === g?.avatarIcon);
+    if (ic) return `<svg viewBox="0 0 24 24" width="${Math.round(size * 0.5)}" height="${Math.round(size * 0.5)}" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ic.svg}</svg>`;
+    return esc(initials(g?.name || "GR"));
+  }
+
+  function openTeamRenameSub(g) {
+    let draft = { name: g.name || "", color: g.avatarColor || "#d4a514", icon: g.avatarIcon || "", photo: g.avatarPhoto || "" };
+    const preview = () => groupAvatarInner({ name: draft.name, avatarIcon: draft.icon, avatarPhoto: draft.photo });
+    openTeamSubOverlay({
+      title: "Nombre del Equipo",
+      rightHtml: `<button type="button" class="os-btn os-btn-sm os-btn-primary" id="tsRenameSave" style="border-radius:999px;padding:0 16px;">Guardar</button>`,
+      bodyHtml: `
+        <div class="td-clear-inp-wrap" style="margin-top:6px;">
+          <input type="text" id="tsRenameInp" value="${esc(g.name || "")}" maxlength="48" placeholder="Nombre del equipo">
+          <button type="button" class="td-tpl-iconbtn" id="tsRenameClr" aria-label="Limpiar">⊗</button>
+        </div>
+        <div class="gi-hero-center" style="padding-top:14px;">
+          <div class="gi-big-avatar" id="tsAvPrev" style="background:${draft.color};">${preview()}</div>
+          <div class="os-row" style="gap:8px;">
+            <button type="button" class="os-btn os-btn-sm" id="tsAvPhotoBtn">📷 Foto personalizada</button>
+            <button type="button" class="os-btn os-btn-sm" id="tsAvPhotoClr">Quitar foto</button>
+          </div>
+          <input type="file" id="tsAvFile" accept="image/*" class="hidden">
+        </div>
+        <div class="td-sec-head">Plantillas</div>
+        <div class="td-ico-grid" id="tsIcoGrid">
+          ${GROUP_ICONS.map((ic) => `<button type="button" class="td-ico-opt ${draft.icon === ic.id && !draft.photo ? "active" : ""}" data-gico="${ic.id}" title="${esc(ic.label)}">
+            ${ic.svg ? `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ic.svg}</svg>` : `<strong style="font-size:13px;">Aa</strong>`}
+            <span>${esc(ic.label)}</span></button>`).join("")}
+        </div>
+        <div class="td-sec-head">Color</div>
+        <div class="td-color-row" id="tsColRow">
+          ${GROUP_COLORS.map((c) => `<button type="button" class="td-color-dot ${draft.color === c ? "active" : ""}" data-gcol="${c}" style="background:${c};" aria-label="${c}"></button>`).join("")}
+        </div>
+      `,
+      onBind: (body, right) => {
+        const inp = body.querySelector("#tsRenameInp");
+        const prev = body.querySelector("#tsAvPrev");
+        const refresh = () => {
+          prev.style.background = draft.color;
+          prev.innerHTML = preview();
+          body.querySelectorAll("[data-gico]").forEach((b) => b.classList.toggle("active", !draft.photo && b.dataset.gico === draft.icon));
+          body.querySelectorAll("[data-gcol]").forEach((b) => b.classList.toggle("active", b.dataset.gcol === draft.color));
+        };
+        inp.addEventListener("input", () => { draft.name = inp.value; refresh(); });
+        body.querySelector("#tsRenameClr").onclick = () => { inp.value = ""; draft.name = ""; inp.focus(); refresh(); };
+        body.querySelectorAll("[data-gico]").forEach((b) => b.onclick = () => { draft.icon = b.dataset.gico; draft.photo = ""; haptic(); refresh(); });
+        body.querySelectorAll("[data-gcol]").forEach((b) => b.onclick = () => { draft.color = b.dataset.gcol; haptic(); refresh(); });
+        const file = body.querySelector("#tsAvFile");
+        body.querySelector("#tsAvPhotoBtn").onclick = () => file.click();
+        body.querySelector("#tsAvPhotoClr").onclick = () => { draft.photo = ""; refresh(); };
+        file.onchange = () => {
+          const f = file.files?.[0];
+          if (!f) return;
+          const img = new Image();
+          img.onload = () => {
+            const s = 256, cv = document.createElement("canvas");
+            cv.width = cv.height = s;
+            const m = Math.min(img.width, img.height);
+            cv.getContext("2d").drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, s, s);
+            draft.photo = cv.toDataURL("image/jpeg", 0.82);
+            URL.revokeObjectURL(img.src);
+            refresh();
+          };
+          img.src = URL.createObjectURL(f);
+        };
+        const doSave = async () => {
+          const val = inp.value.trim();
+          if (val.length < 2) { toast("Ingresá un nombre de al menos 2 caracteres", true); return; }
+          try {
+            if (val !== g.name) await CL.renameGroup(g.id, val);
+            await CL.setGroupAppearance(g.id, { color: draft.color, iconId: draft.icon, photoData: draft.photo });
+            Object.assign(g, { name: val, avatarColor: draft.color, avatarIcon: draft.icon, avatarPhoto: draft.photo });
+            await refreshSocialAndChats().catch(() => {});
+            renderSettings(); renderHome(); renderTeamDetailsScreen();
+            closeElAnim($("ovTeamSub"));
+            toast("✓ Equipo actualizado");
+          } catch (e) { toast(e.message || "No se pudo guardar", true); }
+        };
+        right.querySelector("#tsRenameSave").onclick = doSave;
+        inp.addEventListener("keydown", (e) => { if (e.key === "Enter") doSave(); });
+      },
+    });
+  }
+
+  function openTeamInviteSub(g) {
+    let chosenRole = "member";
+    const openRolePicker = (onPicked) => {
+      let tempRole = chosenRole;
+      const roleOpts = [
+        { id: "admin", label: "Administrador" },
+        { id: "editor", label: "Editor" },
+        { id: "scheduler", label: "Programador" },
+        { id: "member", label: "Miembro" },
+      ];
+      openModal(`
+        <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="trpCl">✕</button><strong>Cambiar Rol</strong><span></span></div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">
+          ${roleOpts.map((ro) => `
+            <button type="button" class="td-role-radio ${tempRole === ro.id ? "active" : ""}" data-trp="${ro.id}">
+              <span>${esc(ro.label)}</span>
+              <span class="td-radio-dot">${tempRole === ro.id ? "✓" : ""}</span>
+            </button>`).join("")}
+        </div>
+        <button type="button" class="os-btn os-btn-primary" id="trpSave" style="width:100%;height:48px;border-radius:14px;font-size:15.5px;margin-top:4px;">Guardar</button>
+        <button type="button" id="trpViewPerms" style="background:transparent;border:none;color:var(--accent);font-size:14.5px;font-weight:700;padding:8px;cursor:pointer;text-align:center;">Ver Permisos de Roles ›</button>
+      `, (mb) => {
+        mb.querySelector("#trpCl").onclick = closeModal;
+        mb.querySelectorAll("[data-trp]").forEach((b) => {
+          b.onclick = () => {
+            tempRole = b.dataset.trp;
+            mb.querySelectorAll("[data-trp]").forEach((x) => {
+              const on = x.dataset.trp === tempRole;
+              x.classList.toggle("active", on);
+              x.querySelector(".td-radio-dot").textContent = on ? "✓" : "";
+            });
+          };
+        });
+        mb.querySelector("#trpSave").onclick = () => {
+          chosenRole = tempRole;
+          closeModal();
+          onPicked(chosenRole);
+        };
+        mb.querySelector("#trpViewPerms").onclick = () => { closeModal(); openRolesOverlay(); };
+      });
+    };
+
+    openTeamSubOverlay({
+      title: "Invitar",
+      bodyHtml: `
+        <div style="display:flex;flex-direction:column;gap:14px;flex:1;">
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <label style="font-size:13.5px;font-weight:700;">Correo o nombre de usuario</label>
+            <input type="text" class="os-input" id="tsInvTarget" placeholder="usuario_exacto o correo@ejemplo.com" autocomplete="off" autocapitalize="none" style="height:50px;border-radius:14px;font-size:15.5px;">
+            <span class="os-muted" style="font-size:12px;">Por privacidad, se requiere el @usuario o correo exacto de la persona.</span>
+          </div>
+          <button type="button" class="gi-notif-card" id="tsInvRoleRow">
+            <strong style="font-size:15px;">Cambiar permisos</strong>
+            <span class="os-row" style="gap:6px;color:var(--muted);font-size:14.5px;">
+              <span id="tsInvRoleLbl">${esc(roleLabelEs(chosenRole))}</span>
+              <span style="font-size:18px;line-height:1;">›</span>
+            </span>
+          </button>
+          <div id="tsInvFeedback" class="os-muted" style="font-size:13px;"></div>
+          <div style="margin-top:auto;padding-top:20px;">
+            <button type="button" class="os-btn os-btn-primary" id="tsInvSendBtn" style="width:100%;height:50px;border-radius:14px;font-size:16px;">Invitar</button>
+          </div>
+        </div>
+      `,
+      onBind: (body) => {
+        const inp = body.querySelector("#tsInvTarget");
+        const roleLbl = body.querySelector("#tsInvRoleLbl");
+        const fb = body.querySelector("#tsInvFeedback");
+        const btn = body.querySelector("#tsInvSendBtn");
+        body.querySelector("#tsInvRoleRow").onclick = () => {
+          openRolePicker((r) => { roleLbl.textContent = roleLabelEs(r); });
+        };
+        const memberUids = new Set([...(g.members || []), ...Object.keys(g.memberInfo || {})]);
+        const sendInvite = async () => {
+          const raw = (inp.value || "").trim();
+          if (raw.length < 3) { toast("Ingresá un @usuario o correo exacto", true); return; }
+          btn.disabled = true; btn.textContent = "Buscando...";
+          fb.textContent = "";
+          try {
+            const matches = await CL.searchUsers(raw, { allowExactEmail: true });
+            const target = matches[0];
+            if (!target) {
+              fb.style.color = "var(--danger)";
+              fb.textContent = `No se encontró ninguna cuenta exacta para "${raw}". Verificá que esté escrito igual.`;
+              btn.disabled = false; btn.textContent = "Invitar";
+              return;
+            }
+            if (memberUids.has(target.uid)) {
+              fb.style.color = "var(--muted)";
+              fb.textContent = `${target.displayName} (@${target.username}) ya forma parte de este equipo.`;
+              btn.disabled = false; btn.textContent = "Invitar";
+              return;
+            }
+            await CL.inviteUserToGroup(g, target, chosenRole);
+            haptic();
+            toast(`✓ Invitación enviada a ${target.displayName} como ${roleLabelEs(chosenRole)}`);
+            closeElAnim($("ovTeamSub"));
+          } catch (e) {
+            fb.style.color = "var(--danger)";
+            fb.textContent = e.message || "No se pudo enviar la invitación";
+            btn.disabled = false; btn.textContent = "Invitar";
+          }
+        };
+        btn.onclick = sendInvite;
+        inp.addEventListener("keydown", (e) => { if (e.key === "Enter") sendInvite(); });
+        setTimeout(() => inp.focus(), 100);
+      },
+    });
+  }
+
+  function openGroupTemplatesSub(g) {
+    const render = () => {
+      const meta = getTeamMeta(g.id);
+      const tpls = meta.groupTemplates || [];
+      openTeamSubOverlay({
+        title: "Plantillas de grupo",
+        rightHtml: `<button type="button" id="tsGtNew" style="background:transparent;border:none;color:var(--accent);font-size:15px;font-weight:700;cursor:pointer;">＋ Nuevo</button>`,
+        bodyHtml: tpls.length ? `
+          <div class="td-tpl-grid">
+            ${tpls.map((t) => `
+              <div class="td-tpl-card" data-gtcard="${esc(t.id)}">
+                <div class="td-tpl-top">
+                  <button type="button" class="td-tpl-iconbtn" data-gtaddpos="${esc(t.id)}" title="Agregar posición">＋</button>
+                  <button type="button" class="td-tpl-iconbtn" data-gtmenu="${esc(t.id)}" title="Opciones">⋮</button>
+                </div>
+                <div>
+                  <strong style="display:block;font-size:16.5px;">${esc(t.name)}</strong>
+                  <span class="os-muted" style="font-size:13px;">${(t.positions || []).length} ${(t.positions || []).length === 1 ? "posición" : "posiciones"}</span>
+                </div>
+              </div>`).join("")}
+          </div>
+        ` : `<div class="td-empty-box"><div style="font-size:44px;">👥</div><div style="font-size:16px;font-weight:700;">Aún no tenés plantillas de grupo</div></div>`,
+        onBind: (body, right) => {
+          right.querySelector("#tsGtNew").onclick = () => {
+            openModal(`
+              <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="gtnCl">✕</button><strong>Nueva plantilla de grupo</strong><span></span></div>
+              <input type="text" class="os-input" id="gtnName" placeholder="Ej. Banda, Voces, Producción...">
+              <input type="text" class="os-input" id="gtnPos" placeholder="Posiciones separadas por coma (Ej. Batería, Bajo, Guitarra)">
+              <button type="button" class="os-btn os-btn-primary" id="gtnSave" style="width:100%;">Crear plantilla</button>
+            `, (mb) => {
+              mb.querySelector("#gtnCl").onclick = closeModal;
+              mb.querySelector("#gtnSave").onclick = () => {
+                const name = mb.querySelector("#gtnName").value.trim();
+                if (!name) { toast("Ingresá un nombre", true); return; }
+                const pos = mb.querySelector("#gtnPos").value.split(",").map((x) => x.trim()).filter(Boolean);
+                const next = [...tpls, { id: "gt_" + Date.now().toString(36), name, positions: pos.length ? pos : ["Músico"] }];
+                setTeamMeta(g.id, { groupTemplates: next });
+                closeModal();
+                render();
+                toast(`✓ Plantilla "${name}" creada`);
+              };
+            });
+          };
+          body.querySelectorAll("[data-gtaddpos]").forEach((b) => {
+            b.onclick = () => {
+              const t = tpls.find((x) => x.id === b.dataset.gtaddpos);
+              if (!t) return;
+              openModal(`
+                <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="gtpCl">✕</button><strong>Posiciones · ${esc(t.name)}</strong><span></span></div>
+                <div class="os-group">
+                  ${(t.positions || []).map((p, idx) => `<div class="os-row-item" style="cursor:default;"><span>${esc(p)}</span><button type="button" class="os-btn os-btn-sm os-btn-danger" data-delpos="${idx}">✕</button></div>`).join("") || `<div class="os-row-item os-muted">Sin posiciones</div>`}
+                </div>
+                <div class="os-row" style="gap:8px;">
+                  <input type="text" class="os-input" id="gtpInp" placeholder="Ej. Piano, Voz 2, Bajo..." style="flex:1;">
+                  <button type="button" class="os-btn os-btn-primary os-btn-sm" id="gtpAdd">Añadir</button>
+                </div>
+              `, (mb) => {
+                mb.querySelector("#gtpCl").onclick = closeModal;
+                mb.querySelector("#gtpAdd").onclick = () => {
+                  const p = mb.querySelector("#gtpInp").value.trim();
+                  if (!p) return;
+                  t.positions = [...(t.positions || []), p];
+                  setTeamMeta(g.id, { groupTemplates: tpls });
+                  closeModal();
+                  render();
+                  toast(`✓ "${p}" añadida a ${t.name}`);
+                };
+                mb.querySelectorAll("[data-delpos]").forEach((db) => {
+                  db.onclick = () => {
+                    t.positions.splice(Number(db.dataset.delpos), 1);
+                    setTeamMeta(g.id, { groupTemplates: tpls });
+                    closeModal();
+                    render();
+                  };
+                });
+              });
+            };
+          });
+          body.querySelectorAll("[data-gtmenu]").forEach((b) => {
+            b.onclick = () => {
+              const t = tpls.find((x) => x.id === b.dataset.gtmenu);
+              if (!t) return;
+              openModal(`
+                <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="gtmCl">✕</button><strong>${esc(t.name)}</strong><span></span></div>
+                <input type="text" class="os-input" id="gtmName" value="${esc(t.name)}">
+                <button type="button" class="os-btn os-btn-primary" id="gtmSave" style="width:100%;">Guardar nombre</button>
+                <button type="button" class="os-btn os-btn-danger" id="gtmDel" style="width:100%;">Eliminar plantilla</button>
+              `, (mb) => {
+                mb.querySelector("#gtmCl").onclick = closeModal;
+                mb.querySelector("#gtmSave").onclick = () => {
+                  const nm = mb.querySelector("#gtmName").value.trim();
+                  if (!nm) return;
+                  t.name = nm;
+                  setTeamMeta(g.id, { groupTemplates: tpls });
+                  closeModal();
+                  render();
+                };
+                mb.querySelector("#gtmDel").onclick = () => {
+                  setTeamMeta(g.id, { groupTemplates: tpls.filter((x) => x.id !== t.id) });
+                  closeModal();
+                  render();
+                  toast("Plantilla eliminada");
+                };
+              });
+            };
+          });
+        },
+      });
+    };
+    render();
+  }
+
+  function openEventTemplatesSub(g) {
+    const render = () => {
+      const meta = getTeamMeta(g.id);
+      const tpls = meta.eventTemplates || [];
+      const openNew = () => {
+        openModal(`
+          <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="etnCl">✕</button><strong>Nueva plantilla de evento</strong><span></span></div>
+          <input type="text" class="os-input" id="etnName" placeholder="Ej. Culto Domingo Mañana, Ensayo Jueves">
+          <input type="time" class="os-input" id="etnTime" value="19:30">
+          <textarea class="os-input" id="etnNotes" rows="2" placeholder="Orden o notas por defecto (opcional)" style="min-height:68px;resize:none;"></textarea>
+          <button type="button" class="os-btn os-btn-primary" id="etnSave" style="width:100%;">Guardar plantilla</button>
+        `, (mb) => {
+          mb.querySelector("#etnCl").onclick = closeModal;
+          mb.querySelector("#etnSave").onclick = () => {
+            const name = mb.querySelector("#etnName").value.trim();
+            if (!name) { toast("Ingresá un nombre para la plantilla", true); return; }
+            const next = [...tpls, {
+              id: "et_" + Date.now().toString(36),
+              name,
+              time: mb.querySelector("#etnTime").value || "19:30",
+              notes: mb.querySelector("#etnNotes").value.trim(),
+            }];
+            setTeamMeta(g.id, { eventTemplates: next });
+            closeModal();
+            render();
+            toast(`✓ Plantilla "${name}" creada`);
+          };
+        });
+      };
+
+      openTeamSubOverlay({
+        title: "Plantillas de eventos",
+        rightHtml: `<button type="button" id="tsEtNew" style="background:transparent;border:none;color:var(--accent);font-size:15px;font-weight:700;cursor:pointer;">＋ Nuevo</button>`,
+        bodyHtml: tpls.length ? `
+          <div class="gi-member-card">
+            ${tpls.map((t) => `
+              <div class="gi-member-row" style="cursor:default;">
+                <div style="min-width:0;flex:1;">
+                  <strong style="display:block;font-size:15.5px;">${esc(t.name)}</strong>
+                  <span class="os-muted" style="font-size:12px;">Horario: ${esc(t.time || "19:30")}${t.notes ? ` · ${esc(t.notes)}` : ""}</span>
+                </div>
+                <div class="os-row" style="gap:6px;flex-shrink:0;">
+                  <button type="button" class="os-btn os-btn-primary os-btn-sm" data-etuse="${esc(t.id)}">Usar</button>
+                  <button type="button" class="os-btn os-btn-sm os-btn-danger" data-etdel="${esc(t.id)}">✕</button>
+                </div>
+              </div>`).join("")}
+          </div>
+        ` : `
+          <div class="td-empty-box">
+            <svg width="68" height="68" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <rect x="14" y="10" width="36" height="46" rx="10" fill="color-mix(in srgb, var(--accent) 22%, var(--s2))" stroke="var(--accent)" stroke-width="2.5"/>
+              <rect x="24" y="6" width="16" height="8" rx="4" fill="var(--accent)"/>
+              <line x1="22" y1="26" x2="42" y2="26" stroke="var(--fg)" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="22" y1="35" x2="38" y2="35" stroke="var(--fg)" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="22" y1="44" x2="34" y2="44" stroke="var(--fg)" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+            <div style="font-size:16.5px;font-weight:700;line-height:1.35;">
+              Aún no tenés plantillas,<br><button type="button" id="tsEtAddInline" style="background:transparent;border:none;color:var(--accent);font-size:16.5px;font-weight:800;cursor:pointer;padding:0;">añade una.</button>
+            </div>
+          </div>
+        `,
+        onBind: (body, right) => {
+          right.querySelector("#tsEtNew").onclick = openNew;
+          body.querySelector("#tsEtAddInline")?.addEventListener("click", openNew);
+          body.querySelectorAll("[data-etuse]").forEach((b) => {
+            b.onclick = () => {
+              const t = tpls.find((x) => x.id === b.dataset.etuse);
+              if (!t) return;
+              const newEv = {
+                id: "ev_" + Date.now().toString(36),
+                name: t.name,
+                title: t.name,
+                date: new Date().toISOString().slice(0, 10),
+                time: t.time || "19:30",
+                groupId: g.id,
+                songIds: [],
+                notes: t.notes || "",
+              };
+              S.events.unshift(newEv);
+              persistEvents();
+              renderEvents();
+              haptic();
+              toast(`✓ Evento "${t.name}" creado desde plantilla`);
+              closeElAnim($("ovTeamSub"));
+              closeElAnim($("ovTeamDetails"));
+              switchPage("events");
+            };
+          });
+          body.querySelectorAll("[data-etdel]").forEach((b) => {
+            b.onclick = () => {
+              setTeamMeta(g.id, { eventTemplates: tpls.filter((x) => x.id !== b.dataset.etdel) });
+              render();
+              toast("Plantilla eliminada");
+            };
+          });
+        },
+      });
+    };
+    render();
+  }
+
+  function openManageThemesSub(g) {
+    let q = "";
+    const render = () => {
+      const meta = getTeamMeta(g.id);
+      const themes = meta.themes || [];
+      const filtered = q ? themes.filter((t) => t.toLowerCase().includes(q.toLowerCase())) : themes;
+      openTeamSubOverlay({
+        title: "Gestionar Temas",
+        closeIcon: "close",
+        bodyHtml: `
+          <div class="td-search-wrap">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="tsThemeQ" placeholder="Buscar temas" value="${esc(q)}">
+          </div>
+          <button type="button" class="td-add-row" id="tsThemeAdd"><span>＋</span><span>Agregar nuevo tema</span></button>
+          <div class="gi-member-card" id="tsThemeList">
+            ${filtered.map((th) => `
+              <div class="gi-member-row" style="cursor:default;">
+                <span style="font-size:15px;font-weight:600;letter-spacing:0.03em;">${esc(th)}</span>
+                <button type="button" class="td-tpl-iconbtn" data-thmenu="${esc(th)}">⋮</button>
+              </div>`).join("") || `<div class="mp-info-row"><span class="os-muted">Sin resultados</span></div>`}
+          </div>
+        `,
+        onBind: (body) => {
+          const inp = body.querySelector("#tsThemeQ");
+          inp.addEventListener("input", () => {
+            q = inp.value;
+            const list = body.querySelector("#tsThemeList");
+            const cur = getTeamMeta(g.id).themes || [];
+            const f = q ? cur.filter((t) => t.toLowerCase().includes(q.toLowerCase())) : cur;
+            list.innerHTML = f.map((th) => `<div class="gi-member-row" style="cursor:default;"><span style="font-size:15px;font-weight:600;letter-spacing:0.03em;">${esc(th)}</span><button type="button" class="td-tpl-iconbtn" data-thmenu="${esc(th)}">⋮</button></div>`).join("") || `<div class="mp-info-row"><span class="os-muted">Sin resultados</span></div>`;
+            bindMenu();
+          });
+          body.querySelector("#tsThemeAdd").onclick = () => {
+            openModal(`
+              <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="thaCl">✕</button><strong>Nuevo tema</strong><span></span></div>
+              <input type="text" class="os-input" id="thaInp" placeholder="Ej. ADORACIÓN, PENTECOSTÉS, JÓVENES...">
+              <button type="button" class="os-btn os-btn-primary" id="thaSave" style="width:100%;">Agregar</button>
+            `, (mb) => {
+              mb.querySelector("#thaCl").onclick = closeModal;
+              mb.querySelector("#thaSave").onclick = () => {
+                const v = mb.querySelector("#thaInp").value.trim().toUpperCase();
+                if (!v) return;
+                const cur = getTeamMeta(g.id).themes || [];
+                if (!cur.includes(v)) setTeamMeta(g.id, { themes: [v, ...cur] });
+                closeModal();
+                render();
+                toast(`✓ Tema "${v}" agregado`);
+              };
+            });
+          };
+          const bindMenu = () => {
+            body.querySelectorAll("[data-thmenu]").forEach((b) => {
+              b.onclick = () => {
+                const th = b.dataset.thmenu;
+                openModal(`
+                  <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="thmCl">✕</button><strong>${esc(th)}</strong><span></span></div>
+                  <input type="text" class="os-input" id="thmRen" value="${esc(th)}">
+                  <button type="button" class="os-btn os-btn-primary" id="thmSave" style="width:100%;">Renombrar</button>
+                  <button type="button" class="os-btn os-btn-danger" id="thmDel" style="width:100%;">Eliminar tema</button>
+                `, (mb) => {
+                  mb.querySelector("#thmCl").onclick = closeModal;
+                  mb.querySelector("#thmSave").onclick = () => {
+                    const nv = mb.querySelector("#thmRen").value.trim().toUpperCase();
+                    if (!nv) return;
+                    const cur = getTeamMeta(g.id).themes || [];
+                    setTeamMeta(g.id, { themes: cur.map((x) => x === th ? nv : x) });
+                    closeModal();
+                    render();
+                  };
+                  mb.querySelector("#thmDel").onclick = () => {
+                    const cur = getTeamMeta(g.id).themes || [];
+                    setTeamMeta(g.id, { themes: cur.filter((x) => x !== th) });
+                    closeModal();
+                    render();
+                    toast("Tema eliminado");
+                  };
+                });
+              };
+            });
+          };
+          bindMenu();
+        },
+      });
+    };
+    render();
+  }
+
+  function openManageArtistsSub(g) {
+    let q = "";
+    const getArtistsList = () => {
+      const meta = getTeamMeta(g.id);
+      const hidden = new Set(meta.hiddenArtists || []);
+      const set = new Set(meta.customArtists || []);
+      (S.songs || []).forEach((s) => {
+        const a = String(s.artist || "").trim();
+        if (a && !hidden.has(a)) set.add(a);
+      });
+      return Array.from(set).sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+    };
+    const render = () => {
+      const all = getArtistsList();
+      const filtered = q ? all.filter((a) => a.toLowerCase().includes(q.toLowerCase())) : all;
+      openTeamSubOverlay({
+        title: "Gestionar Artistas",
+        closeIcon: "close",
+        bodyHtml: `
+          <div class="td-search-wrap">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="tsArtQ" placeholder="Buscar un artista" value="${esc(q)}">
+          </div>
+          <button type="button" class="td-add-row" id="tsArtAdd"><span>＋</span><span>Añadir Nuevo Artista</span></button>
+          <div class="gi-member-card" id="tsArtList">
+            ${filtered.map((ar) => `
+              <div class="gi-member-row" style="cursor:default;">
+                <span style="font-size:15.5px;font-weight:500;">${esc(ar)}</span>
+                <button type="button" class="td-tpl-iconbtn" data-armenu="${esc(ar)}">⋮</button>
+              </div>`).join("") || `<div class="mp-info-row"><span class="os-muted">Sin artistas</span></div>`}
+          </div>
+        `,
+        onBind: (body) => {
+          const inp = body.querySelector("#tsArtQ");
+          const bindMenu = () => {
+            body.querySelectorAll("[data-armenu]").forEach((b) => {
+              b.onclick = () => {
+                const ar = b.dataset.armenu;
+                const count = (S.songs || []).filter((s) => String(s.artist || "").trim() === ar).length;
+                openModal(`
+                  <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="armCl">✕</button><strong>${esc(ar)}</strong><span></span></div>
+                  <div class="os-muted" style="font-size:12.5px;text-align:center;">${count} ${count === 1 ? "canción" : "canciones"} en tu biblioteca</div>
+                  <button type="button" class="os-btn" id="armFilter" style="width:100%;">Ver canciones de ${esc(ar)}</button>
+                  <input type="text" class="os-input" id="armRen" value="${esc(ar)}">
+                  <button type="button" class="os-btn os-btn-primary" id="armSave" style="width:100%;">Renombrar en biblioteca</button>
+                  <button type="button" class="os-btn os-btn-danger" id="armDel" style="width:100%;">Ocultar de la lista</button>
+                `, (mb) => {
+                  mb.querySelector("#armCl").onclick = closeModal;
+                  mb.querySelector("#armFilter").onclick = () => {
+                    closeModal();
+                    closeElAnim($("ovTeamSub"));
+                    closeElAnim($("ovTeamDetails"));
+                    switchPage("songs");
+                    if ($("osSongSearch")) { $("osSongSearch").value = ar; renderSongsList(); }
+                  };
+                  mb.querySelector("#armSave").onclick = () => {
+                    const nv = mb.querySelector("#armRen").value.trim();
+                    if (!nv || nv === ar) return;
+                    let changed = 0;
+                    (S.songs || []).forEach((s) => {
+                      if (String(s.artist || "").trim() === ar) { s.artist = nv; changed++; }
+                    });
+                    if (changed) { persistSongs(); renderSongsList(); }
+                    const meta = getTeamMeta(g.id);
+                    const nextCustom = Array.from(new Set([...(meta.customArtists || []).filter((x) => x !== ar), nv]));
+                    setTeamMeta(g.id, { customArtists: nextCustom });
+                    closeModal();
+                    render();
+                    toast(`✓ Artista renombrado (${changed} canciones actualizadas)`);
+                  };
+                  mb.querySelector("#armDel").onclick = () => {
+                    const meta = getTeamMeta(g.id);
+                    setTeamMeta(g.id, {
+                      customArtists: (meta.customArtists || []).filter((x) => x !== ar),
+                      hiddenArtists: Array.from(new Set([...(meta.hiddenArtists || []), ar])),
+                    });
+                    closeModal();
+                    render();
+                    toast("Artista quitado de la lista");
+                  };
+                });
+              };
+            });
+          };
+          inp.addEventListener("input", () => {
+            q = inp.value;
+            const f = q ? getArtistsList().filter((a) => a.toLowerCase().includes(q.toLowerCase())) : getArtistsList();
+            body.querySelector("#tsArtList").innerHTML = f.map((ar) => `<div class="gi-member-row" style="cursor:default;"><span style="font-size:15.5px;font-weight:500;">${esc(ar)}</span><button type="button" class="td-tpl-iconbtn" data-armenu="${esc(ar)}">⋮</button></div>`).join("") || `<div class="mp-info-row"><span class="os-muted">Sin resultados</span></div>`;
+            bindMenu();
+          });
+          body.querySelector("#tsArtAdd").onclick = () => {
+            openModal(`
+              <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="araCl">✕</button><strong>Añadir Nuevo Artista</strong><span></span></div>
+              <input type="text" class="os-input" id="araInp" placeholder="Nombre del artista o banda...">
+              <button type="button" class="os-btn os-btn-primary" id="araSave" style="width:100%;">Añadir</button>
+            `, (mb) => {
+              mb.querySelector("#araCl").onclick = closeModal;
+              mb.querySelector("#araSave").onclick = () => {
+                const v = mb.querySelector("#araInp").value.trim();
+                if (!v) return;
+                const meta = getTeamMeta(g.id);
+                setTeamMeta(g.id, {
+                  customArtists: Array.from(new Set([...(meta.customArtists || []), v])),
+                  hiddenArtists: (meta.hiddenArtists || []).filter((x) => x !== v),
+                });
+                closeModal();
+                render();
+                toast(`✓ Artista "${v}" añadido`);
+              };
+            });
+          };
+          bindMenu();
+        },
+      });
+    };
+    render();
+  }
+
+  let activeTeamDetailsId = null;
+  let tdMemberSearchQ = "";
+
+  function renderTeamDetailsScreen() {
+    const g = S.groups.find((x) => x.id === activeTeamDetailsId) || getActiveTeam();
+    if (!g) return;
+    activeTeamDetailsId = g.id;
+    const myUid = CL?.getUser?.()?.uid || "local_me";
+    const myRole = getMyGroupRole(g);
+    const isAdmin = myRole === "admin";
+    const memberUids = Array.from(new Set([...(g.members || []), ...Object.keys(g.memberInfo || {})]));
+    const filteredUids = memberUids.filter((uid) => {
+      if (!tdMemberSearchQ) return true;
+      const info = g.memberInfo?.[uid] || {};
+      const hay = `${info.displayName || ""} ${info.username || ""} ${info.instrument || ""}`.toLowerCase();
+      return hay.includes(tdMemberSearchQ.toLowerCase());
+    });
+
+    // Compute real storage usage (songs library + chat notes/attachments out of 100 MB)
+    const songsBytes = new Blob([JSON.stringify(g.songs || []), JSON.stringify(S.songs || [])]).size;
+    const chatBytes = new Blob([JSON.stringify(g.notes || [])]).size;
+    const totalBytes = songsBytes + chatBytes;
+    const maxBytes = 100 * 1024 * 1024;
+    const songsPct = Math.max(1.5, Math.min(96, (songsBytes / maxBytes) * 100));
+    const chatPct = Math.max(chatBytes > 0 ? 1 : 0, Math.min(96 - songsPct, (chatBytes / maxBytes) * 100));
+
+    $("tdScreenBody").innerHTML = `
+      <div class="td-sec-head">Nombre del Equipo</div>
+      <div class="gi-member-card">
+        <button type="button" class="gi-member-row" id="tdRenameRow">
+          <strong style="font-size:15.5px;">Nombre</strong>
+          <span class="os-row" style="gap:6px;color:var(--muted);font-size:15px;">
+            <span>${esc(g.name)}</span>
+            ${isAdmin ? `<span style="font-size:18px;line-height:1;">›</span>` : ""}
+          </span>
+        </button>
+      </div>
+
+      <div class="td-sec-head">Invitar</div>
+      <div class="os-card" style="gap:12px;">
+        <div style="font-size:14.5px;line-height:1.45;color:var(--fg);">
+          Añadí compañeros compartiendo un enlace de invitación o el código de tu equipo.
+        </div>
+        <div class="td-code-box">
+          <span class="td-code-val">${esc(g.inviteCode || "STAGE-2026")}</span>
+          <button type="button" class="td-tpl-iconbtn" id="tdCopyCodeBtn" title="Copiar código" aria-label="Copiar código">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+        <button type="button" class="td-link-btn" id="tdShareLinkBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span>Invitar mediante enlace</span>
+        </button>
+      </div>
+
+      <div class="td-sec-head">
+        <span>Miembros del equipo</span>
+        <span class="td-count-pill">${memberUids.length}</span>
+      </div>
+      <div class="os-card" style="gap:10px;padding:12px;">
+        <div class="td-search-wrap">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" id="tdMemSearch" placeholder="Buscar un miembro" value="${esc(tdMemberSearchQ)}">
+        </div>
+        <div id="tdMemList" style="display:flex;flex-direction:column;">
+          ${filteredUids.map((uid) => {
+            const info = g.memberInfo?.[uid] || { displayName: uid === myUid ? (CL.getUser()?.displayName || "Vos") : "Músico", username: "musico" };
+            const isOwner = g.ownerUid === uid;
+            const roleTxt = isOwner ? "Propietario" : roleLabelEs(CL.getGroupRole(g, uid));
+            return `<button type="button" class="gi-member-row" style="padding:11px 6px;" data-tdmem="${esc(uid)}">
+              <div class="os-row" style="gap:11px;min-width:0;flex:1;">
+                ${avatarHtml(info, "os-avatar os-avatar-sm", info.displayName || info.username)}
+                <strong style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(info.displayName || info.username)}${uid === myUid ? " (Tú)" : ""}</strong>
+              </div>
+              <span class="os-row" style="gap:6px;color:var(--muted);font-size:13.5px;flex-shrink:0;">
+                <span>${esc(roleTxt)}</span>
+                <span style="font-size:18px;line-height:1;">›</span>
+              </span>
+            </button>`;
+          }).join("") || `<div class="os-muted" style="font-size:13px;padding:10px 6px;">Sin miembros que coincidan</div>`}
+        </div>
+        ${isAdmin ? `
+          <button type="button" class="gi-member-row" id="tdInviteUserRow" style="padding:12px 6px 4px;border-top:1px solid var(--border);color:var(--accent);">
+            <strong style="font-size:15px;line-height:1.35;">Invitar por correo o nombre de usuario</strong>
+            <span style="font-size:18px;line-height:1;">›</span>
+          </button>` : ""}
+      </div>
+
+      <div class="td-sec-head">Gestionar</div>
+      <div class="gi-member-card">
+        <button type="button" class="gi-member-row" id="tdRowGroupTpls">
+          <span class="os-row" style="gap:12px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <strong style="font-size:15.5px;font-weight:600;">Plantillas de grupo</strong>
+          </span>
+          <span class="os-muted" style="font-size:18px;">›</span>
+        </button>
+        <button type="button" class="gi-member-row" id="tdRowEventTpls">
+          <span class="os-row" style="gap:12px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.8"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            <strong style="font-size:15.5px;font-weight:600;">Plantillas de eventos</strong>
+          </span>
+          <span class="os-muted" style="font-size:18px;">›</span>
+        </button>
+        <button type="button" class="gi-member-row" id="tdRowThemes">
+          <span class="os-row" style="gap:12px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.8"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            <strong style="font-size:15.5px;font-weight:600;">Temas</strong>
+          </span>
+          <span class="os-muted" style="font-size:18px;">›</span>
+        </button>
+        <button type="button" class="gi-member-row" id="tdRowArtists">
+          <span class="os-row" style="gap:12px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.8"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+            <strong style="font-size:15.5px;font-weight:600;">Artistas</strong>
+          </span>
+          <span class="os-muted" style="font-size:18px;">›</span>
+        </button>
+        <button type="button" class="gi-member-row" id="tdRowShareLib">
+          <span class="os-row" style="gap:12px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <strong style="font-size:15.5px;font-weight:600;">Compartir Biblioteca de Canciones</strong>
+          </span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.8"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        </button>
+      </div>
+
+      <div class="td-sec-head">Almacenamiento</div>
+      <div class="os-card" style="gap:12px;">
+        <div class="os-row" style="gap:8px;color:var(--muted);font-size:14px;font-weight:600;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M5.45 5.11L2 13v0h20v0l-3.45-7.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+          <span>Uso</span>
+        </div>
+        <div class="os-between" style="align-items:baseline;">
+          <strong style="font-size:24px;font-weight:800;">${esc(fmtBytesEs(totalBytes))}</strong>
+          <span class="os-muted" style="font-size:13.5px;">de 100.00 MB usado</span>
+        </div>
+        <div class="td-storage-bar">
+          <div class="td-storage-seg songs" style="width:${songsPct.toFixed(1)}%;"></div>
+          ${chatPct > 0 ? `<div class="td-storage-seg chat" style="width:${chatPct.toFixed(1)}%;"></div>` : ""}
+        </div>
+        <div class="os-row" style="gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);">
+          <span class="os-row" style="gap:6px;"><span class="td-legend-dot" style="background:#1d9bf0;"></span>Archivos de canciones (${esc(fmtBytesEs(songsBytes))})</span>
+          <span class="os-row" style="gap:6px;"><span class="td-legend-dot" style="background:#9f3a3e;"></span>Archivos de chat (${esc(fmtBytesEs(chatBytes))})</span>
+        </div>
+      </div>
+    `;
+
+    const body = $("tdScreenBody");
+    body.querySelector("#tdRenameRow")?.addEventListener("click", () => {
+      if (!isAdmin) { toast("Solo un Administrador puede renombrar el equipo", true); return; }
+      openTeamRenameSub(g);
+    });
+    body.querySelector("#tdCopyCodeBtn")?.addEventListener("click", () => {
+      navigator.clipboard?.writeText(g.inviteCode || "").catch(() => {});
+      haptic();
+      toast(`Código ${g.inviteCode} copiado`);
+    });
+    body.querySelector("#tdShareLinkBtn")?.addEventListener("click", async () => {
+      const shareUrl = `https://livestage-labs.github.io/live-stage/?join=${encodeURIComponent(g.inviteCode || "")}`;
+      const shareText = `Sumate a "${g.name}" en Live Stage con el código: ${g.inviteCode}\n${shareUrl}`;
+      haptic();
+      if (navigator.share) {
+        try { await navigator.share({ title: `Invitación a ${g.name}`, text: shareText, url: shareUrl }); return; } catch (_) {}
+      }
+      navigator.clipboard?.writeText(shareText).catch(() => {});
+      toast("✓ Enlace de invitación copiado al portapapeles");
+    });
+    const bindMemClicks = () => {
+      body.querySelectorAll("[data-tdmem]").forEach((b) => {
+        b.onclick = () => { haptic(); openMemberProfileScreen(g.id, b.dataset.tdmem); };
+      });
+    };
+    bindMemClicks();
+    const ms = body.querySelector("#tdMemSearch");
+    ms?.addEventListener("input", () => {
+      tdMemberSearchQ = ms.value;
+      const listEl = body.querySelector("#tdMemList");
+      if (!listEl) return;
+      const filt = memberUids.filter((uid) => {
+        if (!tdMemberSearchQ) return true;
+        const info = g.memberInfo?.[uid] || {};
+        return `${info.displayName || ""} ${info.username || ""} ${info.instrument || ""}`.toLowerCase().includes(tdMemberSearchQ.toLowerCase());
+      });
+      listEl.innerHTML = filt.map((uid) => {
+        const info = g.memberInfo?.[uid] || { displayName: uid === myUid ? (CL.getUser()?.displayName || "Vos") : "Músico", username: "musico" };
+        const isOwner = g.ownerUid === uid;
+        const roleTxt = isOwner ? "Propietario" : roleLabelEs(CL.getGroupRole(g, uid));
+        return `<button type="button" class="gi-member-row" style="padding:11px 6px;" data-tdmem="${esc(uid)}">
+          <div class="os-row" style="gap:11px;min-width:0;flex:1;">
+            ${avatarHtml(info, "os-avatar os-avatar-sm", info.displayName || info.username)}
+            <strong style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(info.displayName || info.username)}${uid === myUid ? " (Tú)" : ""}</strong>
+          </div>
+          <span class="os-row" style="gap:6px;color:var(--muted);font-size:13.5px;flex-shrink:0;">
+            <span>${esc(roleTxt)}</span>
+            <span style="font-size:18px;line-height:1;">›</span>
+          </span>
+        </button>`;
+      }).join("") || `<div class="os-muted" style="font-size:13px;padding:10px 6px;">Sin miembros que coincidan</div>`;
+      bindMemClicks();
+    });
+    body.querySelector("#tdInviteUserRow")?.addEventListener("click", () => openTeamInviteSub(g));
+    body.querySelector("#tdRowGroupTpls")?.addEventListener("click", () => openGroupTemplatesSub(g));
+    body.querySelector("#tdRowEventTpls")?.addEventListener("click", () => openEventTemplatesSub(g));
+    body.querySelector("#tdRowThemes")?.addEventListener("click", () => openManageThemesSub(g));
+    body.querySelector("#tdRowArtists")?.addEventListener("click", () => openManageArtistsSub(g));
+    body.querySelector("#tdRowShareLib")?.addEventListener("click", async () => {
+      const list = (S.songs || []).map((s, i) => `${i + 1}. ${s.title}${s.artist ? ` — ${s.artist}` : ""} (${formatChordDisplay(s.key || "G")})`);
+      const summary = `Biblioteca de "${g.name}" (${list.length} canciones):\n` + list.slice(0, 60).join("\n");
+      haptic();
+      if (navigator.share) {
+        try { await navigator.share({ title: `Biblioteca · ${g.name}`, text: summary }); return; } catch (_) {}
+      }
+      navigator.clipboard?.writeText(summary).catch(() => {});
+      toast(`✓ Lista de ${list.length} canciones copiada para compartir`);
+    });
+  }
+
+  function openTeamDetailsScreen(gid) {
+    const t = S.groups.find((x) => x.id === gid) || getActiveTeam();
+    if (!t || !t.id) { openCreateGroupModal(); return; }
+    activeTeamDetailsId = t.id;
+    tdMemberSearchQ = "";
+    renderTeamDetailsScreen();
+    openElAnim($("ovTeamDetails"));
+  }
+  $("tdOvBack")?.addEventListener("click", () => closeElAnim($("ovTeamDetails")));
+
   $("setActiveTeamCard").addEventListener("click", () => {
     const t = getActiveTeam();
-    if (t.id) openTeamChat(t.id); else switchPage("chats");
+    if (t.id) openTeamDetailsScreen(t.id); else openCreateGroupModal();
   });
   $("btnSwitchTeam").addEventListener("click", () => {
     openModal(`
@@ -15767,7 +16787,7 @@ body.light-mode #ovMemberProfile {
       $("ovGp200Editor").classList.add("hidden");
       return true;
     }
-    for (const id of ["shModal", "shChordPicker", "shKey", "shPrefs", "shSync", "ovMsgInfo", "ovMemberProfile", "ovGroupInfo", "ovSongPreview", "ovSongEditor", "ovAttachments", "ovWebSearch", "ovSongViewer", "ovPads", "ovMvaveRig", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail"]) {
+    for (const id of ["shModal", "shChordPicker", "shKey", "shPrefs", "shSync", "ovMsgInfo", "ovMemberProfile", "ovTeamSub", "ovGroupInfo", "ovTeamDetails", "ovSongPreview", "ovSongEditor", "ovAttachments", "ovWebSearch", "ovSongViewer", "ovPads", "ovMvaveRig", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {
         if (id === "ovSongViewer") {

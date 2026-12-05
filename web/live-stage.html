@@ -1052,6 +1052,32 @@
     <div class="os-ov-body" id="miScreenBody" style="gap:14px;"></div>
   </div>
 
+  <!-- ==================== FULLSCREEN OVERLAY: DETALLES DEL EQUIPO (ONSTAGE SETTINGS) ==================== -->
+  <div class="os-overlay hidden" id="ovTeamDetails">
+    <div class="os-ov-head">
+      <div class="os-row" style="gap:6px;min-width:0;flex:1;">
+        <button type="button" class="os-circle-btn" id="tdOvBack" style="background:transparent;" aria-label="Volver">
+          <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <strong style="font-size:17px;">Detalles del equipo</strong>
+      </div>
+      <span></span>
+    </div>
+    <div class="os-ov-body" id="tdScreenBody" style="gap:16px;padding-bottom:36px;"></div>
+  </div>
+
+  <!-- ==================== FULLSCREEN OVERLAY: SUB-PANTALLAS DE EQUIPO (NOMBRE / INVITAR / PLANTILLAS / TEMAS / ARTISTAS) ==================== -->
+  <div class="os-overlay hidden" id="ovTeamSub">
+    <div class="os-ov-head" id="tsOvHead">
+      <button type="button" class="os-circle-btn" id="tsOvBack" style="background:transparent;" aria-label="Volver">
+        <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <strong style="font-size:17px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="tsOvTitle">Equipo</strong>
+      <div id="tsOvRight" style="flex-shrink:0;"></div>
+    </div>
+    <div class="os-ov-body" id="tsScreenBody" style="gap:14px;padding-bottom:36px;"></div>
+  </div>
+
   <!-- ==================== OVERLAY: EVENT / SETLIST DETAIL ==================== -->
   <div class="os-overlay hidden" id="ovEventDetail">
     <div class="os-ov-head">
