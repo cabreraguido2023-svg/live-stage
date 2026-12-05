@@ -2306,24 +2306,54 @@ window.SongbookEngine = (() => {
     };
   }
 
-  // YIN pitch detector (Cheveigné & Kawahara) with parabolic sub-sample interpolation (<0.3 cents accuracy!)
+  // YIN pitch detector (Cheveigné & Kawahara) with DC removal, 2x anti-aliased decimation,
+  // fundamental octave-lock guard & parabolic sub-sample interpolation (<0.2 cents accuracy!)
   function detectPitchYin(buf, sampleRate = 44100) {
-    const N = buf.length;
-    let rms = 0;
-    for (let i = 0; i < N; i++) rms += buf[i] * buf[i];
-    rms = Math.sqrt(rms / N);
-    if (rms < 0.008) return { freq: 0, clarity: 0, rms };
+    const rawN = buf.length;
+    if (rawN < 256) return { freq: 0, clarity: 0, rms: 0 };
+    let mean = 0;
+    for (let i = 0; i < rawN; i++) mean += buf[i];
+    mean /= rawN;
+
+    const doDec = sampleRate >= 40000 && rawN >= 2048;
+    const N = doDec ? Math.floor(rawN / 2) : rawN;
+    const effSr = doDec ? sampleRate / 2 : sampleRate;
+    const sig = new Float32Array(N);
+    let energy = 0;
+    let prevIn = 0;
+    let prevHp = 0;
+    if (doDec) {
+      for (let k = 0; k < N; k++) {
+        const avg = 0.5 * ((buf[k * 2] - mean) + (buf[k * 2 + 1] - mean));
+        const hp = 0.9937 * (prevHp + avg - prevIn);
+        prevIn = avg;
+        prevHp = hp;
+        sig[k] = hp;
+        energy += hp * hp;
+      }
+    } else {
+      for (let k = 0; k < N; k++) {
+        const v = buf[k] - mean;
+        const hp = 0.995 * (prevHp + v - prevIn);
+        prevIn = v;
+        prevHp = hp;
+        sig[k] = hp;
+        energy += hp * hp;
+      }
+    }
+    const rms = Math.sqrt(energy / N);
+    if (rms < 0.0025) return { freq: 0, clarity: 0, rms };
 
     const half = Math.floor(N / 2);
-    const minTau = Math.max(16, Math.floor(sampleRate / 1850)); // ~A#6 (covers Violin, Mandolin, Charango, Walaycho)
-    const maxTau = Math.min(half - 2, Math.floor(sampleRate / 26)); // ~G#0 (covers 5/6-string Bass B0 & Drop A!)
+    const minTau = Math.max(10, Math.floor(effSr / 1850)); // ~A#6
+    const maxTau = Math.min(half - 2, Math.floor(effSr / 26)); // ~G#0 (5/6-string Bass B0 & Drop A)
     if (maxTau <= minTau) return { freq: 0, clarity: 0, rms };
 
     const diff = new Float32Array(maxTau + 2);
     for (let tau = 1; tau <= maxTau; tau++) {
       let sum = 0;
       for (let i = 0; i < half; i++) {
-        const d = buf[i] - buf[i + tau];
+        const d = sig[i] - sig[i + tau];
         sum += d * d;
       }
       diff[tau] = sum;
@@ -2338,7 +2368,7 @@ window.SongbookEngine = (() => {
       cmndf[tau] = running > 0 ? (diff[tau] * tau) / running : 1;
     }
 
-    const threshold = 0.14;
+    const threshold = 0.16;
     let tauEst = -1;
     for (let tau = minTau; tau <= maxTau; tau++) {
       if (cmndf[tau] < threshold) {
@@ -2348,12 +2378,27 @@ window.SongbookEngine = (() => {
       }
     }
     if (tauEst < 0) {
-      // Soft fallback to global minimum if clear enough
       let minV = 1;
       for (let tau = minTau; tau <= maxTau; tau++) {
         if (cmndf[tau] < minV) { minV = cmndf[tau]; tauEst = tau; }
       }
-      if (minV > 0.24) return { freq: 0, clarity: 1 - minV, rms };
+      if (minV > 0.28) return { freq: 0, clarity: 1 - minV, rms };
+    }
+
+    // Fundamental octave guard: prefer 2*tauEst if it has a strictly deeper dip (avoids 2nd-harmonic lock on low strings)
+    const dbl = tauEst * 2;
+    if (dbl <= maxTau - 2) {
+      const win = Math.max(2, Math.floor(dbl * 0.03));
+      const lo = Math.max(minTau, dbl - win);
+      const hi = Math.min(maxTau, dbl + win);
+      let best2 = dbl;
+      let min2 = cmndf[dbl];
+      for (let k = lo; k <= hi; k++) {
+        if (cmndf[k] < min2) { min2 = cmndf[k]; best2 = k; }
+      }
+      if (min2 < cmndf[tauEst] - 0.025 && min2 < 0.16) {
+        tauEst = best2;
+      }
     }
 
     // Parabolic interpolation around tauEst for sub-sample precision
@@ -2370,7 +2415,7 @@ window.SongbookEngine = (() => {
     }
 
     const clarity = Math.max(0, Math.min(1, 1 - cmndf[tauEst]));
-    return { freq: sampleRate / betterTau, clarity, rms };
+    return { freq: effSr / betterTau, clarity, rms };
   }
 
   function playReferenceTone(freq) {

@@ -768,6 +768,68 @@ window.LiveStageCloud = (() => {
     } catch (_) {}
   }
 
+  async function editGroupMessage(groupId, msgId, newText) {
+    const clean = String(newText || "").trim();
+    if (!groupId || !msgId || !clean) return;
+    const editedAt = Date.now();
+    if (fbReady && fbDb && currentUser?.mode === "firebase") {
+      try {
+        await fbDb.collection("groups").doc(groupId).collection("notes").doc(msgId).set({ text: clean, edited: true, editedAt }, { merge: true });
+      } catch (_) {}
+      try {
+        const ref = fbDb.collection("groups").doc(groupId);
+        const snap = await ref.get();
+        if (snap.exists && Array.isArray(snap.data()?.notes)) {
+          const notes = (snap.data().notes || []).map((n) => n.id === msgId ? { ...n, text: clean, edited: true, editedAt } : n);
+          await ref.update({ notes });
+        }
+      } catch (_) {}
+      return;
+    }
+    const soc = loadLocalSocial();
+    const g = (soc.groups || []).find((x) => x.id === groupId);
+    if (g) {
+      g.notes = (g.notes || []).map((n) => n.id === msgId ? { ...n, text: clean, edited: true, editedAt } : n);
+      saveLocalSocial(soc);
+    }
+  }
+
+  async function editDirectMessage(friendUid, msgId, newText) {
+    const clean = String(newText || "").trim();
+    if (!friendUid || !msgId || !clean) return;
+    const editedAt = Date.now();
+    const myUid = currentUser?.uid || "local_me";
+    const cid = getDmChatId(myUid, friendUid);
+    if (fbReady && fbDb && currentUser?.mode === "firebase") {
+      try {
+        await fbDb.collection("direct_chats").doc(cid).collection("messages").doc(msgId).set({ text: clean, edited: true, editedAt }, { merge: true });
+      } catch (_) {}
+      return;
+    }
+    const key = "ls_dm_" + cid;
+    try {
+      const list = JSON.parse(localStorage.getItem(key) || "[]").map((m) => m.id === msgId ? { ...m, text: clean, edited: true, editedAt } : m);
+      localStorage.setItem(key, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  async function pinGroupMessage(groupId, pinnedMsgOrNull) {
+    if (!groupId) return;
+    const val = pinnedMsgOrNull || null;
+    if (fbReady && fbDb && currentUser?.mode === "firebase") {
+      try {
+        await fbDb.collection("groups").doc(groupId).set({ pinnedNote: val }, { merge: true });
+      } catch (_) {}
+      return;
+    }
+    const soc = loadLocalSocial();
+    const g = (soc.groups || []).find((x) => x.id === groupId);
+    if (g) {
+      g.pinnedNote = val;
+      saveLocalSocial(soc);
+    }
+  }
+
   async function sendFriendRequest(targetUser) {
     const myUid = currentUser?.uid || "local_me";
     const req = {
@@ -1568,7 +1630,7 @@ window.LiveStageCloud = (() => {
     backupAllSongsToCloud, restoreAllSongsFromCloud,
     fetchCloudPersonalState, savePersonalSong, deleteSongForMe, restoreHiddenCatalogSongs,
     proposeSongToMasterCatalog, listCatalogSubmissions, reviewCatalogSubmission,
-    searchUsers, listFriendRequestsAndFriends, sendFriendRequest, deleteGroupMessage, deleteDirectMessage, respondFriendRequest,
+    searchUsers, listFriendRequestsAndFriends, sendFriendRequest, deleteGroupMessage, deleteDirectMessage, editGroupMessage, editDirectMessage, pinGroupMessage, respondFriendRequest,
     shareSongWithFriend, listDirectShares, dismissDirectShare,
     getGroupRole, listMyGroupsAndInvites, createGroup, joinGroupByCode, inviteUserToGroup, respondGroupInvite,
     setGroupMemberRole, removeGroupMember, setGroupApprovalMode, respondGroupJoinRequest,

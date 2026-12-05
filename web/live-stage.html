@@ -870,17 +870,30 @@
 
       <!-- PRECISION TUNER (NATIVE YIN + STROBE) -->
       <div id="stPane-tuner" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-        <div class="os-card" style="align-items:center;">
-          <div class="os-row" style="width:100%;">
+        <div class="os-card" style="align-items:center;gap:10px;">
+          <div class="os-row" style="width:100%;gap:8px;">
             <select class="os-select" id="stTunerInst" style="flex:1;"></select>
             <select class="os-select" id="stTunerMode" style="flex:1;"></select>
+            <button type="button" class="os-btn os-btn-sm" id="stTunerA4Btn" title="Calibración La (A4)" style="flex-shrink:0;font-family:var(--mono);">440Hz</button>
           </div>
+          <div class="os-tuner-guide" id="stTunerGuide">Activá el micrófono o tocá una cuerda</div>
           <div class="os-tuner-note" id="stTunerNote">—</div>
-          <div class="os-muted" id="stTunerFreq">0.0 cents · — Hz</div>
+          <div class="os-muted" id="stTunerFreq" style="font-family:var(--mono);font-size:13px;">0.0 cents · — Hz</div>
+          <div class="os-tuner-gauge" id="stTunerGauge">
+            <div class="os-tuner-ticks"><span>-50</span><span>-25</span><span class="zero">0</span><span>+25</span><span>+50</span></div>
+            <div class="os-tuner-track">
+              <div class="os-tuner-center-zone"></div>
+              <div class="os-tuner-needle" id="stTunerNeedle"></div>
+            </div>
+          </div>
           <div class="os-tuner-leds" id="stTunerLeds"></div>
           <div class="os-strobe hidden" id="stTunerStrobe"></div>
-          <div class="os-row" id="stTunerStrings" style="flex-wrap:wrap;justify-content:center;"></div>
-          <div class="os-row" style="width:100%;margin-top:6px;">
+          <div class="os-tuner-meter-wrap" title="Nivel de entrada del micrófono">
+            <span class="os-muted" style="font-size:10.5px;font-family:var(--mono);font-weight:700;">MIC</span>
+            <div class="os-tuner-meter"><div class="os-tuner-meter-fill" id="stTunerMeterFill"></div></div>
+          </div>
+          <div class="os-row" id="stTunerStrings" style="flex-wrap:wrap;justify-content:center;gap:6px;"></div>
+          <div class="os-row" style="width:100%;margin-top:4px;gap:8px;">
             <button type="button" class="os-btn os-btn-primary" id="stTunerToggle" style="flex:1;"><svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg> Activar micrófono</button>
             <button type="button" class="os-btn" id="stTunerStrobeBtn">Strobe</button>
           </div>
@@ -889,9 +902,10 @@
     </div>
   </div>
 
-  <!-- ==================== OVERLAY: TEAM CHAT (WHATSAPP-INSPIRED WITH GESTURES & ANIMATIONS) ==================== -->
+  <!-- ==================== OVERLAY: TEAM CHAT (WHATSAPP-INSPIRED WITH CONTEXTUAL SELECTION & REACTIONS) ==================== -->
   <div class="os-overlay hidden" id="ovTeamChat">
-    <div class="os-ov-head wa-chat-head">
+    <!-- Normal Chat Header -->
+    <div class="os-ov-head wa-chat-head" id="tcNormalHead">
       <div class="os-row" style="gap:8px;min-width:0;flex:1;">
         <button type="button" class="os-circle-btn" id="tcBtnBack" style="background:transparent;">
           <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
@@ -904,9 +918,46 @@
           </div>
         </div>
       </div>
-      <button type="button" class="os-circle-btn" id="tcBtnInfo" title="Miembros, roles y código">
+      <button type="button" class="os-circle-btn" id="tcBtnInfo" title="Info del grupo">
         <svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
       </button>
+    </div>
+
+    <!-- Contextual Selection Top Action Bar (WhatsApp style: ← 1  ↩ ☆ 🗑 ↪ ⋮) -->
+    <div class="os-ov-head wa-sel-head hidden" id="tcSelHead">
+      <div class="os-row" style="gap:10px;min-width:0;">
+        <button type="button" class="wa-sel-btn" id="tcSelBack" aria-label="Cancelar selección">
+          <svg class="os-ico" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
+        <strong id="tcSelCount" style="font-size:19px;font-weight:700;letter-spacing:-0.01em;">1</strong>
+      </div>
+      <div class="os-row" style="gap:2px;">
+        <button type="button" class="wa-sel-btn" id="tcSelReply" title="Responder" aria-label="Responder">
+          <svg class="os-ico" viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        </button>
+        <button type="button" class="wa-sel-btn" id="tcSelStar" title="Destacar" aria-label="Destacar">
+          <svg class="os-ico" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </button>
+        <button type="button" class="wa-sel-btn" id="tcSelDelete" title="Eliminar" aria-label="Eliminar">
+          <svg class="os-ico" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        </button>
+        <button type="button" class="wa-sel-btn" id="tcSelForward" title="Reenviar" aria-label="Reenviar">
+          <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+        </button>
+        <button type="button" class="wa-sel-btn" id="tcSelMore" title="Más opciones" aria-label="Más opciones">
+          <svg class="os-ico" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Pinned Message Banner -->
+    <div class="wa-pinned-bar hidden" id="tcPinnedBar">
+      <span class="wa-pin-ico">📌</span>
+      <div class="wa-pin-body" id="tcPinnedBody">
+        <strong id="tcPinnedAuthor">Mensaje fijado</strong>
+        <span id="tcPinnedText"></span>
+      </div>
+      <button type="button" class="wa-pin-unpin" id="tcPinnedClose" title="Desfijar">✕</button>
     </div>
 
     <div class="wa-wall-shell">
@@ -914,6 +965,10 @@
       <button type="button" class="wa-scroll-fab hidden" id="tcScrollDownBtn" aria-label="Bajar al último mensaje">
         <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
+      <!-- Floating Quick Reaction Pill above selected message -->
+      <div class="wa-float-react hidden" id="waReactFloatBar"></div>
+      <!-- Contextual ⋮ Dropdown Menu (Own vs Other message) -->
+      <div class="wa-sel-menu hidden" id="tcSelPopMenu"></div>
     </div>
 
     <div class="os-reply-bar hidden" id="tcReplyBar">
@@ -931,7 +986,7 @@
         <button type="button" class="wa-pill-ico" id="tcBtnAttach" title="Adjuntar canción, evento o encuesta">
           <svg class="os-ico" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         </button>
-        <input type="text" class="wa-chat-input" id="tcMsgInput" placeholder="Mensaje...">
+        <input type="text" class="wa-chat-input" id="tcMsgInput" placeholder="Mensaje">
       </div>
       <button type="button" class="wa-send-btn" id="tcBtnSend" aria-label="Enviar">
         <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -952,10 +1007,49 @@
       </div>
     </div>
 
-    <!-- Floating WhatsApp Long-Press Reaction & Action Bar -->
+    <!-- Legacy fallback tray (kept hidden) -->
     <div class="wa-act-backdrop hidden" id="waActionOverlay">
       <div class="wa-act-tray" id="waActionTray"></div>
     </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN OVERLAY: INFO DEL GRUPO (ONSTAGE STYLE) ==================== -->
+  <div class="os-overlay hidden" id="ovGroupInfo">
+    <div class="os-ov-head" style="background:transparent;border-bottom:none;">
+      <button type="button" class="os-circle-btn" id="giOvBack" aria-label="Volver">
+        <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <span style="flex:1;"></span>
+      <button type="button" class="os-circle-btn hidden" id="giOvInviteBtn" title="Añadir o invitar">
+        <svg class="os-ico os-ico-sm" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+      </button>
+    </div>
+    <div class="os-ov-body gi-screen-body" id="giScreenBody"></div>
+  </div>
+
+  <!-- ==================== FULLSCREEN OVERLAY: PERFIL DE MIEMBRO (ONSTAGE STYLE) ==================== -->
+  <div class="os-overlay hidden" id="ovMemberProfile">
+    <div class="os-ov-head" style="background:transparent;border-bottom:none;">
+      <button type="button" class="os-circle-btn" id="mpOvBack" aria-label="Volver">
+        <svg class="os-ico" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <span style="flex:1;"></span>
+    </div>
+    <div class="os-ov-body gi-screen-body" id="mpScreenBody"></div>
+  </div>
+
+  <!-- ==================== FULLSCREEN OVERLAY: INFO DEL MENSAJE (WHATSAPP STYLE) ==================== -->
+  <div class="os-overlay hidden" id="ovMsgInfo">
+    <div class="os-ov-head">
+      <div class="os-row" style="gap:10px;">
+        <button type="button" class="os-circle-btn" id="miOvBack" style="background:transparent;" aria-label="Volver">
+          <svg class="os-ico" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </button>
+        <strong style="font-size:17px;">Info. del mensaje</strong>
+      </div>
+      <span></span>
+    </div>
+    <div class="os-ov-body" id="miScreenBody" style="gap:14px;"></div>
   </div>
 
   <!-- ==================== OVERLAY: EVENT / SETLIST DETAIL ==================== -->

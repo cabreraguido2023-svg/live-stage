@@ -3835,15 +3835,43 @@
     });
   }
 
-  /* ==================== TELEGRAM / WHATSAPP MESSAGING ENGINE (GROUPS + 1-TO-1 DM) ==================== */
+  /* ==================== WHATSAPP / ONSTAGE MESSAGING ENGINE (GROUPS + 1-TO-1 DM) ==================== */
   const REACTION_DEFS = [
+    { id: "thumb", emoji: "👍", label: "Me gusta" },
     { id: "heart", emoji: "❤️", label: "Me encanta" },
+    { id: "laugh", emoji: "😂", label: "Jaja" },
+    { id: "wow",   emoji: "😮", label: "Asombro" },
+    { id: "sad",   emoji: "😢", label: "Triste" },
     { id: "pray",  emoji: "🙏", label: "Amén" },
     { id: "flame", emoji: "🔥", label: "Fuego" },
     { id: "music", emoji: "🎵", label: "Música" },
     { id: "clap",  emoji: "👏", label: "Aplauso" },
-    { id: "thumb", emoji: "👍", label: "Me gusta" },
+    { id: "raise", emoji: "🙌", label: "Aleluya" },
   ];
+  const QUICK_REACTION_IDS = ["thumb", "heart", "laugh", "wow", "sad", "pray", "flame"];
+
+  const LS_STARRED_MSGS = "ls_starred_msgs_v1";
+  const LS_GROUP_NOTIFS = "ls_group_notifs_v1";
+  function loadStarredSet() {
+    try { return new Set(JSON.parse(localStorage.getItem(LS_STARRED_MSGS) || "[]")); } catch { return new Set(); }
+  }
+  function saveStarredSet(setObj) {
+    try { localStorage.setItem(LS_STARRED_MSGS, JSON.stringify([...setObj])); } catch {}
+  }
+  const STARRED_MSGS = loadStarredSet();
+  function getGroupNotifPref(gid) {
+    try {
+      const m = JSON.parse(localStorage.getItem(LS_GROUP_NOTIFS) || "{}");
+      return m[gid] || "all";
+    } catch { return "all"; }
+  }
+  function setGroupNotifPref(gid, val) {
+    try {
+      const m = JSON.parse(localStorage.getItem(LS_GROUP_NOTIFS) || "{}");
+      m[gid] = val;
+      localStorage.setItem(LS_GROUP_NOTIFS, JSON.stringify(m));
+    } catch {}
+  }
 
   function stopChatPolling() {
     clearInterval(S.chatPollTimer);
@@ -3939,92 +3967,279 @@
   }
   function closeWaActionOverlay() {
     $("waActionOverlay")?.classList.add("hidden");
+    $("waReactFloatBar")?.classList.add("hidden");
+    $("tcSelPopMenu")?.classList.add("hidden");
   }
   $("waActionOverlay")?.addEventListener("click", (e) => {
     if (e.target === $("waActionOverlay")) closeWaActionOverlay();
   });
-  function openWaMessageActions(msg, { isDm, fr, isGuest, canWrite }) {
-    const ov = $("waActionOverlay");
-    const tray = $("waActionTray");
-    if (!ov || !tray || !msg) return;
+
+  function exitMsgSelectionMode() {
+    S.msgMultiSelect = false;
+    S.selectedMsgIds.clear();
+    $("waReactFloatBar")?.classList.add("hidden");
+    $("tcSelPopMenu")?.classList.add("hidden");
+    renderTeamChat(true, true);
+  }
+
+  function isMsgFromMe(msg) {
+    if (!msg) return false;
+    const myU = CL?.getUser?.()?.username || "";
+    const myUid = CL?.getUser?.()?.uid || "local_me";
+    return (msg.authorUid && msg.authorUid === myUid) || (myU && msg.author === myU) || msg.fromUid === myUid;
+  }
+
+  function msgPreviewText(msg) {
+    if (!msg) return "";
+    if (msg.type === "song") return `🎵 ${msg.song?.title || "Canción"}`;
+    if (msg.type === "event") return `📅 ${msg.event?.name || "Evento"}`;
+    if (msg.type === "poll") return `📊 ${msg.poll?.q || "Encuesta"}`;
+    return String(msg.text || "");
+  }
+
+  function getActiveChatNotes() {
+    const isDm = S.activeChatMode === "dm";
+    const g = !isDm ? S.groups.find((x) => x.id === S.activeGroupId) : null;
+    const raw = isDm ? (S.dmMessages || []) : (g?.notes || []);
+    return [...raw].map(normalizeChatMessage).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  }
+
+  async function toggleChatReaction(msgId, rKey) {
+    const isDm = S.activeChatMode === "dm";
+    const fr = isDm ? S.activeDmFriend : null;
     haptic();
-    const preview = msg.type === "song" ? `🎵 ${msg.song?.title || "Canción"}` : (msg.type === "event" ? `📅 ${msg.event?.name || "Evento"}` : (msg.type === "poll" ? `📊 ${msg.poll?.q || "Encuesta"}` : (msg.text || "")));
-    const copyTxt = msg.type === "song" ? (msg.song?.body || msg.song?.title || "") : (msg.text || preview);
-    tray.innerHTML = `
-      ${!isGuest ? `
-        <div class="wa-react-quick">
-          ${REACTION_DEFS.map((rd) => `
-            <button type="button" class="wa-rq-btn" data-warq="${rd.id}" title="${rd.label}">
-              <span class="wa-emoji-ico">${rd.emoji}</span>
-            </button>`).join("")}
-        </div>` : ""}
-      <div class="wa-act-quote">
-        <strong style="display:block;font-size:11.5px;color:var(--accent);margin-bottom:2px;">${esc(msg.authorName || msg.author || "Mensaje")}</strong>
-        <span>${esc(preview.slice(0, 140))}</span>
+    try {
+      if (isDm && fr) {
+        await CL.toggleDirectReaction(fr.uid, msgId, rKey);
+        S.dmMessages = await CL.listDirectMessages(fr.uid);
+        renderTeamChat(true, true);
+      } else if (S.activeGroupId) {
+        await CL.toggleGroupReaction(S.activeGroupId, msgId, rKey);
+        await refreshSocialAndChats();
+      }
+    } catch (err) { toast(err.message || "Error al reaccionar", true); }
+  }
+
+  function positionFloatingReactionBar(msg, rowEl, isGuest) {
+    const bar = $("waReactFloatBar");
+    const shell = document.querySelector("#ovTeamChat .wa-wall-shell");
+    if (!bar || !shell || !msg || !rowEl || isGuest) {
+      bar?.classList.add("hidden");
+      return;
+    }
+    const myU = CL?.getUser?.()?.username || "";
+    const showQuick = (expanded = false) => {
+      const defs = expanded ? REACTION_DEFS : REACTION_DEFS.filter((r) => QUICK_REACTION_IDS.includes(r.id));
+      bar.innerHTML = defs.map((rd) => {
+        const users = Array.isArray(msg.reactions?.[rd.id]) ? msg.reactions[rd.id] : [];
+        const mine = users.includes(myU);
+        return `<button type="button" class="wa-fr-btn ${mine ? "mine" : ""}" data-frkey="${rd.id}" title="${rd.label}">${rd.emoji}</button>`;
+      }).join("") + (!expanded ? `<button type="button" class="wa-fr-plus" id="waFrMore" title="Más reacciones">＋</button>` : "");
+
+      bar.querySelectorAll("[data-frkey]").forEach((b) => b.onclick = async (e) => {
+        e.stopPropagation();
+        const k = b.dataset.frkey;
+        exitMsgSelectionMode();
+        await toggleChatReaction(msg.id, k);
+      });
+      bar.querySelector("#waFrMore")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        showQuick(true);
+      });
+    };
+    showQuick(false);
+    bar.classList.remove("hidden");
+
+    // Position cleanly just above the selected row (or below if near the top edge)
+    const shellRect = shell.getBoundingClientRect();
+    const rowRect = rowEl.getBoundingClientRect();
+    const relTop = rowRect.top - shellRect.top;
+    const targetTop = relTop > 64 ? (relTop - 54) : Math.min(shellRect.height - 62, (rowRect.bottom - shellRect.top) + 8);
+    bar.style.top = `${Math.max(8, Math.round(targetTop))}px`;
+  }
+
+  function openWaMessageActions(msg, { isDm, fr, isGuest, canWrite }, rowEl = null) {
+    if (!msg) return;
+    haptic();
+    S.msgMultiSelect = true;
+    S.selectedMsgIds.clear();
+    S.selectedMsgIds.add(msg.id);
+    $("tcSelPopMenu")?.classList.add("hidden");
+    renderTeamChat(true, true);
+    requestAnimationFrame(() => {
+      const selRow = $("tcMessagesWrap")?.querySelector(`.wa-msg-row.selected`);
+      if (selRow && !isGuest) positionFloatingReactionBar(msg, selRow, isGuest);
+    });
+  }
+
+  function openMessageInfoScreen(msg) {
+    if (!msg) return;
+    const isDm = S.activeChatMode === "dm";
+    const g = !isDm ? S.groups.find((x) => x.id === S.activeGroupId) : null;
+    const fr = isDm ? S.activeDmFriend : null;
+    const myUid = CL?.getUser?.()?.uid || "local_me";
+    const readIds = Array.isArray(msg.readBy) ? msg.readBy.filter((u) => u && u !== myUid) : [];
+    const members = isDm
+      ? (fr ? [{ uid: fr.uid, displayName: fr.displayName || fr.username, username: fr.username, photoData: fr.photoData, photoURL: fr.photoURL, avatarId: fr.avatarId }] : [])
+      : Array.from(new Set([...(g?.members || []), ...Object.keys(g?.memberInfo || {})]))
+          .filter((uid) => uid !== myUid)
+          .map((uid) => ({ uid, ...(g?.memberInfo?.[uid] || { displayName: "Músico", username: "musico" }) }));
+
+    const readers = members.filter((m) => readIds.includes(m.uid));
+    const delivered = members.filter((m) => !readIds.includes(m.uid));
+    const sentDt = new Date(msg.createdAt || Date.now());
+    const sentStr = sentDt.toLocaleDateString("es-AR", { day: "numeric", month: "short" }) + ", " + sentDt.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false });
+    const tm = sentDt.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false });
+    const reactList = REACTION_DEFS.map((rd) => {
+      const us = Array.isArray(msg.reactions?.[rd.id]) ? msg.reactions[rd.id] : [];
+      return us.length ? `<span class="os-react-pill"><span class="wa-react-emoji">${rd.emoji}</span><span>${us.length}</span></span>` : "";
+    }).filter(Boolean).join("");
+
+    $("miScreenBody").innerHTML = `
+      <div class="mi-preview-stage">
+        <div class="os-msg me has-tail" style="max-width:88%;margin:0;">
+          ${msg.replyTo ? `<div class="os-msg-quote"><strong style="font-size:11px;color:var(--accent);">${esc(msg.replyTo.author)}</strong><span>${esc(msg.replyTo.text)}</span></div>` : ""}
+          <div style="font-size:14.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word;">${esc(msgPreviewText(msg))}</div>
+          <div class="os-msg-meta">
+            ${msg.edited ? `<span class="wa-meta-edited">Editado</span>` : ""}
+            ${STARRED_MSGS.has(msg.id) ? `<span class="wa-meta-star">★</span>` : ""}
+            <span>${tm}</span>
+            ${msgCheckHtml(msg, !isDm)}
+          </div>
+        </div>
+        ${reactList ? `<div class="os-row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end;">${reactList}</div>` : ""}
       </div>
-      <div class="wa-act-menu">
-        ${canWrite ? `<button type="button" id="waActReply">${ico("reply")} Responder</button>` : ""}
-        <button type="button" id="waActCopy">${ico("copy") || ico("files")} Copiar texto</button>
-        <button type="button" id="waActSelect">${ico("check") || "☑"} Seleccionar mensajes</button>
-        ${(isDm || canWrite) ? `<button type="button" id="waActDelete" style="color:var(--danger);">${ico("trash") || "🗑"} Eliminar mensaje</button>` : ""}
+
+      <div class="mi-status-card">
+        <div class="mi-status-head">
+          <span style="color:#38bdf8;">✓✓ Leído por</span>
+          <span class="os-muted" style="font-size:12px;">${readers.length}</span>
+        </div>
+        ${readers.length ? readers.map((m) => `
+          <div class="mi-reader-row">
+            <div class="os-row" style="gap:10px;min-width:0;flex:1;">
+              ${avatarHtml(m, "os-avatar os-avatar-sm", m.displayName || m.username)}
+              <div style="min-width:0;">
+                <strong style="display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.displayName || m.username)}</strong>
+                <span class="os-muted" style="font-size:11.5px;">@${esc(m.username || "musico")}</span>
+              </div>
+            </div>
+            <span style="color:#38bdf8;font-size:12px;font-weight:700;">Leído</span>
+          </div>`).join("") : `<div class="mi-reader-row"><span class="os-muted" style="font-size:13px;">Aún nadie lo leyó</span></div>`}
+      </div>
+
+      <div class="mi-status-card">
+        <div class="mi-status-head">
+          <span>✓✓ Entregado a</span>
+          <span class="os-muted" style="font-size:12px;">${delivered.length}</span>
+        </div>
+        ${delivered.length ? delivered.map((m) => `
+          <div class="mi-reader-row">
+            <div class="os-row" style="gap:10px;min-width:0;flex:1;">
+              ${avatarHtml(m, "os-avatar os-avatar-sm", m.displayName || m.username)}
+              <div style="min-width:0;">
+                <strong style="display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.displayName || m.username)}</strong>
+                <span class="os-muted" style="font-size:11.5px;">@${esc(m.username || "musico")}</span>
+              </div>
+            </div>
+            <span class="os-muted" style="font-size:12px;">Pendiente</span>
+          </div>`).join("") : `<div class="mi-reader-row"><span class="os-muted" style="font-size:13px;">${members.length ? "Todos los integrantes ya lo leyeron" : "Solo vos en este grupo"}</span></div>`}
+      </div>
+
+      <div class="mi-status-card">
+        <div class="mi-reader-row">
+          <span class="os-muted" style="font-size:13px;">Enviado</span>
+          <strong style="font-size:13.5px;">${esc(sentStr)}</strong>
+        </div>
+        ${msg.editedAt ? `<div class="mi-reader-row"><span class="os-muted" style="font-size:13px;">Última edición</span><strong style="font-size:13.5px;">${esc(new Date(msg.editedAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false }))}</strong></div>` : ""}
       </div>
     `;
-    tray.querySelectorAll("[data-warq]").forEach((b) => b.onclick = async () => {
-      const rKey = b.dataset.warq;
-      closeWaActionOverlay();
-      haptic();
-      try {
-        if (isDm) {
-          await CL.toggleDirectReaction(fr.uid, msg.id, rKey);
-          S.dmMessages = await CL.listDirectMessages(fr.uid);
+    openElAnim($("ovMsgInfo"));
+  }
+  $("miOvBack")?.addEventListener("click", () => closeElAnim($("ovMsgInfo")));
+
+  function openEditMessageModal(msg) {
+    if (!msg || msg.type !== "text") return;
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="emCl">✕</button><strong>Editar mensaje</strong><span></span></div>
+      <textarea class="os-input" id="emTxt" rows="3" style="min-height:84px;resize:none;">${esc(msg.text || "")}</textarea>
+      <button type="button" class="os-btn os-btn-primary" id="emSave" style="width:100%;height:44px;border-radius:14px;">✓ Guardar cambios</button>
+    `, (box) => {
+      const ta = box.querySelector("#emTxt");
+      setTimeout(() => ta?.focus(), 60);
+      box.querySelector("#emCl").onclick = closeModal;
+      box.querySelector("#emSave").onclick = async () => {
+        const clean = String(ta?.value || "").trim();
+        if (!clean) return toast("El mensaje no puede quedar vacío", true);
+        closeModal();
+        const isDm = S.activeChatMode === "dm";
+        const fr = isDm ? S.activeDmFriend : null;
+        if (isDm && fr) {
+          S.dmMessages = (S.dmMessages || []).map((m) => m.id === msg.id ? { ...m, text: clean, edited: true, editedAt: Date.now() } : m);
           renderTeamChat(true, true);
-        } else {
-          await CL.toggleGroupReaction(S.activeGroupId, msg.id, rKey);
-          await refreshSocialAndChats();
+          await CL.editDirectMessage?.(fr.uid, msg.id, clean).catch(() => {});
+        } else if (S.activeGroupId) {
+          const g = S.groups.find((x) => x.id === S.activeGroupId);
+          if (g) g.notes = (g.notes || []).map((n) => n.id === msg.id ? { ...n, text: clean, edited: true, editedAt: Date.now() } : n);
+          renderTeamChat(true, true);
+          await CL.editGroupMessage?.(S.activeGroupId, msg.id, clean).catch(() => {});
         }
-      } catch (err) { toast(err.message, true); }
+        toast("✓ Mensaje editado");
+      };
     });
-    tray.querySelector("#waActReply")?.addEventListener("click", () => {
-      closeWaActionOverlay();
-      setReplyDraft(msg);
+  }
+
+  function openForwardMessagesModal(msgs) {
+    if (!msgs?.length) return;
+    const writableGroups = S.groups.filter((g) => getMyGroupRole(g) !== "guest");
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="fwCl">✕</button><strong>Reenviar ${msgs.length === 1 ? "mensaje" : msgs.length + " mensajes"}</strong><span></span></div>
+      <div class="os-group" style="max-height:56dvh;overflow-y:auto;">
+        ${writableGroups.map((g) => `<button type="button" class="os-row-item" data-fwg="${esc(g.id)}"><span class="os-row-left">${ico("users")}<span>Grupo: ${esc(g.name)}</span></span><span>↪</span></button>`).join("")}
+        ${S.friends.map((f) => `<button type="button" class="os-row-item" data-fwf="${esc(f.uid)}"><span class="os-row-left">${ico("chat")}<span>${esc(f.displayName || f.username)}</span></span><span>↪</span></button>`).join("")}
+        ${(!writableGroups.length && !S.friends.length) ? `<div class="os-muted" style="padding:16px;text-align:center;">No tenés otros grupos o amigos todavía.</div>` : ""}
+      </div>
+    `, (box) => {
+      box.querySelector("#fwCl").onclick = closeModal;
+      const buildPayload = (m) => {
+        if (m.type === "song" && m.song) return { type: "song", text: `Canción: ${m.song.title}`, song: m.song };
+        if (m.type === "event" && m.event) return { type: "event", text: `Evento: ${m.event.name}`, event: m.event };
+        return { type: "text", text: msgPreviewText(m) };
+      };
+      box.querySelectorAll("[data-fwg]").forEach((b) => b.onclick = async () => {
+        const gid = b.dataset.fwg;
+        closeModal();
+        for (const m of msgs) await CL.postGroupNote(gid, buildPayload(m)).catch(() => {});
+        await refreshSocialAndChats().catch(() => {});
+        toast(`✓ Reenviado al grupo`);
+      });
+      box.querySelectorAll("[data-fwf]").forEach((b) => b.onclick = async () => {
+        const f = S.friends.find((x) => x.uid === b.dataset.fwf);
+        if (!f) return;
+        closeModal();
+        for (const m of msgs) await CL.sendDirectMessage(f, buildPayload(m)).catch(() => {});
+        toast(`✓ Reenviado a ${f.displayName || f.username}`);
+      });
     });
-    tray.querySelector("#waActCopy")?.addEventListener("click", async () => {
-      closeWaActionOverlay();
-      try { await navigator.clipboard.writeText(copyTxt); toast("✓ Mensaje copiado"); }
-      catch { toast("Copiado listo"); }
-    });
-    tray.querySelector("#waActSelect")?.addEventListener("click", () => {
-      closeWaActionOverlay();
-      haptic();
-      S.msgMultiSelect = true;
-      S.selectedMsgIds.add(msg.id);
-      renderTeamChat(true, true);
-    });
-    tray.querySelector("#waActDelete")?.addEventListener("click", async () => {
-      closeWaActionOverlay();
-      haptic();
-      try {
-        if (isDm) {
-          S.dmMessages = (S.dmMessages || []).filter((m) => m.id !== msg.id);
-          if (fr) {
-            const lastLeft = S.dmMessages[S.dmMessages.length - 1] || null;
-            if (lastLeft) S.dmLastMap[fr.uid] = lastLeft;
-            else delete S.dmLastMap[fr.uid];
-          }
-          renderTeamChat(true, true);
-          renderChatsUi();
-          await CL.deleteDirectMessage(fr.uid, msg.id);
-        } else {
-          const grp = S.groups.find((x) => x.id === S.activeGroupId);
-          if (grp) grp.notes = (grp.notes || []).filter((n) => n.id !== msg.id);
-          renderTeamChat(true, true);
-          renderChatsUi();
-          await CL.deleteGroupMessage(S.activeGroupId, msg.id);
-        }
-        toast("✓ Mensaje eliminado");
-      } catch (err) { toast(err.message || "No se pudo eliminar", true); }
-    });
-    ov.classList.remove("hidden");
+  }
+
+  async function replyPrivatelyToMsg(msg) {
+    if (!msg) return;
+    const g = S.groups.find((x) => x.id === S.activeGroupId);
+    const uid = msg.authorUid || "";
+    const memberInfo = (uid && g?.memberInfo?.[uid]) || {};
+    const existingFriend = S.friends.find((f) => f.uid === uid || (msg.author && f.username === msg.author));
+    const target = existingFriend || {
+      uid: uid || ("u_" + (msg.author || "member")),
+      displayName: memberInfo.displayName || msg.authorName || msg.author || "Músico",
+      username: memberInfo.username || msg.author || "musico",
+      instrument: memberInfo.instrument || "",
+      photoData: memberInfo.photoData || "",
+      photoURL: memberInfo.photoURL || "",
+      avatarId: memberInfo.avatarId || "",
+    };
+    await openDirectChat(target);
+    setReplyDraft(msg);
   }
 
   let _lastChatSig = "";
@@ -4040,17 +4255,47 @@
     const canWrite = !isGuest;
     const canImport = !isGuest;
 
-    const isSelMode = !!S.msgMultiSelect;
+    const isSelMode = !!S.msgMultiSelect && S.selectedMsgIds.size > 0;
+    if (S.msgMultiSelect && S.selectedMsgIds.size === 0) S.msgMultiSelect = false;
+
+    const myU = CL.getUser()?.username || "";
+    const myUid = CL.getUser()?.uid || "local_me";
+    const rawList = isDm ? (S.dmMessages || []) : (g.notes || []);
+    const notes = [...rawList].map(normalizeChatMessage).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+    // Swap normal chat header <-> WhatsApp Contextual Top Selection Bar
+    $("tcNormalHead")?.classList.toggle("hidden", isSelMode);
+    $("tcSelHead")?.classList.toggle("hidden", !isSelMode);
     $("tcBtnInfo").classList.toggle("hidden", isDm || isSelMode);
-    $("tcChatBar")?.classList.toggle("hidden", isGuest || isSelMode);
-    $("tcGuestBar")?.classList.toggle("hidden", !isGuest || isSelMode);
-    $("tcMsgBatchBar")?.classList.toggle("hidden", !isSelMode);
+    $("tcChatBar")?.classList.toggle("hidden", isGuest);
+    $("tcGuestBar")?.classList.toggle("hidden", !isGuest);
+    $("tcMsgBatchBar")?.classList.add("hidden");
+
     if (isSelMode) {
-      $("tcReplyBar")?.classList.add("hidden");
-      if ($("tcBatchCount")) $("tcBatchCount").textContent = `${S.selectedMsgIds.size} sel.`;
-      if ($("tcBatchDelete")) $("tcBatchDelete").classList.toggle("hidden", !(isDm || canWrite));
-    } else if (isGuest) {
-      clearReplyDraft();
+      const selMsgs = notes.filter((n) => S.selectedMsgIds.has(n.id));
+      const single = selMsgs.length === 1 ? selMsgs[0] : null;
+      const allStarred = selMsgs.length > 0 && selMsgs.every((m) => STARRED_MSGS.has(m.id));
+      const canDelAny = selMsgs.some((m) => isMsgFromMe(m) || (!isDm && myRole === "admin"));
+      if ($("tcSelCount")) $("tcSelCount").textContent = String(selMsgs.length);
+      $("tcSelReply")?.classList.toggle("hidden", !(single && canWrite));
+      $("tcSelStar")?.classList.toggle("starred", allStarred);
+      $("tcSelDelete")?.classList.toggle("hidden", !canDelAny);
+      if (!single) $("waReactFloatBar")?.classList.add("hidden");
+    } else {
+      $("waReactFloatBar")?.classList.add("hidden");
+      $("tcSelPopMenu")?.classList.add("hidden");
+      if (isGuest) clearReplyDraft();
+    }
+
+    // Pinned message bar
+    const pinned = !isDm ? g?.pinnedNote : null;
+    const pinBar = $("tcPinnedBar");
+    if (pinBar) {
+      pinBar.classList.toggle("hidden", !pinned);
+      if (pinned) {
+        if ($("tcPinnedAuthor")) $("tcPinnedAuthor").textContent = `Mensaje fijado · ${pinned.authorName || pinned.author || ""}`;
+        if ($("tcPinnedText")) $("tcPinnedText").textContent = pinned.text || "";
+      }
     }
 
     if (isDm) {
@@ -4059,19 +4304,14 @@
       $("tcSub").textContent = fr.instrument ? `${fr.instrument} · Chat privado` : "Chat privado";
     } else {
       const mc = (g.members || []).length || 1;
-      $("tcAvatar").style.background = "linear-gradient(135deg,#25d366,#128c7e)";
+      $("tcAvatar").style.background = "linear-gradient(135deg,#eab308,#ca8a04)";
       $("tcAvatar").textContent = initials(g.name);
       $("tcTitle").textContent = g.name;
-      $("tcSub").textContent = `${mc} ${mc === 1 ? "integrante" : "integrantes"} · ${roleLabelEs(myRole)} · Tocá para info`;
+      $("tcSub").textContent = `${mc} ${mc === 1 ? "integrante" : "integrantes"} · Tocá para ver info`;
     }
 
-    const myU = CL.getUser()?.username || "";
-    const myUid = CL.getUser()?.uid || "local_me";
-    const rawList = isDm ? (S.dmMessages || []) : (g.notes || []);
-    const notes = [...rawList].map(normalizeChatMessage).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-
-    // Avoid wiping DOM on 4.5s background poll if nothing actually changed (prevents dropped taps on Import!)
-    const sig = `${isDm ? "dm:" + fr.uid : "grp:" + g.id}|${myRole}|${isSelMode ? [...S.selectedMsgIds].join(",") : ""}|${S.songs.length}|${notes.map((n) => `${n.id}:${Object.values(n.reactions || {}).map((a) => a.length).join(",")}:${Object.keys(n.poll?.votes || {}).length}`).join(";")}`;
+    // Avoid wiping DOM on 4.5s background poll if nothing actually changed
+    const sig = `${isDm ? "dm:" + fr.uid : "grp:" + g.id}|${myRole}|${isSelMode ? [...S.selectedMsgIds].join(",") : ""}|${pinned?.id || ""}|${S.songs.length}|${notes.map((n) => `${n.id}:${n.edited ? 1 : 0}:${STARRED_MSGS.has(n.id) ? 1 : 0}:${Object.values(n.reactions || {}).map((a) => a.length).join(",")}:${Object.keys(n.poll?.votes || {}).length}`).join(";")}`;
     if (preserveScroll && !forceRedraw && sig === _lastChatSig) return;
     _lastChatSig = sig;
 
@@ -4160,7 +4400,7 @@
       }
 
       const quoteHtml = n.replyTo ? `<div class="os-msg-quote"><strong style="color:${waSenderColor(n.replyTo.author)};font-size:11px;">${esc(n.replyTo.author)}</strong><span>${esc(n.replyTo.text)}</span></div>` : "";
-      const tm = new Date(n.createdAt || Date.now()).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+      const tm = new Date(n.createdAt || Date.now()).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false });
       const activeReacts = REACTION_DEFS.map((rd) => {
         const users = Array.isArray(n.reactions?.[rd.id]) ? n.reactions[rd.id] : [];
         if (!users.length) return "";
@@ -4170,15 +4410,31 @@
       const hasReacts = !!activeReacts;
       const authorCol = waSenderColor(n.authorName || n.author);
       const isMsgSel = isSelMode && S.selectedMsgIds.has(n.id);
+      const isStarred = STARRED_MSGS.has(n.id);
+      const senderInfo = (!isMe && !isDm && n.authorUid && g?.memberInfo?.[n.authorUid]) || {
+        displayName: n.authorName || n.author || "Músico",
+        username: n.author || "musico",
+      };
+      const senderAvHtml = !isMe && !isDm
+        ? (!isGrouped
+          ? `<button type="button" class="wa-sender-av" data-avuid="${esc(n.authorUid || "")}" data-avname="${esc(senderInfo.displayName || n.authorName || n.author || "Músico")}" style="border:none;padding:0;background:${authorCol};">${senderInfo.photoData || senderInfo.photoURL ? `<img src="${esc(senderInfo.photoData || senderInfo.photoURL)}" alt="">` : esc(initials(senderInfo.displayName || n.authorName || n.author))}</button>`
+          : `<span class="wa-sender-spacer"></span>`)
+        : "";
+      const senderHeadHtml = !isMe && !isDm && !isGrouped
+        ? `<div class="wa-sender-head"><strong style="font-size:12.5px;color:${authorCol};line-height:1.15;">${esc(n.authorName || "@" + n.author)}</strong>${n.author ? `<span class="wa-sender-handle">@${esc(n.author)}</span>` : ""}</div>`
+        : "";
 
       htmlParts.push(`
-        <div class="wa-msg-row ${isMe ? "mine" : ""} ${isGrouped ? "grouped" : ""} ${hasReacts ? "has-reacts" : ""} ${isSelMode ? "selectable" : ""} ${isMsgSel ? "selected" : ""}" data-wrow="${idx}">
-          ${isSelMode ? `<span class="wa-msg-chk">${isMsgSel ? "✓" : ""}</span>` : (canWrite ? `<span class="wa-swipe-ico">${ico("reply", "width:15px;height:15px;")}</span>` : "")}
+        <div class="wa-msg-row ${isMe ? "mine" : ""} ${isGrouped ? "grouped" : ""} ${hasReacts ? "has-reacts" : ""} ${isSelMode ? "selectable" : ""} ${isMsgSel ? "selected" : ""}" data-wrow="${idx}" data-mid="${esc(n.id)}">
+          ${canWrite && !isSelMode ? `<span class="wa-swipe-ico">${ico("reply", "width:15px;height:15px;")}</span>` : ""}
+          ${senderAvHtml}
           <div class="os-msg ${isMe ? "me" : ""} ${!isGrouped ? "has-tail" : ""}" data-midx="${idx}">
-            ${!isMe && !isDm && !isGrouped ? `<strong style="font-size:12px;color:${authorCol};line-height:1.15;">${esc(n.authorName || "@" + n.author)}</strong>` : ""}
+            ${senderHeadHtml}
             ${quoteHtml}
             ${contentHtml}
             <div class="os-msg-meta">
+              ${isStarred ? `<span class="wa-meta-star">★</span>` : ""}
+              ${n.edited ? `<span class="wa-meta-edited">Editado</span>` : ""}
               <span>${tm}</span>
               ${isMe ? msgCheckHtml(n, !isDm) : ""}
             </div>
@@ -4265,7 +4521,15 @@
       } catch (err) { toast(err.message, true); }
     });
 
-    // TACTILE GESTURES PER MESSAGE (or Tap-to-Select when Message Multi-Select is active)
+    // Tap member avatar inside group chat -> open Member Profile screen
+    wrap.querySelectorAll(".wa-sender-av[data-avuid]").forEach((av) => av.onclick = (e) => {
+      e.stopPropagation();
+      if (isSelMode || isDm || !g) return;
+      haptic();
+      openMemberProfileScreen(g.id, av.dataset.avuid || av.dataset.avname);
+    });
+
+    // TACTILE GESTURES PER MESSAGE (or Tap-to-Select when Message Selection is active)
     wrap.querySelectorAll(".wa-msg-row[data-wrow]").forEach((row) => {
       const idx = Number(row.dataset.wrow);
       const msg = notes[idx];
@@ -4276,13 +4540,29 @@
       if (isSelMode) {
         row.onclick = (e) => {
           e.stopPropagation();
+          $("tcSelPopMenu")?.classList.add("hidden");
           haptic();
           if (S.selectedMsgIds.has(msg.id)) S.selectedMsgIds.delete(msg.id);
           else S.selectedMsgIds.add(msg.id);
+          if (S.selectedMsgIds.size === 0) S.msgMultiSelect = false;
           renderTeamChat(true, true);
+          if (S.selectedMsgIds.size === 1 && !isGuest) {
+            const onlyId = [...S.selectedMsgIds][0];
+            const onlyMsg = notes.find((x) => x.id === onlyId);
+            const onlyRow = $("tcMessagesWrap")?.querySelector(".wa-msg-row.selected");
+            if (onlyMsg && onlyRow) positionFloatingReactionBar(onlyMsg, onlyRow, isGuest);
+          } else {
+            $("waReactFloatBar")?.classList.add("hidden");
+          }
         };
         return;
       }
+
+      // Desktop right-click anywhere on message row enters WhatsApp contextual selection cleanly
+      row.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        openWaMessageActions(msg, { isDm, fr, isGuest, canWrite }, row);
+      });
 
       let sx = 0, sy = 0, swiping = false, lockedScroll = false, armed = false, dx = 0;
       let lpTimer = 0, lpFired = false, lastTapTs = 0;
@@ -4412,9 +4692,150 @@
   });
   $("tcBatchCancel")?.addEventListener("click", () => {
     haptic();
-    S.msgMultiSelect = false;
-    S.selectedMsgIds.clear();
+    exitMsgSelectionMode();
+  });
+
+  // ==================== WHATSAPP CONTEXTUAL TOP SELECTION BAR HANDLERS ====================
+  $("tcSelBack")?.addEventListener("click", () => { haptic(); exitMsgSelectionMode(); });
+  $("tcSelReply")?.addEventListener("click", () => {
+    const notes = getActiveChatNotes();
+    const sel = notes.filter((n) => S.selectedMsgIds.has(n.id));
+    if (sel.length !== 1) return;
+    const target = sel[0];
+    exitMsgSelectionMode();
+    setReplyDraft(target);
+  });
+  $("tcSelStar")?.addEventListener("click", () => {
+    const ids = [...S.selectedMsgIds];
+    if (!ids.length) return;
+    haptic();
+    const allStarred = ids.every((id) => STARRED_MSGS.has(id));
+    ids.forEach((id) => {
+      if (allStarred) STARRED_MSGS.delete(id);
+      else STARRED_MSGS.add(id);
+    });
+    saveStarredSet(STARRED_MSGS);
+    toast(allStarred ? "Destacado quitado" : `★ ${ids.length === 1 ? "Mensaje destacado" : ids.length + " mensajes destacados"}`);
+    exitMsgSelectionMode();
+  });
+  $("tcSelDelete")?.addEventListener("click", () => {
+    $("tcSelPopMenu")?.classList.add("hidden");
+    $("tcBatchDelete")?.click();
+  });
+  $("tcSelForward")?.addEventListener("click", () => {
+    const notes = getActiveChatNotes();
+    const sel = notes.filter((n) => S.selectedMsgIds.has(n.id));
+    if (!sel.length) return;
+    exitMsgSelectionMode();
+    openForwardMessagesModal(sel);
+  });
+  $("tcSelMore")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const menu = $("tcSelPopMenu");
+    if (!menu) return;
+    if (!menu.classList.contains("hidden")) {
+      menu.classList.add("hidden");
+      return;
+    }
+    const isDm = S.activeChatMode === "dm";
+    const g = !isDm ? S.groups.find((x) => x.id === S.activeGroupId) : null;
+    const notes = getActiveChatNotes();
+    const sel = notes.filter((n) => S.selectedMsgIds.has(n.id));
+    if (!sel.length) return;
+
+    const single = sel.length === 1 ? sel[0] : null;
+    const isMine = single ? isMsgFromMe(single) : false;
+    const isPinned = !!(single && !isDm && g?.pinnedNote?.id === single.id);
+    const items = [];
+
+    if (single && isMine) {
+      // MY OWN MESSAGE MENU (Info. / Editar / Copiar / Fijar)
+      items.push({ id: "info", label: "Info." });
+      if (single.type === "text") items.push({ id: "edit", label: "Editar" });
+      items.push({ id: "copy", label: "Copiar" });
+      if (!isDm) items.push({ id: "pin", label: isPinned ? "Desfijar" : "Fijar" });
+    } else if (single && !isMine) {
+      // OTHER PERSON'S MESSAGE MENU (Copiar / Responder en privado / Fijar / Ver perfil)
+      items.push({ id: "copy", label: "Copiar" });
+      if (!isDm) items.push({ id: "replyPriv", label: "Responder en privado" });
+      if (!isDm) items.push({ id: "pin", label: isPinned ? "Desfijar" : "Fijar" });
+      if (!isDm) {
+        const nm = single.authorName || single.author || "miembro";
+        items.push({ id: "profile", label: `Ver perfil de ${nm}` });
+      }
+    } else {
+      items.push({ id: "copyAll", label: `Copiar (${sel.length})` });
+      items.push({ id: "selAll", label: "Seleccionar todos" });
+    }
+
+    menu.innerHTML = items.map((it) => `<button type="button" data-smact="${it.id}">${esc(it.label)}</button>`).join("");
+    menu.classList.remove("hidden");
+    $("waReactFloatBar")?.classList.add("hidden");
+
+    menu.querySelectorAll("[data-smact]").forEach((btn) => btn.onclick = async (ev) => {
+      ev.stopPropagation();
+      const act = btn.dataset.smact;
+      menu.classList.add("hidden");
+      if (act === "info" && single) {
+        exitMsgSelectionMode();
+        openMessageInfoScreen(single);
+      } else if (act === "edit" && single) {
+        exitMsgSelectionMode();
+        openEditMessageModal(single);
+      } else if (act === "copy" && single) {
+        const txt = single.type === "song" ? (single.song?.body || single.song?.title || "") : msgPreviewText(single);
+        try { await navigator.clipboard.writeText(txt); } catch (_) {}
+        toast("✓ Mensaje copiado");
+        exitMsgSelectionMode();
+      } else if (act === "copyAll") {
+        $("tcBatchCopy")?.click();
+      } else if (act === "selAll") {
+        $("tcBatchSelectAll")?.click();
+      } else if (act === "pin" && single && g) {
+        const nextPin = isPinned ? null : {
+          id: single.id,
+          authorName: single.authorName || single.author || "Mensaje",
+          author: single.author || "",
+          text: msgPreviewText(single).slice(0, 120),
+          pinnedAt: Date.now(),
+        };
+        g.pinnedNote = nextPin;
+        exitMsgSelectionMode();
+        await CL.pinGroupMessage?.(g.id, nextPin).catch(() => {});
+        toast(nextPin ? "📌 Mensaje fijado en el grupo" : "Mensaje desfijado");
+        renderTeamChat(true, true);
+      } else if (act === "replyPriv" && single) {
+        exitMsgSelectionMode();
+        await replyPrivatelyToMsg(single);
+      } else if (act === "profile" && single && g) {
+        exitMsgSelectionMode();
+        openMemberProfileScreen(g.id, single.authorUid || single.authorName || single.author);
+      }
+    });
+  });
+
+  $("tcPinnedBody")?.addEventListener("click", () => {
+    const g = S.groups.find((x) => x.id === S.activeGroupId);
+    const pid = g?.pinnedNote?.id;
+    if (!pid) return;
+    const row = $("tcMessagesWrap")?.querySelector(`.wa-msg-row[data-mid="${CSS.escape(pid)}"]`);
+    if (row) {
+      row.scrollIntoView({ behavior: "smooth", block: "center" });
+      row.classList.add("selected");
+      setTimeout(() => { if (!S.msgMultiSelect) row.classList.remove("selected"); }, 1100);
+    }
+  });
+  $("tcPinnedClose")?.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    const g = S.groups.find((x) => x.id === S.activeGroupId);
+    if (!g) return;
+    g.pinnedNote = null;
     renderTeamChat(true, true);
+    await CL.pinGroupMessage?.(g.id, null).catch(() => {});
+    toast("Mensaje desfijado");
+  });
+  $("tcMessagesWrap")?.addEventListener("click", () => {
+    $("tcSelPopMenu")?.classList.add("hidden");
   });
   $("tcBatchSelectAll")?.addEventListener("click", () => {
     haptic();
@@ -4730,8 +5151,267 @@
     });
   }
 
-  async function openGroupInfoModal(gid) {
+  let activeGroupInfoId = null;
+  let activeGroupInfoTab = "members";
+  let activeMemberProfileCtx = { gid: null, uid: null, tab: "personal" };
+
+  function groupNotifLabelEs(pref) {
+    if (pref === "mentions") return "Solo menciones";
+    if (pref === "mute") return "Silenciado";
+    return "Mensajes nuevos";
+  }
+
+  function openGroupInviteSheet(gid) {
     const g = S.groups.find((x) => x.id === gid);
+    if (!g) return;
+    const memberUids = Array.from(new Set([...(g.members || []), ...Object.keys(g.memberInfo || {})]));
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="giInvCl">✕</button><strong>Añadir o invitar</strong><span></span></div>
+      <div class="gi-inv-box" style="margin-top:4px;">
+        <div class="gi-inv-bar">
+          <input type="search" class="os-input" id="giInvQ" placeholder="Nombre o @usuario...">
+          <select class="os-select" id="giInvRole">
+            <option value="member">Miembro</option>
+            <option value="guest">Invitado</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="gi-inv-list" id="giInvList" style="margin-top:8px;">
+          <div class="os-muted" style="font-size:12px;">Cargando músicos...</div>
+        </div>
+      </div>
+    `, (box) => {
+      box.querySelector("#giInvCl").onclick = closeModal;
+      const invQ = box.querySelector("#giInvQ");
+      const invList = box.querySelector("#giInvList");
+      const invRole = box.querySelector("#giInvRole");
+      let invTimer = 0;
+      const loadInvUsers = async () => {
+        if (!invList) return;
+        try {
+          const users = (await CL.searchUsers(invQ?.value || "")).filter((u) => !memberUids.includes(u.uid));
+          invList.innerHTML = users.slice(0, 15).map((u) => {
+            const isFr = S.friends.some((f) => f.uid === u.uid);
+            return `
+            <div class="os-between" style="padding:6px 0;">
+              <div class="os-row" style="gap:9px;min-width:0;flex:1;">${avatarHtml(u, "os-avatar os-avatar-sm", u.displayName || u.username)}<div style="min-width:0;flex:1;"><strong style="display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(u.displayName)}</strong>${isFr ? "" : `<span class="os-muted" style="font-size:11.5px;">@${esc(u.username)}</span>`}</div></div>
+              <button type="button" class="os-btn os-btn-primary os-btn-sm" data-inv="${esc(u.uid)}" style="flex-shrink:0;">Invitar</button>
+            </div>`;
+          }).join("") || `<div class="os-muted" style="font-size:12px;">Sin músicos nuevos para invitar.</div>`;
+          invList.querySelectorAll("[data-inv]").forEach((b) => b.onclick = async () => {
+            const u = users.find((x) => x.uid === b.dataset.inv);
+            if (!u) return;
+            const chosenRole = invRole?.value || "member";
+            try {
+              await CL.inviteUserToGroup(g, u, chosenRole);
+              toast(`✓ Invitación enviada a ${u.displayName} como ${roleLabelEs(chosenRole)}`);
+              b.disabled = true; b.textContent = "Enviada";
+            } catch (e) { toast(e.message, true); }
+          });
+        } catch (e) {
+          invList.innerHTML = `<div class="os-muted" style="color:var(--danger);font-size:12px;">${esc(e.message || "Error buscando")}</div>`;
+        }
+      };
+      invQ?.addEventListener("input", () => { clearTimeout(invTimer); invTimer = setTimeout(loadInvUsers, 220); });
+      loadInvUsers();
+    });
+  }
+
+  function openMemberRoleSheet(gid, uid) {
+    const g = S.groups.find((x) => x.id === gid);
+    if (!g) return;
+    const info = g.memberInfo?.[uid] || { displayName: "Músico", username: "musico" };
+    const curRole = CL.getGroupRole(g, uid);
+    openModal(`
+      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="mrCl">✕</button><strong>${esc(info.displayName || info.username)}</strong><span></span></div>
+      <div class="os-muted" style="font-size:12.5px;text-align:center;">Elegí los permisos de ${esc(S.friends.some((f) => f.uid === uid) ? (info.displayName || "este integrante") : "@" + (info.username || "musico"))} en ${esc(g.name)}</div>
+      <div class="os-group">
+        <button type="button" class="os-row-item" data-setr="admin"><span><strong>Admin</strong><span class="os-muted" style="display:block;font-size:11.5px;">Todos los permisos, edita eventos grupales, añade y gestiona miembros</span></span><span style="color:var(--accent);font-weight:800;">${curRole === "admin" ? "✓" : ""}</span></button>
+        <button type="button" class="os-row-item" data-setr="member"><span><strong>Miembro</strong><span class="os-muted" style="display:block;font-size:11.5px;">Escribe mensajes, envía e importa canciones (sin permisos de Admin)</span></span><span style="color:var(--ok);font-weight:800;">${curRole === "member" ? "✓" : ""}</span></button>
+        <button type="button" class="os-row-item" data-setr="guest"><span><strong>Invitado</strong><span class="os-muted" style="display:block;font-size:11.5px;">Solo lectura de lo que se escribe y manda en el grupo</span></span><span style="color:var(--muted);font-weight:800;">${curRole === "guest" ? "✓" : ""}</span></button>
+      </div>
+      <button type="button" class="os-btn os-btn-danger" id="mrKick" style="width:100%;">Quitar del grupo</button>
+    `, (mb) => {
+      mb.querySelector("#mrCl").onclick = closeModal;
+      mb.querySelectorAll("[data-setr]").forEach((rb) => rb.onclick = async () => {
+        try {
+          await CL.setGroupMemberRole(g.id, uid, rb.dataset.setr);
+          await refreshSocialAndChats();
+          closeModal();
+          toast(`✓ Rol cambiado a ${roleLabelEs(rb.dataset.setr)}`);
+          if (!$("ovMemberProfile").classList.contains("hidden")) renderMemberProfileScreen();
+          if (!$("ovGroupInfo").classList.contains("hidden")) renderGroupInfoScreen();
+        } catch (e) { toast(e.message, true); }
+      });
+      mb.querySelector("#mrKick").onclick = async () => {
+        try {
+          await CL.removeGroupMember(g.id, uid);
+          await refreshSocialAndChats();
+          closeModal();
+          closeElAnim($("ovMemberProfile"));
+          toast("Integrante quitado del grupo");
+          if (!$("ovGroupInfo").classList.contains("hidden")) renderGroupInfoScreen();
+        } catch (e) { toast(e.message, true); }
+      };
+    });
+  }
+
+  function renderMemberProfileScreen() {
+    const { gid, uid, tab } = activeMemberProfileCtx;
+    const g = S.groups.find((x) => x.id === gid);
+    if (!g) return;
+    const myUser = CL?.getUser?.() || null;
+    const myUid = myUser?.uid || "local_me";
+    const resolvedUid = g.memberInfo?.[uid] ? uid : (Object.keys(g.memberInfo || {}).find((k) => {
+      const m = g.memberInfo[k];
+      return m && (m.displayName === uid || m.username === uid);
+    }) || uid);
+    const isSelf = resolvedUid === myUid;
+    const baseInfo = g.memberInfo?.[resolvedUid] || {};
+    const friendMatch = S.friends.find((f) => f.uid === resolvedUid);
+    const info = {
+      uid: resolvedUid,
+      displayName: isSelf ? (myUser?.displayName || baseInfo.displayName || "Vos") : (baseInfo.displayName || friendMatch?.displayName || resolvedUid || "Músico"),
+      username: isSelf ? (myUser?.username || baseInfo.username || "musico") : (baseInfo.username || friendMatch?.username || ""),
+      email: isSelf ? (myUser?.email || baseInfo.email || "") : (baseInfo.email || friendMatch?.email || ""),
+      instrument: isSelf ? (myUser?.instrument || baseInfo.instrument || "") : (baseInfo.instrument || friendMatch?.instrument || ""),
+      photoData: isSelf ? (myUser?.photoData || baseInfo.photoData) : (baseInfo.photoData || friendMatch?.photoData),
+      photoURL: isSelf ? (myUser?.photoURL || baseInfo.photoURL) : (baseInfo.photoURL || friendMatch?.photoURL),
+      avatarId: isSelf ? (myUser?.avatarId || baseInfo.avatarId) : (baseInfo.avatarId || friendMatch?.avatarId),
+    };
+    const isOwner = g.ownerUid === resolvedUid;
+    const role = CL.getGroupRole(g, resolvedUid);
+    const rolePillText = isOwner ? "PROPIETARIO" : (role === "admin" ? "ADMIN" : (role === "guest" ? "INVITADO" : "MIEMBRO"));
+    const myRole = getMyGroupRole(g);
+    const canManage = myRole === "admin" && !isOwner && !isSelf;
+
+    const avPalette = ["#1d9bf0", "#10b981", "#8b5cf6", "#f59e0b", "#ec4899", "#06b6d4"];
+    const avBg = isOwner || isSelf ? "#1d9bf0" : avPalette[Math.abs([...String(resolvedUid)].reduce((a, c) => a + c.charCodeAt(0), 0)) % avPalette.length];
+    const hasImg = !!(info.photoData || info.photoURL);
+    const bigAvatarInner = hasImg
+      ? `<img src="${esc(info.photoData || info.photoURL)}" alt="">`
+      : esc(initials(info.displayName || info.username || "M"));
+
+    const groupEvents = (S.events || [])
+      .filter((ev) => ev.groupId === g.id)
+      .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+
+    $("mpScreenBody").innerHTML = `
+      <div class="gi-hero-center">
+        <div class="gi-big-avatar" style="background:${avBg};">${bigAvatarInner}</div>
+        <div class="gi-hero-name">${esc(info.displayName)}</div>
+        <button type="button" class="mp-role-pill" id="mpRoleInfoBtn" title="Ver roles y permisos">
+          <span>${esc(rolePillText)}</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        </button>
+      </div>
+
+      <div class="gi-seg-tabs" id="mpSegTabs">
+        <button type="button" class="${tab === "personal" ? "active" : ""}" data-mptab="personal">Personal</button>
+        <button type="button" class="${tab === "schedule" ? "active" : ""}" data-mptab="schedule">Horario</button>
+      </div>
+
+      ${tab === "personal" ? `
+        <div class="gi-member-card">
+          <div class="mp-info-row">
+            <span class="mp-info-ico">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
+            <div style="min-width:0;flex:1;">
+              <span class="mp-info-lbl">Nombre de usuario</span>
+              <span class="mp-info-val">${esc(info.username || "musico")}</span>
+            </div>
+          </div>
+          ${info.email ? `
+            <div class="mp-info-row">
+              <span class="mp-info-ico">@</span>
+              <div style="min-width:0;flex:1;">
+                <span class="mp-info-lbl">Correo electrónico</span>
+                <span class="mp-info-val">${esc(info.email)}</span>
+              </div>
+            </div>` : ""}
+          ${info.instrument ? `
+            <div class="mp-info-row">
+              <span class="mp-info-ico">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </span>
+              <div style="min-width:0;flex:1;">
+                <span class="mp-info-lbl">Instrumento</span>
+                <span class="mp-info-val">${esc(info.instrument)}</span>
+              </div>
+            </div>` : ""}
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:2px;">
+          ${!isSelf ? `
+            <button type="button" class="os-btn os-btn-primary" id="mpBtnDm" style="width:100%;height:46px;border-radius:14px;">
+              Enviar mensaje privado
+            </button>` : ""}
+          ${canManage ? `
+            <button type="button" class="os-btn" id="mpBtnRole" style="width:100%;height:44px;border-radius:14px;">
+              Cambiar rol o quitar del grupo
+            </button>` : ""}
+        </div>
+      ` : `
+        <div class="gi-member-card">
+          ${groupEvents.length ? groupEvents.map((ev) => `
+            <button type="button" class="gi-member-row" data-mpev="${esc(ev.id)}">
+              <div style="min-width:0;flex:1;">
+                <strong style="display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(ev.title || "Ensayo / Servicio")}</strong>
+                <span class="os-muted" style="font-size:12px;">${esc(ev.date || "Sin fecha")}${ev.time ? ` · ${esc(ev.time)}` : ""} · ${(ev.songIds || []).length} canciones</span>
+              </div>
+              <span class="os-muted" style="font-size:18px;">›</span>
+            </button>`).join("") : `
+            <div class="mp-info-row" style="justify-content:center;padding:26px 16px;">
+              <span class="os-muted" style="font-size:13.5px;text-align:center;">No hay ensayos ni eventos programados en ${esc(g.name)} todavía.</span>
+            </div>`}
+        </div>
+      `}
+    `;
+
+    $("mpRoleInfoBtn")?.addEventListener("click", () => { haptic(); openRolesOverlay(); });
+    $("mpSegTabs")?.querySelectorAll("[data-mptab]").forEach((b) => {
+      b.onclick = () => {
+        activeMemberProfileCtx.tab = b.dataset.mptab;
+        renderMemberProfileScreen();
+      };
+    });
+    $("mpBtnDm")?.addEventListener("click", () => {
+      haptic();
+      closeElAnim($("ovMemberProfile"));
+      closeElAnim($("ovGroupInfo"));
+      openDirectChat({
+        uid: resolvedUid,
+        displayName: info.displayName,
+        username: info.username || "musico",
+        photoData: info.photoData,
+        photoURL: info.photoURL,
+        avatarId: info.avatarId,
+      });
+    });
+    $("mpBtnRole")?.addEventListener("click", () => openMemberRoleSheet(g.id, resolvedUid));
+    $("mpScreenBody")?.querySelectorAll("[data-mpev]").forEach((b) => {
+      b.onclick = () => {
+        const ev = S.events.find((e) => e.id === b.dataset.mpev);
+        if (ev) {
+          closeElAnim($("ovMemberProfile"));
+          closeElAnim($("ovGroupInfo"));
+          openEventDetail(ev.id);
+        }
+      };
+    });
+  }
+
+  function openMemberProfileScreen(gid, uidOrName) {
+    if (!gid) return;
+    activeMemberProfileCtx = { gid, uid: uidOrName, tab: "personal" };
+    renderMemberProfileScreen();
+    openElAnim($("ovMemberProfile"));
+  }
+  $("mpOvBack")?.addEventListener("click", () => closeElAnim($("ovMemberProfile")));
+
+  function renderGroupInfoScreen() {
+    const g = S.groups.find((x) => x.id === activeGroupInfoId);
     if (!g) return;
     const myUid = CL?.getUser?.()?.uid || "local_me";
     const myRole = getMyGroupRole(g);
@@ -4740,227 +5420,262 @@
     const memberUids = Array.from(new Set([...(g.members || []), ...Object.keys(g.memberInfo || {})]));
     const pendingReqs = Array.isArray(g.pendingRequests) ? g.pendingRequests : [];
     const grpSongs = Array.isArray(g.songs) ? g.songs : [];
+    const notes = Array.isArray(g.notes) ? g.notes : [];
+    const mediaNotes = notes.filter((n) => n && (n.imageData || n.photoUrl || /https?:\/\/\S+/i.test(n.text || "")));
+    const eventNotes = notes.filter((n) => n && n.type === "event" && (n.event || n.eventData));
+    const fileCount = grpSongs.length + eventNotes.length;
+    const notifPref = getGroupNotifPref(g.id);
 
-    openModal(`
-      <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="giCl">✕</button><strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.name)}</strong>${roleBadgeHtml(myRole)}</div>
-      <div class="gi-wrap">
-        <div class="gi-hero">
-          <span class="os-muted" style="font-size:12px;">Código de invitación del equipo</span>
-          <strong style="font-size:23px;font-family:var(--mono);color:var(--accent);letter-spacing:0.06em;">${esc(g.inviteCode)}</strong>
-          <span class="os-muted" style="font-size:12px;">Tu rol: <strong>${roleLabelEs(myRole)}</strong>${isGuest ? " · Solo lectura" : ""}</span>
-        </div>
+    $("giOvInviteBtn")?.classList.toggle("hidden", !isAdmin);
 
-        ${isAdmin ? `
-          <div class="gi-sec-lbl"><span>Acceso al grupo</span></div>
-          <div class="gi-box">
-            <div class="gi-row">
-              <div style="min-width:0;flex:1;">
-                <strong style="display:block;font-size:13.5px;">Aprobar nuevos integrantes</strong>
-                <span class="os-muted" style="font-size:11.5px;display:block;margin-top:2px;">Quien use el código necesita aprobación de Admin</span>
-              </div>
-              <button type="button" class="os-switch ${g.requireApproval ? "on" : ""}" id="giSwApprove"></button>
-            </div>
-          </div>
-          ${pendingReqs.length ? `
-            <div class="gi-sec-lbl"><span>Solicitudes pendientes</span><span>${pendingReqs.length}</span></div>
-            <div class="gi-box">
-              ${pendingReqs.map((req) => `
-                <div class="gi-row" style="flex-direction:column;align-items:stretch;gap:9px;padding:12px 14px;">
-                  <div class="os-between">
-                    <div class="os-row" style="gap:9px;min-width:0;flex:1;">
-                      ${avatarHtml(req, "os-avatar os-avatar-sm", req.displayName || req.username)}
-                      <div style="min-width:0;">
-                        <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(req.displayName || req.username)}</strong>
-                        <span class="os-muted" style="font-size:11.5px;">@${esc(req.username || "musico")}${req.instrument ? ` · ${esc(req.instrument)}` : ""}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="os-row" style="gap:6px;">
-                    <button type="button" class="os-btn os-btn-primary os-btn-sm" data-jrok="${esc(req.uid)}" data-jrrole="member" style="flex:1;">＋ Miembro</button>
-                    <button type="button" class="os-btn os-btn-sm" data-jrok="${esc(req.uid)}" data-jrrole="guest" style="flex:1;">＋ Invitado</button>
-                    <button type="button" class="os-btn os-btn-danger os-btn-sm" data-jrno="${esc(req.uid)}">✕</button>
-                  </div>
-                </div>`).join("")}
-            </div>` : ""}
-        ` : ""}
+    $("giScreenBody").innerHTML = `
+      <div class="gi-hero-center">
+        <div class="gi-big-avatar" style="background:linear-gradient(145deg, #d8a600, #bc8a00);">${esc(initials(g.name || "GR"))}</div>
+        <div class="gi-hero-name">${esc(g.name)}</div>
+        <button type="button" class="gi-code-chip" id="giCopyCodeBtn" title="Copiar código de invitación">
+          <span>Código · ${esc(g.inviteCode || "—")}</span>
+        </button>
+      </div>
 
-        <div class="gi-sec-lbl"><span>Integrantes (${memberUids.length})</span>${isAdmin ? `<span style="font-weight:600;text-transform:none;letter-spacing:0;">Tocá para editar rol</span>` : ""}</div>
-        <div class="gi-box">
+      <button type="button" class="gi-notif-card" id="giNotifBtn">
+        <span class="os-row" style="gap:12px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <strong style="font-size:15.5px;font-weight:700;">Notificaciones</strong>
+        </span>
+        <span class="os-row" style="gap:6px;color:var(--muted);font-size:14.5px;max-width:48%;">
+          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(groupNotifLabelEs(notifPref))}</span>
+          <span style="font-size:18px;line-height:1;">›</span>
+        </span>
+      </button>
+
+      <div class="gi-seg-tabs" id="giSegTabs">
+        <button type="button" class="${activeGroupInfoTab === "members" ? "active" : ""}" data-gitab="members">Miembros · ${memberUids.length}</button>
+        <button type="button" class="${activeGroupInfoTab === "photos" ? "active" : ""}" data-gitab="photos">Fotos · ${mediaNotes.length}</button>
+        <button type="button" class="${activeGroupInfoTab === "files" ? "active" : ""}" data-gitab="files">Archivos · ${fileCount}</button>
+      </div>
+
+      ${activeGroupInfoTab === "members" ? `
+        <div class="gi-member-card">
           ${memberUids.map((uid) => {
             const info = g.memberInfo?.[uid] || { displayName: uid === myUid ? (CL.getUser()?.displayName || "Vos") : "Músico", username: "musico", instrument: "" };
             const r = CL.getGroupRole(g, uid);
             const isOwner = g.ownerUid === uid;
-            const canManage = isAdmin && !isOwner;
-            const isFriendOrSelf = uid === myUid || S.friends.some((f) => f.uid === uid);
-            const subParts = [];
-            if (!isFriendOrSelf) subParts.push(`@${info.username || "musico"}`);
-            if (info.instrument) subParts.push(info.instrument);
-            if (isOwner) subParts.push("Creador");
-            const subTxt = subParts.join(" · ");
-            return `<button type="button" class="gi-row" ${canManage ? `data-mgr="${esc(uid)}"` : `style="cursor:default;"`}>
-              <div class="os-row" style="gap:10px;min-width:0;flex:1;text-align:left;">
+            return `<button type="button" class="gi-member-row" data-giopenmp="${esc(uid)}">
+              <div class="os-row" style="gap:12px;min-width:0;flex:1;">
                 ${avatarHtml(info, "os-avatar os-avatar-sm", info.displayName || info.username)}
                 <div style="min-width:0;flex:1;">
-                  <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(info.displayName || info.username)}${uid === myUid ? " (vos)" : ""}</strong>
-                  ${subTxt ? `<span class="os-muted" style="font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(subTxt)}</span>` : ""}
+                  <strong style="display:block;font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(info.displayName || info.username)}${uid === myUid ? " (vos)" : ""}</strong>
+                  ${info.instrument ? `<span class="os-muted" style="font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(info.instrument)}</span>` : ""}
                 </div>
               </div>
-              <div class="os-row" style="gap:6px;flex-shrink:0;">${roleBadgeHtml(r)}${canManage ? `<span class="os-muted">›</span>` : ""}</div>
+              <div class="os-row" style="gap:8px;flex-shrink:0;">
+                ${isOwner ? `<span class="os-muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;">Propietario</span>` : (r !== "member" ? roleBadgeHtml(r) : "")}
+                <span class="os-muted" style="font-size:18px;line-height:1;">›</span>
+              </div>
             </button>`;
           }).join("")}
         </div>
 
+        ${isAdmin && pendingReqs.length ? `
+          <div class="os-sec-lbl" style="margin-top:4px;">Solicitudes pendientes (${pendingReqs.length})</div>
+          <div class="gi-member-card">
+            ${pendingReqs.map((req) => `
+              <div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--border);">
+                <div class="os-row" style="gap:10px;min-width:0;">
+                  ${avatarHtml(req, "os-avatar os-avatar-sm", req.displayName || req.username)}
+                  <div style="min-width:0;flex:1;">
+                    <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(req.displayName || req.username)}</strong>
+                    <span class="os-muted" style="font-size:11.5px;">@${esc(req.username || "musico")}${req.instrument ? ` · ${esc(req.instrument)}` : ""}</span>
+                  </div>
+                </div>
+                <div class="os-row" style="gap:6px;">
+                  <button type="button" class="os-btn os-btn-primary os-btn-sm" data-jrok="${esc(req.uid)}" data-jrrole="member" style="flex:1;">＋ Miembro</button>
+                  <button type="button" class="os-btn os-btn-sm" data-jrok="${esc(req.uid)}" data-jrrole="guest" style="flex:1;">＋ Invitado</button>
+                  <button type="button" class="os-btn os-btn-danger os-btn-sm" data-jrno="${esc(req.uid)}">✕</button>
+                </div>
+              </div>`).join("")}
+          </div>` : ""}
+
         ${isAdmin ? `
-          <div class="gi-sec-lbl"><span>Añadir o invitar persona</span></div>
-          <div class="gi-inv-box">
-            <div class="gi-inv-bar">
-              <input type="search" class="os-input" id="giInvQ" placeholder="Nombre o @usuario...">
-              <select class="os-select" id="giInvRole">
-                <option value="member">Miembro</option>
-                <option value="guest">Invitado</option>
-                <option value="admin">Admin</option>
-              </select>
+          <div class="os-sec-lbl" style="margin-top:4px;">Administración del grupo</div>
+          <div class="gi-member-card">
+            <div class="gi-member-row" style="cursor:default;">
+              <div style="min-width:0;flex:1;">
+                <strong style="display:block;font-size:14px;">Aprobar nuevos integrantes</strong>
+                <span class="os-muted" style="font-size:11.5px;display:block;margin-top:2px;">Quien use el código necesita aprobación</span>
+              </div>
+              <button type="button" class="os-switch ${g.requireApproval ? "on" : ""}" id="giSwApprove"></button>
             </div>
-            <div class="gi-inv-list" id="giInvList">
-              <div class="os-muted" style="font-size:12px;">Cargando músicos...</div>
-            </div>
+            <button type="button" class="gi-member-row" id="giOpenInviteRow">
+              <strong style="font-size:14px;color:var(--accent);">＋ Añadir o invitar integrante</strong>
+              <span class="os-muted" style="font-size:18px;">›</span>
+            </button>
           </div>` : ""}
+      ` : ""}
 
-        ${grpSongs.length ? `
-          <div class="gi-sec-lbl"><span>Canciones compartidas</span><span>${grpSongs.length}</span></div>
-          <div class="gi-box">
-            ${grpSongs.slice(0, 30).map((s, idx) => {
-              const hasLocal = !!findLocalSongMatch(s);
-              return `<div class="gi-row">
-                <div style="min-width:0;flex:1;">
-                  <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.title)}</strong>
-                  <span class="os-muted" style="font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.artist || "Adoración")} · ${esc(formatChordDisplay(s.key || "G"))}</span>
-                </div>
-                <div class="os-row" style="gap:5px;flex-shrink:0;">
-                  <button type="button" class="os-btn os-btn-sm" data-gsopen="${idx}">Ver</button>
-                  ${!isGuest && !hasLocal ? `<button type="button" class="os-btn os-btn-primary os-btn-sm" data-gsimp="${idx}">Importar</button>` : (hasLocal ? `<span style="color:var(--ok);font-size:12px;font-weight:800;padding:0 4px;">✓</span>` : "")}
-                </div>
-              </div>`;
-            }).join("")}
-          </div>` : ""}
-      </div>
-    `, (box) => {
-      box.querySelector("#giCl").onclick = closeModal;
+      ${activeGroupInfoTab === "photos" ? `
+        <div class="gi-member-card">
+          ${mediaNotes.length ? mediaNotes.slice(-30).reverse().map((n) => {
+            const urlMatch = String(n.text || "").match(/https?:\/\/\S+/i);
+            const dt = new Date(n.createdAt || Date.now()).toLocaleDateString("es-AR", { day: "numeric", month: "short" });
+            return `<div class="gi-member-row" style="cursor:${urlMatch ? "pointer" : "default"};" ${urlMatch ? `data-giurl="${esc(urlMatch[0])}"` : ""}>
+              <div style="min-width:0;flex:1;">
+                <strong style="display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(urlMatch ? urlMatch[0] : (n.text || "Imagen compartida"))}</strong>
+                <span class="os-muted" style="font-size:11.5px;">${esc(n.authorName || n.author || "Integrante")} · ${dt}</span>
+              </div>
+              ${urlMatch ? `<span class="os-muted" style="font-size:16px;">↗</span>` : ""}
+            </div>`;
+          }).join("") : `
+            <div class="mp-info-row" style="justify-content:center;padding:28px 16px;">
+              <span class="os-muted" style="font-size:13.5px;text-align:center;">Aún no hay fotos ni enlaces compartidos en el chat.</span>
+            </div>`}
+        </div>
+      ` : ""}
 
-      box.querySelector("#giSwApprove")?.addEventListener("click", async () => {
-        try {
-          await CL.setGroupApprovalMode(g.id, !g.requireApproval);
-          await refreshSocialAndChats();
-          toast(!g.requireApproval ? "Aprobación de Admin activada" : "Ingreso libre por código activado");
-          openGroupInfoModal(g.id);
-        } catch (e) { toast(e.message, true); }
-      });
+      ${activeGroupInfoTab === "files" ? `
+        <div class="gi-member-card">
+          ${grpSongs.map((s, idx) => {
+            const hasLocal = !!findLocalSongMatch(s);
+            return `<div class="gi-member-row" style="cursor:default;">
+              <div style="min-width:0;flex:1;">
+                <strong style="display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🎵 ${esc(s.title)}</strong>
+                <span class="os-muted" style="font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.artist || "Adoración")} · ${esc(formatChordDisplay(s.key || "G"))}</span>
+              </div>
+              <div class="os-row" style="gap:6px;flex-shrink:0;">
+                <button type="button" class="os-btn os-btn-sm" data-gsopen="${idx}">Ver</button>
+                ${!isGuest && !hasLocal ? `<button type="button" class="os-btn os-btn-primary os-btn-sm" data-gsimp="${idx}">Importar</button>` : (hasLocal ? `<span style="color:var(--ok);font-size:13px;font-weight:800;padding:0 4px;">✓</span>` : "")}
+              </div>
+            </div>`;
+          }).join("")}
+          ${eventNotes.map((n, idx) => {
+            const evObj = n.event || n.eventData;
+            return `<div class="gi-member-row" style="cursor:default;">
+              <div style="min-width:0;flex:1;">
+                <strong style="display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📅 ${esc(evObj.name || evObj.title || "Setlist compartido")}</strong>
+                <span class="os-muted" style="font-size:11.5px;">${esc(evObj.date || "Evento")} · ${(evObj.songs || []).length} canciones</span>
+              </div>
+              <button type="button" class="os-btn os-btn-sm" data-geimp="${idx}">Importar</button>
+            </div>`;
+          }).join("")}
+          ${!fileCount ? `
+            <div class="mp-info-row" style="justify-content:center;padding:28px 16px;">
+              <span class="os-muted" style="font-size:13.5px;text-align:center;">Todavía no se compartieron canciones ni eventos en este grupo.</span>
+            </div>` : ""}
+        </div>
+      ` : ""}
+    `;
 
-      box.querySelectorAll("[data-jrok]").forEach((b) => b.onclick = async () => {
-        const uid = b.dataset.jrok;
-        const role = b.dataset.jrrole || "member";
-        const reqObj = pendingReqs.find((r) => r.uid === uid);
-        try {
-          await CL.respondGroupJoinRequest(g.id, uid, true, role, reqObj);
-          await refreshSocialAndChats();
-          toast(`✓ Integrante aceptado como ${roleLabelEs(role)}`);
-          openGroupInfoModal(g.id);
-        } catch (e) { toast(e.message, true); }
-      });
-      box.querySelectorAll("[data-jrno]").forEach((b) => b.onclick = async () => {
-        const uid = b.dataset.jrno;
-        const reqObj = pendingReqs.find((r) => r.uid === uid);
-        try {
-          await CL.respondGroupJoinRequest(g.id, uid, false, "member", reqObj);
-          await refreshSocialAndChats();
-          toast("Solicitud rechazada");
-          openGroupInfoModal(g.id);
-        } catch (e) { toast(e.message, true); }
-      });
-
-      box.querySelectorAll("[data-mgr]").forEach((b) => b.onclick = () => {
-        const uid = b.dataset.mgr;
-        const info = g.memberInfo?.[uid] || { displayName: "Músico", username: "musico" };
-        const curRole = CL.getGroupRole(g, uid);
-        openModal(`
-          <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="mrCl">✕</button><strong>${esc(info.displayName || info.username)}</strong><span></span></div>
-          <div class="os-muted" style="font-size:12.5px;text-align:center;">Elegí los permisos de ${esc(S.friends.some((f) => f.uid === uid) ? (info.displayName || "este amigo") : "@" + info.username)} en ${esc(g.name)}</div>
-          <div class="os-group">
-            <button type="button" class="os-row-item" data-setr="admin"><span><strong>Admin</strong><span class="os-muted" style="display:block;font-size:11.5px;">Todos los permisos, edita eventos grupales, añade y gestiona miembros</span></span><span style="color:var(--accent);font-weight:800;">${curRole === "admin" ? "✓" : ""}</span></button>
-            <button type="button" class="os-row-item" data-setr="member"><span><strong>Miembro</strong><span class="os-muted" style="display:block;font-size:11.5px;">Escribe mensajes, envía e importa canciones (sin permisos de Admin)</span></span><span style="color:var(--ok);font-weight:800;">${curRole === "member" ? "✓" : ""}</span></button>
-            <button type="button" class="os-row-item" data-setr="guest"><span><strong>Invitado</strong><span class="os-muted" style="display:block;font-size:11.5px;">Solo lectura de lo que se escribe y manda en el grupo</span></span><span style="color:var(--muted);font-weight:800;">${curRole === "guest" ? "✓" : ""}</span></button>
-          </div>
-          <button type="button" class="os-btn os-btn-danger" id="mrKick" style="width:100%;">Quitar del grupo</button>
-        `, (mb) => {
-          mb.querySelector("#mrCl").onclick = () => openGroupInfoModal(g.id);
-          mb.querySelectorAll("[data-setr]").forEach((rb) => rb.onclick = async () => {
-            try {
-              await CL.setGroupMemberRole(g.id, uid, rb.dataset.setr);
-              await refreshSocialAndChats();
-              toast(`✓ Rol cambiado a ${roleLabelEs(rb.dataset.setr)}`);
-              openGroupInfoModal(g.id);
-            } catch (e) { toast(e.message, true); }
-          });
-          mb.querySelector("#mrKick").onclick = async () => {
-            try {
-              await CL.removeGroupMember(g.id, uid);
-              await refreshSocialAndChats();
-              toast("Integrante quitado del grupo");
-              openGroupInfoModal(g.id);
-            } catch (e) { toast(e.message, true); }
-          };
+    const body = $("giScreenBody");
+    body.querySelector("#giCopyCodeBtn")?.addEventListener("click", () => {
+      if (!g.inviteCode) return;
+      navigator.clipboard?.writeText(g.inviteCode).catch(() => {});
+      haptic();
+      toast(`Código ${g.inviteCode} copiado`);
+    });
+    body.querySelector("#giNotifBtn")?.addEventListener("click", () => {
+      openModal(`
+        <div class="os-sheet-head"><button type="button" class="os-circle-btn" id="gnCl">✕</button><strong>Notificaciones</strong><span></span></div>
+        <div class="os-group">
+          <button type="button" class="os-row-item" data-gnp="all"><span><strong>Mensajes nuevos</strong><span class="os-muted" style="display:block;font-size:11.5px;">Recibir avisos de toda la actividad del grupo</span></span><span style="color:var(--accent);font-weight:800;">${notifPref === "all" ? "✓" : ""}</span></button>
+          <button type="button" class="os-row-item" data-gnp="mentions"><span><strong>Solo menciones</strong><span class="os-muted" style="display:block;font-size:11.5px;">Solo cuando te mencionen o respondan</span></span><span style="color:var(--accent);font-weight:800;">${notifPref === "mentions" ? "✓" : ""}</span></button>
+          <button type="button" class="os-row-item" data-gnp="mute"><span><strong>Silenciado</strong><span class="os-muted" style="display:block;font-size:11.5px;">Sin notificaciones de este grupo</span></span><span style="color:var(--accent);font-weight:800;">${notifPref === "mute" ? "✓" : ""}</span></button>
+        </div>
+      `, (mb) => {
+        mb.querySelector("#gnCl").onclick = closeModal;
+        mb.querySelectorAll("[data-gnp]").forEach((b) => b.onclick = () => {
+          setGroupNotifPref(g.id, b.dataset.gnp);
+          closeModal();
+          haptic();
+          toast(`Notificaciones: ${groupNotifLabelEs(b.dataset.gnp)}`);
+          renderGroupInfoScreen();
         });
       });
-
-      if (isAdmin) {
-        const invQ = box.querySelector("#giInvQ");
-        const invList = box.querySelector("#giInvList");
-        const invRole = box.querySelector("#giInvRole");
-        let invTimer = 0;
-        const loadInvUsers = async () => {
-          if (!invList) return;
-          try {
-            const users = (await CL.searchUsers(invQ?.value || "")).filter((u) => !memberUids.includes(u.uid));
-            invList.innerHTML = users.slice(0, 15).map((u) => {
-              const isFr = S.friends.some((f) => f.uid === u.uid);
-              return `
-              <div class="os-between" style="padding:4px 0;">
-                <div class="os-row" style="gap:8px;min-width:0;flex:1;">${avatarHtml(u, "os-avatar os-avatar-sm", u.displayName || u.username)}<div style="min-width:0;flex:1;"><strong style="display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(u.displayName)}</strong>${isFr ? "" : `<span class="os-muted" style="font-size:11.5px;">@${esc(u.username)}</span>`}</div></div>
-                <button type="button" class="os-btn os-btn-primary os-btn-sm" data-inv="${esc(u.uid)}" style="flex-shrink:0;">Invitar</button>
-              </div>`;
-            }).join("") || `<div class="os-muted" style="font-size:12px;">Sin músicos nuevos para invitar.</div>`;
-            invList.querySelectorAll("[data-inv]").forEach((b) => b.onclick = async () => {
-              const u = users.find((x) => x.uid === b.dataset.inv);
-              if (!u) return;
-              const chosenRole = invRole?.value || "member";
-              try {
-                await CL.inviteUserToGroup(g, u, chosenRole);
-                toast(`✓ Invitación enviada a ${u.displayName} como ${roleLabelEs(chosenRole)}`);
-                b.disabled = true; b.textContent = "Enviada";
-              } catch (e) { toast(e.message, true); }
-            });
-          } catch (e) {
-            invList.innerHTML = `<div class="os-muted" style="color:var(--danger);font-size:12px;">${esc(e.message || "Error buscando")}</div>`;
-          }
-        };
-        invQ?.addEventListener("input", () => { clearTimeout(invTimer); invTimer = setTimeout(loadInvUsers, 220); });
-        loadInvUsers();
-      }
-
-      box.querySelectorAll("[data-gsopen]").forEach((b) => b.onclick = () => {
-        const s = grpSongs[Number(b.dataset.gsopen)];
-        if (s) { closeModal(); openSongViewer(findLocalSongMatch(s) || s); }
-      });
-      box.querySelectorAll("[data-gsimp]").forEach((b) => b.onclick = () => {
-        const s = grpSongs[Number(b.dataset.gsimp)];
-        if (!s || isGuest) return;
-        const saved = importSharedSong(s, "", g);
-        haptic();
-        toast(`✓ "${saved?.title || s.title}" importada a tu repertorio`);
-        openGroupInfoModal(g.id);
-      });
+    });
+    body.querySelectorAll("[data-gitab]").forEach((b) => {
+      b.onclick = () => {
+        activeGroupInfoTab = b.dataset.gitab;
+        renderGroupInfoScreen();
+      };
+    });
+    body.querySelectorAll("[data-giopenmp]").forEach((b) => {
+      b.onclick = () => { haptic(); openMemberProfileScreen(g.id, b.dataset.giopenmp); };
+    });
+    body.querySelector("#giSwApprove")?.addEventListener("click", async () => {
+      try {
+        await CL.setGroupApprovalMode(g.id, !g.requireApproval);
+        await refreshSocialAndChats();
+        toast(!g.requireApproval ? "Aprobación de Admin activada" : "Ingreso libre por código activado");
+        renderGroupInfoScreen();
+      } catch (e) { toast(e.message, true); }
+    });
+    body.querySelector("#giOpenInviteRow")?.addEventListener("click", () => openGroupInviteSheet(g.id));
+    body.querySelectorAll("[data-jrok]").forEach((b) => b.onclick = async () => {
+      const uid = b.dataset.jrok;
+      const role = b.dataset.jrrole || "member";
+      const reqObj = pendingReqs.find((r) => r.uid === uid);
+      try {
+        await CL.respondGroupJoinRequest(g.id, uid, true, role, reqObj);
+        await refreshSocialAndChats();
+        toast(`✓ Integrante aceptado como ${roleLabelEs(role)}`);
+        renderGroupInfoScreen();
+      } catch (e) { toast(e.message, true); }
+    });
+    body.querySelectorAll("[data-jrno]").forEach((b) => b.onclick = async () => {
+      const uid = b.dataset.jrno;
+      const reqObj = pendingReqs.find((r) => r.uid === uid);
+      try {
+        await CL.respondGroupJoinRequest(g.id, uid, false, "member", reqObj);
+        await refreshSocialAndChats();
+        toast("Solicitud rechazada");
+        renderGroupInfoScreen();
+      } catch (e) { toast(e.message, true); }
+    });
+    body.querySelectorAll("[data-giurl]").forEach((b) => {
+      b.onclick = () => { try { window.open(b.dataset.giurl, "_blank", "noopener"); } catch {} };
+    });
+    body.querySelectorAll("[data-gsopen]").forEach((b) => b.onclick = () => {
+      const s = grpSongs[Number(b.dataset.gsopen)];
+      if (s) openSongViewer(findLocalSongMatch(s) || s);
+    });
+    body.querySelectorAll("[data-gsimp]").forEach((b) => b.onclick = () => {
+      const s = grpSongs[Number(b.dataset.gsimp)];
+      if (!s || isGuest) return;
+      const saved = importSharedSong(s, "", g);
+      haptic();
+      toast(`✓ "${saved?.title || s.title}" importada a tu repertorio`);
+      renderGroupInfoScreen();
+    });
+    body.querySelectorAll("[data-geimp]").forEach((b) => b.onclick = () => {
+      const n = eventNotes[Number(b.dataset.geimp)];
+      const evObj = n?.event || n?.eventData;
+      if (!evObj) return;
+      const evSongs = Array.isArray(evObj.songs) ? evObj.songs : [];
+      const ids = evSongs.map((s) => (findLocalSongMatch(s) || importSharedSong(s, "", g))?.id).filter(Boolean);
+      const newEv = {
+        id: "ev_" + Date.now().toString(36),
+        title: evObj.name || evObj.title || "Evento compartido",
+        date: evObj.date || new Date().toISOString().slice(0, 10),
+        time: evObj.time || "",
+        groupId: g.id,
+        songIds: ids,
+      };
+      S.events.unshift(newEv);
+      saveEvents();
+      haptic();
+      toast(`✓ Evento "${newEv.title}" importado`);
     });
   }
+
+  async function openGroupInfoModal(gid) {
+    const g = S.groups.find((x) => x.id === gid);
+    if (!g) return;
+    activeGroupInfoId = g.id;
+    activeGroupInfoTab = "members";
+    renderGroupInfoScreen();
+    openElAnim($("ovGroupInfo"));
+  }
+  $("giOvBack")?.addEventListener("click", () => closeElAnim($("ovGroupInfo")));
+  $("giOvInviteBtn")?.addEventListener("click", () => { if (activeGroupInfoId) openGroupInviteSheet(activeGroupInfoId); });
   $("tcBtnInfo").addEventListener("click", () => openGroupInfoModal(S.activeGroupId));
 
   function openShareSongModal(song) {
@@ -5418,16 +6133,30 @@
     $("stScalePlay").onclick = () => SE.playInstrumentScale(S.stScaleRoot, S.stScaleId, S.stInst);
 
     // Tuner UI
-    const iSel = $("stTunerInst"), mSel = $("stTunerMode");
+    const iSel = $("stTunerInst"), mSel = $("stTunerMode"), a4Btn = $("stTunerA4Btn");
+    const A4_OPTS = [440, 432, 442, 444];
+    S.tunerA4 = Number(localStorage.getItem("ls_tuner_a4_v1") || 440) || 440;
+    if (a4Btn) {
+      a4Btn.textContent = `${S.tunerA4}Hz`;
+      a4Btn.onclick = () => {
+        const idx = A4_OPTS.indexOf(S.tunerA4);
+        S.tunerA4 = A4_OPTS[(idx + 1) % A4_OPTS.length];
+        try { localStorage.setItem("ls_tuner_a4_v1", String(S.tunerA4)); } catch (_) {}
+        a4Btn.textContent = `${S.tunerA4}Hz`;
+        drawStrs();
+        toast(`Calibración A4 = ${S.tunerA4} Hz`);
+      };
+    }
     iSel.innerHTML = SE.TUNER_INSTRUMENTS.map((ins) => `<option value="${ins.id}">${esc(ins.name)}</option>`).join("");
     const drawStrs = () => {
       const m = SE.getTunerMode(mSel.value);
       const midis = Array.isArray(m?.notes) ? m.notes : [];
-      $("stTunerStrings").innerHTML = midis.map((midi) => {
-        const nl = SE.midiToNoteLabel(midi);
+      $("stTunerStrings").innerHTML = midis.map((midi, sidx) => {
+        const nl = SE.midiToNoteLabel(midi, !!m?.useFlats);
         const lbl = typeof nl === "object" ? (nl.full || nl.name) : String(nl);
-        return `<button type="button" class="os-btn os-btn-sm" data-hz="${SE.midiToFreq(midi).toFixed(2)}">${esc(lbl)}</button>`;
-      }).join("") || `<span class="os-muted">Cromático libre</span>`;
+        const hz = SE.midiToFreq(midi, S.tunerA4 || 440);
+        return `<button type="button" class="os-btn os-btn-sm os-tuner-str-btn" data-sidx="${sidx}" data-hz="${hz.toFixed(2)}">${esc(lbl)}</button>`;
+      }).join("") || `<span class="os-muted" style="font-size:12px;">Cromático libre (todas las notas)</span>`;
       $("stTunerStrings").querySelectorAll("[data-hz]").forEach((b) => b.onclick = () => SE.playReferenceTone(Number(b.dataset.hz)));
     };
     const fillM = () => {
@@ -5449,64 +6178,200 @@
     renderStudioCof();
   }
 
-  function updateTunerDisp(freq) {
+  let tunerFreqRing = [];
+  let tunerSmoothCents = 0;
+  let tunerLastMidi = null;
+  let tunerLastValidTs = 0;
+  let tunerHoldTimer = 0;
+
+  function setTunerMicMeter(rms) {
+    const fill = $("stTunerMeterFill");
+    if (!fill) return;
+    const pct = rms > 0 ? Math.min(100, Math.round(Math.pow(Math.min(1, rms * 11), 0.65) * 100)) : 0;
+    fill.style.width = `${pct}%`;
+  }
+
+  function resetTunerVisuals() {
+    clearTimeout(tunerHoldTimer);
+    tunerFreqRing = [];
+    tunerLastMidi = null;
+    tunerLastValidTs = 0;
+    const noteEl = $("stTunerNote");
+    const freqEl = $("stTunerFreq");
+    const guideEl = $("stTunerGuide");
+    const needleEl = $("stTunerNeedle");
+    if (noteEl) { noteEl.textContent = "—"; noteEl.style.color = "var(--fg)"; noteEl.classList.remove("holding"); }
+    if (freqEl) freqEl.textContent = S.tunerRunning ? "Escuchando..." : "0.0 cents · — Hz";
+    if (guideEl) { guideEl.textContent = S.tunerRunning ? "Tocá una cuerda..." : "Activá el micrófono o tocá una cuerda"; guideEl.className = "os-tuner-guide"; }
+    if (needleEl) { needleEl.style.left = "50%"; needleEl.className = "os-tuner-needle"; }
+    $("stTunerLeds")?.querySelectorAll(".os-tuner-led").forEach((l) => { l.className = "os-tuner-led"; });
+    $("stTunerStrings")?.querySelectorAll(".os-tuner-str-btn").forEach((b) => { b.classList.remove("active", "in-tune"); });
+    setTunerMicMeter(0);
+  }
+
+  function updateTunerDisp(freq, rms = 0) {
+    if (rms !== undefined) setTunerMicMeter(Number(rms) || 0);
+    const now = performance.now();
     if (!freq || freq < 25 || freq > 1900) {
-      $("stTunerNote").textContent = "—";
-      $("stTunerNote").style.color = "var(--fg)";
-      $("stTunerFreq").textContent = S.tunerRunning ? "Escuchando..." : "0.0 cents · — Hz";
-      $("stTunerLeds").querySelectorAll(".os-tuner-led").forEach((l) => { l.className = "os-tuner-led"; });
+      // Smooth hold for 750ms before wiping to "—" so pluck transients never flicker!
+      if (tunerLastValidTs && (now - tunerLastValidTs) < 750) {
+        $("stTunerNote")?.classList.add("holding");
+        return;
+      }
+      resetTunerVisuals();
+      if (rms) setTunerMicMeter(Number(rms) || 0);
       return;
     }
-    const info = SE.freqToPitchInfo(freq);
-    $("stTunerNote").textContent = info.note + info.octave;
-    $("stTunerNote").style.color = Math.abs(info.cents) <= 5 ? "var(--ok)" : "var(--fg)";
-    $("stTunerFreq").textContent = `${info.cents >= 0 ? "+" : ""}${info.cents.toFixed(1)} cents · ${freq.toFixed(1)} Hz`;
-    const idx = Math.max(0, Math.min(14, Math.round(7 + (info.cents / 50) * 7)));
+
+    // 5-frame rolling median filter rejects pick clicks & single-frame octave spikes
+    tunerFreqRing.push(freq);
+    if (tunerFreqRing.length > 5) tunerFreqRing.shift();
+    const sorted = [...tunerFreqRing].sort((a, b) => a - b);
+    const medFreq = sorted[Math.floor(sorted.length / 2)];
+    // Reject if latest frame is wildly outside median (unless 3+ consecutive frames agree)
+    const ratio = freq / medFreq;
+    const stableFreq = (ratio > 0.92 && ratio < 1.08) ? (0.45 * freq + 0.55 * medFreq) : medFreq;
+
+    const modeId = $("stTunerMode")?.value || "chromatic";
+    const info = SE.freqToPitchInfo(stableFreq, S.tunerA4 || 440, modeId);
+    if (!info) return;
+
+    tunerLastValidTs = now;
+    clearTimeout(tunerHoldTimer);
+    tunerHoldTimer = setTimeout(() => {
+      if (S.tunerRunning && (performance.now() - tunerLastValidTs) >= 740) resetTunerVisuals();
+    }, 780);
+
+    // Smooth cents with EMA (instant snap when switching note/string)
+    if (tunerLastMidi !== info.midi || Math.abs(info.cents - tunerSmoothCents) > 35) {
+      tunerSmoothCents = info.cents;
+      tunerLastMidi = info.midi;
+    } else {
+      tunerSmoothCents = tunerSmoothCents * 0.62 + info.cents * 0.38;
+    }
+    const c = tunerSmoothCents;
+    const inTune = Math.abs(c) <= 4.5;
+    const isLow = c < -4.5;
+
+    const noteEl = $("stTunerNote");
+    noteEl.classList.remove("holding");
+    noteEl.textContent = info.note + info.octave;
+    noteEl.style.color = inTune ? "var(--ok)" : "var(--fg)";
+
+    const guideEl = $("stTunerGuide");
+    if (guideEl) {
+      if (inTune) { guideEl.textContent = "✓ Afinado"; guideEl.className = "os-tuner-guide ok"; }
+      else if (isLow) { guideEl.textContent = "♭ Bajo · Subí la cuerda"; guideEl.className = "os-tuner-guide low"; }
+      else { guideEl.textContent = "♯ Alto · Bajá la cuerda"; guideEl.className = "os-tuner-guide hi"; }
+    }
+
+    $("stTunerFreq").textContent = `${c >= 0 ? "+" : ""}${c.toFixed(1)} cents · ${stableFreq.toFixed(1)} Hz`;
+
+    const needleEl = $("stTunerNeedle");
+    if (needleEl) {
+      const pct = Math.max(2, Math.min(98, 50 + (c / 50) * 48));
+      needleEl.style.left = `${pct.toFixed(1)}%`;
+      needleEl.className = "os-tuner-needle active " + (inTune ? "ok" : (isLow ? "low" : "hi"));
+    }
+
+    const idx = Math.max(0, Math.min(14, Math.round(7 + (c / 50) * 7)));
     $("stTunerLeds").querySelectorAll(".os-tuner-led").forEach((l, i) => {
       l.className = "os-tuner-led";
-      if (i === idx) l.classList.add(Math.abs(info.cents) <= 5 ? "on-ok" : (info.cents < 0 ? "on-low" : "on-hi"));
+      if (i === idx) l.classList.add(inTune ? "on-ok" : (isLow ? "on-low" : "on-hi"));
+      else if (inTune && (i === 6 || i === 8)) l.classList.add("on-ok");
     });
+
+    $("stTunerStrings")?.querySelectorAll(".os-tuner-str-btn").forEach((b) => {
+      const match = info.stringIdx >= 0 && Number(b.dataset.sidx) === info.stringIdx;
+      b.classList.toggle("active", match && !inTune);
+      b.classList.toggle("in-tune", match && inTune);
+    });
+
     if (S.tunerStrobe) {
-      S.strobePhase = (S.strobePhase + info.cents * 0.45) % 36;
+      S.strobePhase = (S.strobePhase + c * 0.45) % 36;
       $("stTunerStrobe").style.backgroundPosition = `${S.strobePhase.toFixed(1)}px 0`;
     }
   }
-  window.__onNativeTunerPitch = (freq, clarity) => {
-    if (!S.tunerRunning) return;
-    if (clarity !== undefined && Number(clarity) < 0.72) return updateTunerDisp(0);
-    updateTunerDisp(Number(freq));
+
+  window.__onNativeTunerStatus = (status, msg) => {
+    if (status === "started") {
+      S.tunerRunning = true;
+      if ($("stTunerToggle")) $("stTunerToggle").innerHTML = `${ico("stop")} Detener afinador`;
+      if ($("stTunerGuide") && !tunerLastValidTs) $("stTunerGuide").textContent = "Tocá una cuerda...";
+      if ($("stTunerFreq") && !tunerLastValidTs) $("stTunerFreq").textContent = "Escuchando...";
+      return;
+    }
+    if (status === "paused") {
+      stopTuner(false);
+      return;
+    }
+    if (status === "error") {
+      stopTuner(false);
+      toast(msg || "No se pudo abrir el micrófono. Revisá el permiso en Ajustes.", true);
+    }
   };
 
-  function stopTuner() {
+  window.__onNativeTunerPitch = (freq, clarity, rms) => {
+    if (!S.tunerRunning) return;
+    const f = Number(freq) || 0;
+    const cl = clarity !== undefined ? Number(clarity) : 1;
+    const lvl = rms !== undefined ? Number(rms) : 0;
+    if (f <= 0 || cl < 0.68) return updateTunerDisp(0, lvl);
+    updateTunerDisp(f, lvl);
+  };
+
+  function stopTuner(notifyNative = true) {
     S.tunerRunning = false;
     cancelAnimationFrame(S.tunerRaf);
-    if (HAS_ANDROID && typeof ANDROID.stopNativeTuner === "function") { try { ANDROID.stopNativeTuner(); } catch (_) {} }
+    clearTimeout(tunerHoldTimer);
+    if (notifyNative && HAS_ANDROID && typeof ANDROID.stopNativeTuner === "function") { try { ANDROID.stopNativeTuner(); } catch (_) {} }
     if (S.tunerStream) { S.tunerStream.getTracks().forEach((t) => t.stop()); S.tunerStream = null; }
     if (S.tunerCtx) { try { S.tunerCtx.close(); } catch (_) {} S.tunerCtx = null; }
     if ($("stTunerToggle")) $("stTunerToggle").innerHTML = `${ico("mic")} Activar micrófono`;
-    if (studioReady) updateTunerDisp(0);
+    if (studioReady) resetTunerVisuals();
   }
 
   async function toggleTuner() {
-    if (S.tunerRunning) return stopTuner();
+    if (S.tunerRunning) return stopTuner(true);
     S.tunerRunning = true;
+    tunerFreqRing = [];
+    tunerLastMidi = null;
+    tunerLastValidTs = 0;
     $("stTunerToggle").innerHTML = `${ico("stop")} Detener afinador`;
-    if (HAS_ANDROID && typeof ANDROID.startNativeTuner === "function") { ANDROID.startNativeTuner(); return; }
+    if ($("stTunerGuide")) { $("stTunerGuide").textContent = "Iniciando micrófono..."; $("stTunerGuide").className = "os-tuner-guide"; }
+    if ($("stTunerFreq")) $("stTunerFreq").textContent = "Escuchando...";
+    if (HAS_ANDROID && typeof ANDROID.startNativeTuner === "function") {
+      try { ANDROID.startNativeTuner(); return; } catch (_) {}
+    }
     try {
-      S.tunerStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      S.tunerStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      });
       S.tunerCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (S.tunerCtx.state === "suspended") await S.tunerCtx.resume();
       const src = S.tunerCtx.createMediaStreamSource(S.tunerStream);
-      const an = S.tunerCtx.createAnalyser(); an.fftSize = 4096; src.connect(an);
+      const an = S.tunerCtx.createAnalyser();
+      an.fftSize = 4096;
+      an.smoothingTimeConstant = 0;
+      src.connect(an);
       const buf = new Float32Array(an.fftSize);
-      const loop = () => {
+      if ($("stTunerGuide")) $("stTunerGuide").textContent = "Tocá una cuerda...";
+      let lastAnalysis = 0;
+      const loop = (ts) => {
         if (!S.tunerRunning) return;
-        an.getFloatTimeDomainData(buf);
-        const r = SE.detectPitchYin(buf, S.tunerCtx.sampleRate);
-        updateTunerDisp(r && r.clarity > 0.78 ? r.freq : 0);
+        if (ts - lastAnalysis >= 40) {
+          lastAnalysis = ts;
+          an.getFloatTimeDomainData(buf);
+          const r = SE.detectPitchYin(buf, S.tunerCtx.sampleRate);
+          updateTunerDisp(r && r.clarity >= 0.70 ? r.freq : 0, r?.rms || 0);
+        }
         S.tunerRaf = requestAnimationFrame(loop);
       };
-      loop();
-    } catch (_) { stopTuner(); toast("Permiso de micrófono requerido", true); }
+      S.tunerRaf = requestAnimationFrame(loop);
+    } catch (_) {
+      stopTuner(false);
+      toast("Permiso de micrófono requerido", true);
+    }
   }
 
   /* ==================== PAGE 5: AJUSTES, PERFIL, FOTO/AVATARES, PERSONALIZACIÓN & OTA ==================== */
@@ -9752,7 +10617,7 @@
       $("ovGp200Editor").classList.add("hidden");
       return true;
     }
-    for (const id of ["shModal", "shChordPicker", "shKey", "shPrefs", "shSync", "ovSongPreview", "ovSongEditor", "ovAttachments", "ovWebSearch", "ovSongViewer", "ovPads", "ovMvaveRig", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail"]) {
+    for (const id of ["shModal", "shChordPicker", "shKey", "shPrefs", "shSync", "ovMsgInfo", "ovMemberProfile", "ovGroupInfo", "ovSongPreview", "ovSongEditor", "ovAttachments", "ovWebSearch", "ovSongViewer", "ovPads", "ovMvaveRig", "ovRoles", "ovProfileEdit", "ovConnections", "ovNotifs", "ovStudio", "ovTeamChat", "ovEventDetail"]) {
       const el = $(id);
       if (el && !el.classList.contains("hidden")) {
         if (id === "ovSongViewer") {

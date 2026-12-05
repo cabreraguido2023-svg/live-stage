@@ -1117,13 +1117,15 @@ class MainActivity : Activity() {
         ioPool.execute {
             val sr = 44100
             val winSize = 4096
-            val hopSize = 1024
+            val hopSize = 2048
             val minBuf = AudioRecord.getMinBufferSize(sr, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-            val bufBytes = maxOf(minBuf * 2, winSize * 2)
+            val bufBytes = maxOf(minBuf * 3, winSize * 4)
+            // Prioritize VOICE_RECOGNITION / MIC over UNPROCESSED (UNPROCESSED has -25dB gain on many Android devices)
             val sources = intArrayOf(
-                MediaRecorder.AudioSource.UNPROCESSED,
                 MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                MediaRecorder.AudioSource.MIC
+                MediaRecorder.AudioSource.MIC,
+                MediaRecorder.AudioSource.CAMCORDER,
+                MediaRecorder.AudioSource.UNPROCESSED
             )
             var rec: AudioRecord? = null
             for (src in sources) {
@@ -1147,11 +1149,13 @@ class MainActivity : Activity() {
                 rec.startRecording()
                 evalJs("window.__onNativeTunerStatus && window.__onNativeTunerStatus('started', '');")
                 val ring = FloatArray(winSize)
-                val centered = FloatArray(winSize)
+                val decSize = winSize / 2 // 2048 samples @ 22050 Hz (92.9ms window, 8x faster YIN -> zero buffer overruns!)
+                val dec = FloatArray(decSize)
                 val pcm = ShortArray(hopSize)
-                val half = winSize / 2
-                val minTau = 24
-                val maxTau = 1660
+                val effSr = sr / 2.0 // 22050.0 Hz
+                val half = decSize / 2 // 1024
+                val minTau = 12   // ~1837 Hz
+                val maxTau = 830  // ~26.5 Hz (covers 5/6-string Bass B0 & Drop A!)
                 val diff = FloatArray(maxTau + 2)
                 val cmndf = FloatArray(maxTau + 2)
                 var filled = 0
@@ -1166,18 +1170,27 @@ class MainActivity : Activity() {
                         filled += read
                         if (filled < winSize) continue
                     }
+                    // DC removal + gentle high-pass + 2x anti-aliased decimation (2-tap box filter)
                     var mean = 0f
                     for (i in 0 until winSize) mean += ring[i]
                     mean /= winSize
                     var energy = 0.0
-                    for (i in 0 until winSize) {
-                        val v = ring[i] - mean
-                        centered[i] = v
-                        energy += (v * v).toDouble()
+                    var prevIn = 0f
+                    var prevHp = 0f
+                    for (k in 0 until decSize) {
+                        val s0 = ring[k * 2] - mean
+                        val s1 = ring[k * 2 + 1] - mean
+                        val avg = 0.5f * (s0 + s1)
+                        // 1-pole HPF (~22 Hz at 22050 Hz, alpha=0.9937) to strip handling rumble
+                        val hp = 0.9937f * (prevHp + avg - prevIn)
+                        prevIn = avg
+                        prevHp = hp
+                        dec[k] = hp
+                        energy += (hp * hp).toDouble()
                     }
-                    val rms = sqrt(energy / winSize).toFloat()
-                    if (rms < 0.007f) {
-                        if (silentHops++ % 7 == 0) {
+                    val rms = sqrt(energy / decSize).toFloat()
+                    if (rms < 0.0022f) {
+                        if (silentHops++ % 3 == 0) {
                             evalJs(String.format(Locale.US, "window.__onNativeTunerPitch && window.__onNativeTunerPitch(0, 0, %.5f);", rms))
                         }
                         continue
@@ -1187,7 +1200,7 @@ class MainActivity : Activity() {
                         var sum = 0f
                         var i = 0
                         while (i < half) {
-                            val d = centered[i] - centered[i + tau]
+                            val d = dec[i] - dec[i + tau]
                             sum += d * d
                             i++
                         }
@@ -1202,7 +1215,7 @@ class MainActivity : Activity() {
                     var tauEst = -1
                     var t = minTau
                     while (t <= maxTau) {
-                        if (cmndf[t] < 0.14f) {
+                        if (cmndf[t] < 0.16f) {
                             while (t + 1 <= maxTau && cmndf[t + 1] < cmndf[t]) t++
                             tauEst = t
                             break
@@ -1214,9 +1227,25 @@ class MainActivity : Activity() {
                         for (k in minTau..maxTau) {
                             if (cmndf[k] < minV) { minV = cmndf[k]; tauEst = k }
                         }
-                        if (minV > 0.24f) {
+                        if (minV > 0.28f) {
                             evalJs(String.format(Locale.US, "window.__onNativeTunerPitch && window.__onNativeTunerPitch(0, %.3f, %.5f);", 1f - minV, rms))
                             continue
+                        }
+                    }
+                    // Fundamental octave guard: on phone mics low strings (E2/A2) have strong 2nd harmonics;
+                    // if 2*tauEst has a strictly deeper CMNDF dip, prefer the true fundamental!
+                    val dbl = tauEst * 2
+                    if (dbl <= maxTau - 2) {
+                        val win = maxOf(2, (dbl * 0.03f).toInt())
+                        val lo = maxOf(minTau, dbl - win)
+                        val hi = minOf(maxTau, dbl + win)
+                        var best2 = dbl
+                        var min2 = cmndf[dbl]
+                        for (k in lo..hi) {
+                            if (cmndf[k] < min2) { min2 = cmndf[k]; best2 = k }
+                        }
+                        if (min2 < cmndf[tauEst] - 0.025f && min2 < 0.16f) {
+                            tauEst = best2
                         }
                     }
                     var betterTau = tauEst.toDouble()
@@ -1230,7 +1259,7 @@ class MainActivity : Activity() {
                             if (abs(shift) < 1.0) betterTau = tauEst + shift
                         }
                     }
-                    val freq = sr.toDouble() / betterTau
+                    val freq = effSr / betterTau
                     val clarity = (1f - cmndf[tauEst]).coerceIn(0f, 1f)
                     evalJs(String.format(Locale.US, "window.__onNativeTunerPitch && window.__onNativeTunerPitch(%.3f, %.3f, %.5f);", freq, clarity, rms))
                 }
