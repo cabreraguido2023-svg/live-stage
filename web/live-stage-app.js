@@ -497,9 +497,109 @@
   }
   document.querySelectorAll("#osBnav button").forEach((b) => b.addEventListener("click", () => { haptic(); switchPage(b.dataset.pg); }));
 
-  /* ==================== SONGS & EVENTS PERSISTENCE ==================== */
-  function persistSongs() { saveJson(LS.SONGS, S.songs); }
-  function persistEvents() { saveJson(LS.EVENTS, S.events); }
+  /* ==================== SONGS & EVENTS PERSISTENCE (INDEXEDDB + SAFE LOCALSTORAGE MIGRATION) ==================== */
+  const IDB_NAME = "livestage_storage_v1";
+  const IDB_STORE = "kv";
+  let _idbPromise = null;
+  let _idbAvailable = true;
+  let _persistSongsTid = 0;
+  let _persistEventsTid = 0;
+
+  function openStageDb() {
+    if (!_idbAvailable || typeof indexedDB === "undefined") return Promise.resolve(null);
+    if (_idbPromise) return _idbPromise;
+    _idbPromise = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => {
+          const db = req.result;
+          db.onversionchange = () => { try { db.close(); } catch (_) {} _idbPromise = null; };
+          resolve(db);
+        };
+        req.onerror = () => { _idbAvailable = false; _idbPromise = null; resolve(null); };
+        req.onblocked = () => { resolve(null); };
+      } catch (_) {
+        _idbAvailable = false;
+        _idbPromise = null;
+        resolve(null);
+      }
+    });
+    return _idbPromise;
+  }
+
+  async function idbGet(key) {
+    const db = await openStageDb();
+    if (!db) return undefined;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, "readonly");
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(undefined);
+      } catch (_) { resolve(undefined); }
+    });
+  }
+
+  async function idbSet(key, val) {
+    const db = await openStageDb();
+    if (!db) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(val, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
+      } catch (_) { resolve(false); }
+    });
+  }
+
+  async function flushSongsNow() {
+    clearTimeout(_persistSongsTid);
+    _persistSongsTid = 0;
+    const ok = await idbSet("songs", S.songs);
+    if (!ok) {
+      // Fallback to localStorage only if IndexedDB is unavailable
+      try {
+        localStorage.setItem(LS.SONGS, JSON.stringify(S.songs));
+      } catch (_) {
+        toast("Sin espacio suficiente para guardar el cancionero", true);
+      }
+    }
+  }
+
+  async function flushEventsNow() {
+    clearTimeout(_persistEventsTid);
+    _persistEventsTid = 0;
+    const ok = await idbSet("events", S.events);
+    if (!ok) saveJson(LS.EVENTS, S.events);
+  }
+
+  function persistSongs() {
+    clearTimeout(_persistSongsTid);
+    _persistSongsTid = setTimeout(() => { flushSongsNow(); }, 100);
+  }
+
+  function persistEvents() {
+    clearTimeout(_persistEventsTid);
+    _persistEventsTid = setTimeout(() => { flushEventsNow(); }, 100);
+  }
+
+  // Ensure pending debounced writes commit immediately if user backgrounds or closes the app
+  window.addEventListener("pagehide", () => {
+    if (_persistSongsTid) flushSongsNow();
+    if (_persistEventsTid) flushEventsNow();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      if (_persistSongsTid) flushSongsNow();
+      if (_persistEventsTid) flushEventsNow();
+    }
+  });
 
   function songHasRealLyrics(s) {
     const body = String(s?.body || "").trim();
@@ -551,7 +651,22 @@
   }
 
   async function loadInitialSongs() {
-    let saved = loadJson(LS.SONGS, null);
+    // Request persistent browser/WebView storage quota when supported
+    try { navigator.storage?.persist?.().catch?.(() => {}); } catch (_) {}
+
+    // 1. Load songs from IndexedDB (with automatic zero-loss migration from legacy localStorage)
+    let saved = await idbGet("songs");
+    if (!Array.isArray(saved)) {
+      const legacy = loadJson(LS.SONGS, null);
+      if (Array.isArray(legacy)) {
+        saved = legacy;
+        const migrated = await idbSet("songs", legacy);
+        if (migrated) {
+          // Only free localStorage AFTER IndexedDB transaction confirmed commit
+          try { localStorage.removeItem(LS.SONGS); } catch (_) {}
+        }
+      }
+    }
     // Start EMPTY by default on fresh installs until the user activates main-library sync via the cloud button
     S.songs = Array.isArray(saved) ? saved : [];
     pruneLegacyStubs();
@@ -560,8 +675,20 @@
       localStorage.setItem(LS_CAT_SYNCED, "1");
     }
     updateSyncCloudBtn();
-    S.events = loadJson(LS.EVENTS, []);
-    if (!Array.isArray(S.events)) S.events = [];
+
+    // 2. Load events from IndexedDB (with automatic zero-loss migration from legacy localStorage)
+    let savedEv = await idbGet("events");
+    if (!Array.isArray(savedEv)) {
+      const legacyEv = loadJson(LS.EVENTS, null);
+      if (Array.isArray(legacyEv)) {
+        savedEv = legacyEv;
+        const migratedEv = await idbSet("events", legacyEv);
+        if (migratedEv) {
+          try { localStorage.removeItem(LS.EVENTS); } catch (_) {}
+        }
+      }
+    }
+    S.events = Array.isArray(savedEv) ? savedEv : [];
   }
 
   function mergeSongs(incoming) {
@@ -1152,11 +1279,33 @@
 
   window.__onWebSongImported = (obj) => {
     if (!obj || !obj.body) return;
-    const rawDecoded = decodeHtmlEntities(obj.body);
+    let rawDecoded = decodeHtmlEntities(obj.body);
+
+    // Extract Capo / BPM / Key metadata from common web chord headers before cleaning
+    let detCapo = Number(obj.capo) || 0;
+    const mCapo = rawDecoded.match(/(?:capo(?:traste)?|cejilla)\s*(?:en\s*(?:el\s*)?(?:traste|casa)?)?\s*:?\s*(\d{1,2})/i);
+    if (!detCapo && mCapo) detCapo = Math.min(11, Math.max(0, parseInt(mCapo[1], 10) || 0));
+    let detBpm = Number(obj.bpm) || 0;
+    const mBpm = rawDecoded.match(/(?:bpm|tempo)\s*:?\s*(\d{2,3})/i);
+    if (!detBpm && mBpm) {
+      const b = parseInt(mBpm[1], 10);
+      if (b >= 40 && b <= 220) detBpm = b;
+    }
+    const mKeyHdr = rawDecoded.match(/^\s*(?:tom|tono|key|tonalidad)\s*:\s*([A-G][#b]?m?)\b/im);
+
+    // Strip site boilerplate headers/footers & stray transcriber emails
+    rawDecoded = rawDecoded
+      .split(/\r?\n/)
+      .filter((ln) => !/^\s*(?:tom|tono|key|tonalidad|afina[cç][aã]o|tuning|capo(?:traste)?|cejilla|bpm|tempo)\s*:/i.test(ln))
+      .filter((ln) => !/(?:cifraclub\.com|lacuerda\.net|ultimate-guitar\.com|acordesweb\.com|enviada\s+por|transcripci[oó]n\s+por|@[a-z0-9.-]+\.[a-z]{2,})/i.test(ln))
+      .join("\n");
+
     const cleanBody = SE ? SE.cleanAndAlignChords(rawDecoded) : rawDecoded.trim();
-    const detKey = String(obj.key || "").trim() || (SE ? SE.detectKeyFromText(cleanBody) : "G");
+    const detKey = String(obj.key || (mKeyHdr ? mKeyHdr[1] : "") || "").trim() || (SE ? SE.detectKeyFromText(cleanBody) : "G");
+    const quality = (SE && typeof SE.analyzeSongQuality === "function") ? SE.analyzeSongQuality(cleanBody) : null;
+
     let titleVal = decodeHtmlEntities(String(obj.title || "Canción importada").trim())
-      .replace(/\s*[-|–—]\s*(?:Acordes|Cifra|Chords|Letra|Tablatura|Tab|Cifra\s*Club|LaCuerda(?:\.net)?|Ultimate\s*Guitar|Letras\.com|AcordesWeb).*$/i, "")
+      .replace(/\s*[-|–—]\s*(?:Acordes|Cifra|Chords|Letra|Tablatura|Tab|Cifra\s*Club|LaCuerda(?:\.net)?|Ultimate\s*Guitar|Letras\.com|AcordesWeb|WorshipTogether|PraiseCharts).*$/i, "")
       .trim();
     let artistVal = decodeHtmlEntities(String(obj.artist || "").trim())
       .replace(/^(?:de|by|artista)\s*:\s*/i, "")
@@ -1165,15 +1314,18 @@
       const pts = titleVal.split(" - ");
       if (pts.length >= 2) { artistVal = pts[0].trim(); titleVal = pts.slice(1).join(" - ").trim(); }
     }
+    const normTitle = titleVal.toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const dupExists = !!normTitle && S.songs.some((s) => String(s.title || "").toLowerCase().replace(/[^a-z0-9]+/g, "") === normTitle);
+
     $("ovWebSearch")?.classList.add("hidden");
     const importedDraft = {
       id: "my_" + Date.now(),
       title: titleVal,
       artist: artistVal,
       key: detKey,
-      bpm: 80,
+      bpm: detBpm || 80,
       meter: "4/4",
-      capo: 0,
+      capo: detCapo,
       setlist: "Importadas",
       notes: "",
       fav: false,
@@ -1181,7 +1333,10 @@
       updatedAt: Date.now(),
     };
     openSongEditor(importedDraft);
-    toast("✓ Canción extraída — revisá y guardá");
+    const qScore = quality && Number.isFinite(quality.score) ? ` · Calidad ${Math.round(quality.score)}%` : "";
+    const capoTag = detCapo ? ` · Capo ${detCapo}` : "";
+    const dupTag = dupExists ? " · Ya tenés este título" : "";
+    toast(`✓ Canción lista (${detKey}${capoTag}${qScore}${dupTag}) — revisá y guardá`);
   };
 
   /* ==================== EXACT ONSTAGE SONG VIEWER ==================== */
